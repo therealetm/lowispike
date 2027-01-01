@@ -144,7 +144,7 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 .ho-quiet{display:grid;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(255,206,120,.45);background:rgba(255,206,120,.08)}
 .ho-near{margin-top:-4px;text-align:center;text-wrap:balance}
 /* 30 Dec 2026: it stopped (what it said, one button), and "Something is wrong": what is wrong as big rows, a square that ticks */
-.ho-stop small{font-size:inherit;color:var(--ld-ink-2)}.ho-stop .ho-then{margin:0;overflow-wrap:anywhere}
+.ho-tk{display:grid;gap:8px;margin:4px 0}.ho-tk>small{font-size:16px}.ho-stop small{font-size:inherit;color:var(--ld-ink-2)}.ho-stop .ho-then{margin:0;overflow-wrap:anywhere}
 .ho-paste{display:flex;align-items:center;justify-content:center;gap:8px}.ho-paste svg{flex:none;width:18px;height:18px;color:var(--ld-accent,#7fe7d2)}
 .ho .ho-wrong{justify-self:center;min-height:44px}
 .ho-picks{display:grid;gap:8px}

@@ -48,9 +48,31 @@
     for (i = 0; i < C.PLAN.loops; i++) { b = (p.more ? p.week : p.left) - i * C.PLAN.sec; a = p.more ? b : b - n; out += '<span class="wk-s"><i class="is-take" style="width:' + pct(b).toFixed(1) + '%"></i><i class="is-left" style="width:' + pct(a).toFixed(1) + '%"></i></span>'; }
     return '<span class="wk-bar' + (p.used + n > p.week ? ' is-over' : '') + '" aria-hidden="true">' + out + '</span>';
   }
+  /* 1 Jan 2027, late (Emmanuel: "I want to see the timer ticking"): <lowi-timer at="seconds of the clock"> counts down by itself wherever it
+     stands, every second, with the server's clock; `line`: in one line of text. Nothing else on the page has to be drawn again. */
+  (function () {
+    if (!W.customElements || !W.HTMLElement || W.customElements.get('lowi-timer')) return; var all = [], beat = 0, over = 0, two = function (n) { return (n < 10 ? '0' : '') + n; };
+    function draw(e) {
+      var at = +e.getAttribute('at') || 0, x = C.leftOf(at, now()), k = x.d ? ['d', 'h', 'm', 's'] : x.h ? ['h', 'm', 's'] : ['m', 's'], sig = k.join('');
+      if (e.hasAttribute('line')) { e.textContent = (x.d ? x.d + '\u00a0' + C.t(x.d === 1 ? 'tkd1' : 'tkd', L) + ' ' : '') + (x.d || x.h ? two(x.h) + ':' : '') + two(x.m) + ':' + two(x.s); }
+      else {
+        if (e.__sig !== sig) { e.__sig = sig; e.innerHTML = k.map(function (u) { return '<span aria-hidden="true"><b></b><small></small></span>'; }).join(''); }
+        k.forEach(function (u, i) { var c = e.children[i], v = u === 'd' ? String(x.d) : two(x[u]), n = C.t(u === 'd' && x.d === 1 ? 'tkd1' : 'tk' + u, L); if (c.firstChild.textContent !== v) c.firstChild.textContent = v; if (c.lastChild.textContent !== n) c.lastChild.textContent = n; });
+      }
+      var l = C.hmOf(at, L, now()); if (e.getAttribute('aria-label') !== l) e.setAttribute('aria-label', l);
+      if (x.over && over !== at) { over = at; setTimeout(function () { tell(); load(); if (W.StudioShelf && W.StudioShelf.load) W.StudioShelf.load(true); }, 1200); }      /* the time is over: ask how it stands now */
+    }
+    function go() { if (!D.hidden) all.forEach(draw); }
+    class T extends W.HTMLElement { connectedCallback() { all.push(this); draw(this); if (!beat) beat = setInterval(go, 1000); } disconnectedCallback() { all = all.filter(function (x) { return x !== this; }, this); if (!all.length) { clearInterval(beat); beat = 0; } } }
+    W.customElements.define('lowi-timer', T); if (D.addEventListener) D.addEventListener('visibilitychange', go);
+  })();
   function leftText() { var p = get(); return p.more ? t('lmMore') : t('lmLeft', {l: p.left, w: p.week}); }
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2"/><path d="M4.500 9A8 8 0 1 1 4 13"/><path d="M4 4.500V9h4.500"/></svg>';
-  function tileHTML() { var p = get(); return '<button type="button" class="bx-t bx-low bx-k-violet wk-tile" data-h="plan" aria-label="' + esc(t('lmT') + ': ' + (p.more ? leftText() : t('lmLeftA', {l: p.left, w: p.week}))) + '"><span class="bx-i wk-i" aria-hidden="true">' + ICON + '</span><span class="wk-tx"><b>' + esc(t('lmWeek')) + '</b><small>' + esc(leftText()) + '</small>' + barHTML(0) + '</span></button>'; }
+  function tileHTML() {
+    var p = get(), r = p.more ? C.roomOf(p, hour()) : null;      /* 1 Jan 2027, late: Power has no bar here (three full ones stood beside a week that was used up) */
+    if (r) return '<button type="button" class="bx-t bx-low bx-k-violet wk-tile' + (r.k === 'go' ? '' : ' is-full') + '" data-h="plan"><span class="bx-i wk-i" aria-hidden="true">' + ICON + '</span><span class="wk-tx"><b>' + esc(t(r.k === 'go' ? 'lmWeek' : r.k === 'hour' ? 'tkH' : 'tkW')) + '</b><small>' + (r.at ? esc(t('tkBack')) + ' ' + C.timerHTML(r.at, true) : esc(r.k === 'go' ? p.seven ? t('tk7', {c: p.seven.n}) : t('tkGoS') : t('tkNo'))) + '</small></span></button>';
+    return '<button type="button" class="bx-t bx-low bx-k-violet wk-tile" data-h="plan" aria-label="' + esc(t('lmT') + ': ' + (p.more ? leftText() : t('lmLeftA', {l: p.left, w: p.week}))) + '"><span class="bx-i wk-i" aria-hidden="true">' + ICON + '</span><span class="wk-tx"><b>' + esc(t('lmWeek')) + '</b><small>' + esc(leftText()) + '</small>' + barHTML(0) + '</span></button>';
+  }
 
   /* ---------- today's share of the app's own AI (30 Dec 2026, evening): ../ai-share.js draws the bar and keeps it true ---------- */
   var AI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.500h6L10 21l8-10.500h-6z"/></svg>';

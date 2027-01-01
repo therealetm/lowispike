@@ -464,3 +464,4 @@ Edit in the assistant's chat (1 Jan 2027): `tests/edit-chat-20270101.test.cjs` (
 - `tests/axiom-20270101.test.cjs` (1 Jan 2027): the overnight 3D video: hidden without an engine, the whole way with one switched on for the test only, one render at a time, frames and silence, the simple version, own worlds, three languages. By hand in a browser on the e2e world: a copy of the repo with `AX.pack` set.
 - The week of video clips (1 Jan 2027): `tests/video-week-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/studio_week.mjs`.
 - Clips from other chats (1 Jan 2027): `tests/video-usage-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/studio_usage.mjs`.
+- The Studio on one screen and its clock (1 Jan 2027): `tests/studio-timer-20270101.test.cjs`.

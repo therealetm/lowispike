@@ -3024,3 +3024,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027, evening: the helper fills in Kitchens with a key that ends by itself, the assistant brings the videos (m174, server only).
 - 1 Jan 2027, evening: the Studio counts clips of the last 7 days and shows a full week as a pause (m175).
 - 1 Jan 2027, night: clips the assistant makes in other chats count in the Studio's box, it reports them itself (m176).
+- 1 Jan 2027, night: the Studio's front page fits on one screen, with a ticking clock until new videos are possible (m177).

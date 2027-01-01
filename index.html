@@ -9381,7 +9381,7 @@ function lcPickSheet(){ const n = RECIPE_BOOK.length; LC_PICK = LowiR2.sheet('<d
 
 document.addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (!b) return; const a = b.dataset.lc;
   switch (a) {
-    case "open": { const o = {recipe:b.dataset.id || ""}; if (o.recipe && RS && RS.rec && RS.rec.id === o.recipe) o.store = rsStore(rsItems(RS.rec)); openCart(o); break; }
+    case "open": { if (window.LowiShop && LowiShop.openRec(b.dataset.id)) break; /* 1 Jan 2027: a dish of the Kitchen has the Kitchen's list (eat-shop.js) */ const o = {recipe:b.dataset.id || ""}; if (o.recipe && RS && RS.rec && RS.rec.id === o.recipe) o.store = rsStore(rsItems(RS.rec)); openCart(o); break; }
     case "close": closeCart(); break;
     case "store": { const st = lcState(); st.store = b.dataset.s; st.picked = 1; st.ovr = {}; save(); lcRender(); break; }
     case "rs-store": { const st = lcState(); st.store = b.dataset.s; st.picked = 1; st.ovr = {}; save(); rsRefresh(); break; }
@@ -23571,7 +23571,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="store-picks-core.js?v=20270101-170310"></script>
 <!-- Nov 11 2026: the game market in Supermarket (shelves, basket, fridge, table and plate) -->
 <!-- Nov 11 2026: the snack shelf (was the Seller Zone tab): community finds that pass + checked snacks to order -->
-<!-- 1 Jan 2027: the Kitchen: say once what you eat, then one next meal and your day two ways (eat-kitchen.js); eat-pics.js is the one place for food pictures --><link rel="stylesheet" href="bento.css?v=20270101-170310"><link rel="stylesheet" href="eat-kitchen.css?v=20270101-170310"><link rel="stylesheet" href="cook-bento.css?v=20270101-170310"><script src="eat-pics.js?v=20270101-170310"></script><script src="eat-core.js?v=20270101-170310"></script><script src="eat-recipes.js?v=20270101-170310"></script><script src="eat-kitchen.js?v=20270101-170310"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
+<!-- 1 Jan 2027: the Kitchen: say once what you eat, then one next meal and your day two ways (eat-kitchen.js); eat-pics.js is the one place for food pictures --><link rel="stylesheet" href="bento.css?v=20270101-170310"><link rel="stylesheet" href="eat-kitchen.css?v=20270101-170310"><link rel="stylesheet" href="cook-bento.css?v=20270101-170310"><script src="eat-pics.js?v=20270101-170310"></script><script src="eat-core.js?v=20270101-170310"></script><script src="eat-recipes.js?v=20270101-170310"></script><script src="eat-kitchen.js?v=20270101-170310"></script><script src="eat-shop.js?v=20270101-170310"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
 <script src="faw-core.js?v=20270101-170310"></script>
 <script src="post-link-core.js?v=20270101-170310"></script>
 <link rel="stylesheet" href="foryou-rail.css?v=20270101-170310">

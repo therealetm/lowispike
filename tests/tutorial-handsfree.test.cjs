@@ -36,14 +36,14 @@ test('a title is only said when none of its words is in the text', () => {
        "Tap X ..." card (the bubbles, Scan, Community) says its name once, in the text */
     const ADDS = new Set();   /* changed 30 Dec 2026: the recorded words are the text alone, on every card */
     for (const l of LANGS) for (const st of S.plan({ claimReady: true })) if (V.spoken(st, l, 'Misty').t >= 0) assert.ok(ADDS.has(st.id), st.id + '/' + l + ': title said although the text repeats it');
-    for (const l of LANGS) for (const id of ['hello', 'scan', 'today', 'kitchen', 'workout', 'community', 'studio', 'done']) assert.strictEqual(V.spoken(S.STEPS.find(x => x.id === id), l, 'Misty').t, -1, id + '/' + l + ': said once');
+    for (const l of LANGS) for (const id of ['hello', 'scan', 'today', 'workout', 'community', 'studio', 'done']) assert.strictEqual(V.spoken(S.STEPS.find(x => x.id === id), l, 'Misty').t, -1, id + '/' + l + ': said once');
 });
 
 test('Emmanuel\'s examples: repeated titles are gone, titles that add something stay', () => {
     const sp = (id, l) => V.spoken(S.STEPS.find(s => s.id === id), l || 'en', 'Misty');
     /* Oct 25 2026 short tour: the long tour's "Tap me" / "Hold me" cards are gone; the same rule on the short cards */
     /* changed 30 Dec 2026: the eight new cards */
-    assert.strictEqual(sp('kitchen').t, -1, '"Kitchen" + "This is your kitchen..." says it once');
+    assert.strictEqual(sp('today').t, -1, 'the Today card says it once (1 Jan 2027: the kitchen card is gone)');
     assert.strictEqual(sp('scan').t, -1, '"Scan" + "Tap Scan and point..." says it once');
     assert.strictEqual(sp('community', 'de').t, -1, '"Community" + "Das ist die Community..." says it once');
     assert.strictEqual(sp('studio').t, -1, '"Studio" + "In the Studio, you..." says it once');

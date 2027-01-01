@@ -67,7 +67,7 @@ test('tutorial.js can begin at a step (for Continue), and the auto tour never to
 test('the short tour (Oct 25 2026): at most 12 short cards, a few whole sentences each, grouped into parts; the small parts stay covered', () => {
     const b = S.plan({ claimReady: true });
     /* changed 30 Dec 2026: eight cards, about a minute */
-    assert.strictEqual(b.length, 8, 'eight cards: ' + b.length);
+    assert.strictEqual(b.length, 7, 'seven cards (1 Jan 2027: no kitchen card): ' + b.length);
     assert.ok(S.STEPS.length >= 20, 'base cards plus the What\'s New cards: ' + S.STEPS.length);
     const c = S.covered();
     for (const f of ['mood', 'zoom', 'care-room', 'community-post', 'community-energy', 'back-x', 'day-card', 'whats-new', 'photo-checks', 'widgets', 'kitchen', 'cook', 'workouts', 'studio'])

@@ -36,8 +36,9 @@ const cases = [
     ['foryou', ['tab:foryou', 'seg:feed'], 'Für dich: For You'],
     ['community', ['tab:foryou', 'seg:chat'], 'Energie bekommen: Community chat'],
     ['home', ['tab:home'], 'Dein Begleiter / fallback: Home'],
-    ['scan', ['tab:home', 'shop'], 'Produkt-Tipp: Einkaufen (was bare Home)'],
-    ['scan:prod-1', ['tab:home', 'shop'], 'Produkt-Tipp with a product id: Einkaufen'],
+    /* changed 1 Jan 2027: the shopping screens are gone with the kitchen; a product tip opens the Community chat, where products are shown */
+    ['scan', ['tab:foryou', 'seg:chat'], 'Produkt-Tipp: Community chat (was Einkaufen)'],
+    ['scan:prod-1', ['tab:foryou', 'seg:chat'], 'Produkt-Tipp with a product id: Community chat'],
     ['chat:u1:m9', ['tab:foryou', 'seg:chat', 'msg:u1:m9'], 'Neue Chat-Nachricht: that message']
 ];
 for (const [q, want, why] of cases) {

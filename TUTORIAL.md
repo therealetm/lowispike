@@ -3,17 +3,16 @@
 **ON again since Phase A (4 Nov 2026), `OFF = false`.** (It was off from 29 Oct 2026 to 4 Nov 2026: "remove the current tutorial for now".)
 
 **The tour of today's app (30 Dec 2026, VERSION 60; Emmanuel: "the tutorial is still the old one. It needs to be updated").** Ten of
-the old tour's eleven cards pointed at Home bubbles that are gone. The new one is eight cards, about a minute, and walks along the bar
+the old tour's eleven cards pointed at Home bubbles that are gone. The new one is seven cards (1 Jan 2027: the kitchen card went with the kitchen; its recordings stay on file), under a minute, and walks along the bar
 at the bottom. The finger taps the real button, the real room opens and stays open under the card until the next one:
 
 1. `hello`: she says who she is, at her Home, in full view above the card
 2. `scan`: Scan product. A drawn product with a barcode and a verdict marked Demo, never the real camera
 3. `today`: Widgets > Today (a photo of your food, move a little, both give XP)
-4. `kitchen`: Widgets > Kitchen (a photo of your shopping, then Cook)
-5. `workout`: Widgets > Workout (on a chair, on a walk, in bed)
-6. `community`: Community (chat, show your food, For You)
-7. `studio`: Studio (your own food videos)
-8. `done`: back at her Home; where the tour can be played again
+4. `workout`: Widgets > Workout (on a chair, on a walk, in bed)
+5. `community`: Community (chat, show your food, For You)
+6. `studio`: Studio (your own food videos)
+7. `done`: back at her Home; where the tour can be played again
 
 - The words are `voices/tour.json`, word for word (a test compares them): the same file the voice recordings are made from. Change them there
   and in `tutorial-steps.js` together, then record.
@@ -22,7 +21,7 @@ at the bottom. The finger taps the real button, the real room opens and stays op
   read by the approved neural voice again. What's New cards always are. A phone set to Japanese gets the tour in Japanese (`ja` in the steps).
 - `low: true`: the card sits just above the bar, the room is not dimmed, a teal ring marks the button (`tutorial.js` `place()`, `tutorial.css`
   `.lt-low`). One row of buttons: Back, Pause, Next; one Skip at the top ends the tour and brings you back to her.
-- Room routes are marked `room: true` in `OPEN` (`room-today`, `room-kitchen`, `room-workout`, `community-tab`, `room-studio`). They press the
+- Room routes are marked `room: true` in `OPEN` (`room-today`, `room-food`, `room-workout`, `community-tab`, `room-studio`). They press the
   bar's own buttons (`barTap`, `ward`), and one room follows the other without going through Home.
 - The voice is on from the first card (the tour only ever starts from a person's own tap); the speaker on the card turns it off for good.
 - While the tour is up, her own speech bubble stays away.

@@ -16,7 +16,7 @@
    - BeHealthy (4 Dec 2026, Emmanuel: BeHealthy, the food community chat, as its own app): opens straight into the community
      chat room (LowiRoomsUI.setTab(true)), with the room's back arrow hidden so it cannot close away to the For You page.
      /chat/ still opens For You with Circle and Feed.
-   - Kitchen (4 Dec 2026): the real Kitchen (fridge-kitchen.js) as the whole app, its close button hidden; never the old Cook screen.
+   - Kitchen (4 Dec 2026): the Food room (food-shuffle.js, 1 Jan 2027; before, the Kitchen) as the whole app, its close button hidden; never the old Cook screen.
    - DAC, Deep Analyst Chat (4 Dec 2026): the app's AI chat (lowi-ask.js) as the whole app. Its Back arrow is hidden while a chat is
      open (there is nothing behind it to go back to) and stays for the Chats list. Sign-in and the AI's own server limits are unchanged.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */
@@ -37,7 +37,7 @@
     'html.lowi-door #tabbar,html.lowi-door .sec-x{display:none!important}' +
     'html.door-gap .gv-ov:not(.gv-page){inset:0!important}html.door-gap .gv-ov:not(.gv-page) .gv-x{visibility:hidden!important}' +
     'html.door-mystore .rm-tabs,html.door-mystore .rm-post{display:none!important}' +
-    'html.door-kitchen #kgOv .kg-x[data-kg="close"]{visibility:hidden!important}' +
+    'html.door-kitchen #fdOv .fds-x{display:none!important}' +
     'html.door-gap .gv-ov:not(.gv-page) .gv-card{max-height:none!important;height:100%!important;border-radius:0!important}' +
     /* FHP (4 Dec 2026): For You and Feed only; Chat and Circle stay in the Chat door */
     'html.door-fhp .rm-tabs .rm-tab[data-rm="chat"],html.door-fhp .rm-tabs .rm-tab[data-rm="room"]{display:none!important}' +

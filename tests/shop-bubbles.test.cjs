@@ -99,11 +99,11 @@ test('open(fuel) from the tutorial or other code opens the same kitchen (changed
     assert.deepStrictEqual(p.calls, ['kitchen']);
 });
 
-test('the one Kitchen orb (all-bubbles circle) opens the kitchen, never openAt on an old door (changed 29 Nov 2026)', () => {
+test('the one Food orb (until 1 Jan 2027: Kitchen; all-bubbles circle) opens the Food room, never openAt on an old door (changed 29 Nov 2026)', () => {
     const p = page();
     const a = p.B.actions('fuel');
-    assert.deepStrictEqual(p.plain(a.map(x => x.id + '=' + x.label)), ['buy-kitchen=Küche']);
-    assert.match(SRC, /id: 'buy-kitchen', label: T\('Kitchen', 'Küche', 'Cocina'\), icon: 'cook', run: \(\) => \{ shop\(\); \}/, 'the orb runs shop()');
+    assert.deepStrictEqual(p.plain(a.map(x => x.id + '=' + x.label)), ['buy-kitchen=Essen']);
+    assert.match(SRC, /id: 'buy-kitchen', label: T\('Food', 'Essen', 'Comida'\), icon: 'cook', run: \(\) => \{ shop\(\); \}/, 'the orb runs shop()');
     assert.strictEqual(p.B.shop(), true);
     assert.deepStrictEqual(p.calls, ['kitchen']);
     assert.ok(!p.calls.some(c => /^at:|^store:/.test(c)), 'never the old supermarket');
@@ -155,6 +155,7 @@ test('the static Home layout (no ring) asks the same map first', () => {
 test('the tour\'s Einkaufen card shows the bloom (fuel-bloom), not the panel', () => {
     /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
     /* changed 30 Dec 2026: the cart bubble is not at Home any more; the tour's Kitchen card opens the Kitchen room in Widgets */
-    const k = require('../tutorial-steps.js').STEPS.find(s => s.id === 'kitchen');
-    assert.deepStrictEqual(k.target, ['#rdWard3 .w3-tab[data-k="kitchen"]', '#rdDock [data-rd="widgets"]']);   /* the second one when the card is reached with Back from another tab */ assert.deepStrictEqual(k.demo, { g: 'tap', open: 'room-kitchen' }); assert.ok(k.covers.includes('shop') && k.covers.includes('cart'));
+    /* changed 1 Jan 2027: no kitchen card any more; what it covered is Today's, and the old routes open the Food room */
+    const T = require('../tutorial-steps.js'); assert.ok(!T.STEPS.some(s => s.id === 'kitchen')); const k = T.STEPS.find(s => s.id === 'today'); assert.ok(k.covers.includes('shop') && k.covers.includes('cart'));
+    assert.match(read('tutorial.js'), /'shop', 'supermarket', 'home-shop', 'grocery-run'\]\.forEach\(k => \{ OPEN\[k\] = OPEN\['room-food'\]/);
 });

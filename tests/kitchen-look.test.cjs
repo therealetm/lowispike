@@ -9,7 +9,8 @@ const at = css.indexOf('9 Dec 2026: the kitchen in the app\'s own look'), layer 
 test('the kitchen root opts into the design system as the kitchen door', () => {
   assert.match(js, /ov\.id = 'kgOv'; ov\.className = 'kg'; ov\.setAttribute\('data-ld-door', 'kitchen'\)/);
   assert.match(ld, /\[data-ld-door="kitchen"\]\s*\{ --ld-accent:/);
-  assert.ok(html.indexOf('lowi-design.css') < html.indexOf('fridge-kitchen.css'), 'the tokens load before the kitchen');
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['fridge-kitchen.css', 'fridge-kitchen.js']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
 });
 test('the look layer is last and is built from the shared tokens, with no brass, walnut or serif', () => {
   assert.ok(at > 0, 'the 9 Dec layer exists');

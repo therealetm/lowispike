@@ -27,7 +27,7 @@ html:not(.rd-p1) .rd-santa{display:none!important}
    the Spending overview (the euro pill, adding a purchase, a receipt) is back in the Kitchen. */
 html.rd-p1 [data-kg="market"],
 html.rd-p1 [data-kg="challenge"],
-html.rd-p1 #cwkPane{display:none!important}
+html.rd-p1 #cmPaneChat #cwkPane{display:none!important}   /* 1 Jan 2027: only the old copy in the chat; in the Food room it is a page */
 
 /* 1 Jan 2027: no grab handle at the top any more (the owner: "That's useless. Why is that there? Remove it."); the tab bar opens every room */
 #rdDock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 8px);

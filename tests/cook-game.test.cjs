@@ -69,8 +69,7 @@ test('the kitchen hands the recipe to the game and keeps the meal log, the list 
   assert.match(fk, /W\.LowiCookGame\.mount\(host, spec, \{ ate: \(\) => ate\(\), again: /, '"I ate this" is the same ate()');
   assert.match(fk, /missing: \(\) => missToList\(\)/);
   assert.match(fk, /function stopHeat\(\) \{[^\n]*W\.LowiCookGame\.stop\(\)/, 'Back and closing stop the game and its sounds');
-  assert.ok(html.indexOf('cook-game.js') > html.indexOf('fridge-kitchen.js'), 'loaded after the kitchen');
-  assert.match(html, /cook-game\.css\?v=/);
-  assert.match(sw, /"cook-game\.js", "cook-game\.css"/);
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['cook-game.js', 'cook-game.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
   assert.ok(R('tutorial-steps.js').includes("'cook-game.js':"), 'its gestures are explained');
 });

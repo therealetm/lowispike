@@ -88,6 +88,8 @@
   const dateWord = d => { try { return d.toLocaleDateString(li() === 1 ? 'de-DE' : li() === 2 ? 'es-ES' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return ymd(d); } };
   const icon = id => { const t = TX(), f = F(); if (!t || !f) return ''; const r = f.RECIPES[id]; return t.ICONS[(r && r.icon) || id] || t.ICONS[id] || ''; };
   const recTx = id => { const t = TX(); return t && t.REC[id] ? t.REC[id][fl()] : null; };
+  /* the day's dish without the day ("Burger-Montag" -> "Burger", "Lunes de burger" -> "burger"): the week may start on any day (1 Jan 2027) */
+  const dishOf = th => { const s = String(TX().UI[fl()].themes[th] || '').replace(/[-\s](Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '').replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) de /, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
   const themeIcon = th => { const t = TX(); return t ? (t.ICONS[th] || '') : ''; };
   function isoWeek(d) {
     const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7;
@@ -111,7 +113,7 @@
   function dishesHTML() {
     const f = F(), t = TX(); if (!f || !t) return '';
     const u = t.UI[fl()];
-    return '<div class="cwk-dishes" role="list">' + f.WEEK.map((d, i) => '<div class="cwk-dish" role="listitem"><span class="cwk-pic">' + themeIcon(d.theme) + '</span><b>' + esc(u.daysS[i]) + '</b><small>' + esc(u.themes[d.theme].replace(/^(Fish & Chips) .*/, '$1').replace(/[-\s](Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '').replace(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)s? /, '')) + '</small></div>').join('') + '</div>';
+    return '<div class="cwk-dishes" role="list">' + f.WEEK.map((d, i) => '<div class="cwk-dish" role="listitem"><span class="cwk-pic">' + themeIcon(d.theme) + '</span><b>' + esc(u.daysS[i]) + '</b><small>' + esc(dishOf(d.theme)) + '</small></div>').join('') + '</div>';
   }
   function statsHTML() {
     const f = F(); if (!f) return '';
@@ -142,7 +144,7 @@
       const I = f.ITEMS[r.it];
       return '<li><label><input type="checkbox" data-cwk-ck="' + esc(r.it) + '"' + (ck[r.it] ? ' checked' : '') + '><span>' + esc(I[fl()]) + '<small>' + r.packs + ' × ' + esc(fl() === 'de' ? I.pk[0] : fl() === 'es' ? (I.pk[2] || String(I.pk[1]).replace(/(\d)\.(\d)/g, '$1,$2')) : I.pk[1]) + '</small></span><i>' + esc(eur2(r.cost)) + '</i></label></li>';
     }).join('') + '</ul>').join('') +
-      (W.LOWI_SHELF && LOWI_SHELF.addIngredients ? '<button type="button" class="cwk-btn" data-cwk="toapp">' + esc(u.toApp) + '</button>' : '') +
+      '<button type="button" class="cwk-btn" data-cwk="copy">' + esc(u.copy) + '</button>' +
       '<p class="cwk-fine">' + esc(u.prices) + '</p></div>';
   }
   function introHTML() {
@@ -173,7 +175,7 @@
       return '<span class="cwk-day' + (i === d ? ' now' : '') + (i < d ? ' past' : '') + (n && n >= all ? ' full' : '') + '">' + themeIcon(w.theme) + '<b>' + esc(u.daysS[(new Date(ph.start.getTime() + i * DAY).getDay() + 6) % 7]) + '</b>' + (n && n >= all ? '<i aria-hidden="true">✓</i>' : '') + '</span>'; }).join('');
     const doneN = Object.keys(ate).reduce((a, k) => a + Object.keys(ate[k] || {}).length, 0);
     return headHTML(ph) +
-      '<div class="cwk-prog"><b>' + esc(L('Day ', 'Tag ', 'Día ') + (d + 1) + L(' of 7', ' von 7', ' de 7')) + '</b><span>' + esc(u.themes[f.WEEK[d].theme]) + '</span></div>' +
+      '<div class="cwk-prog"><b>' + esc(L('Day ', 'Tag ', 'Día ') + (d + 1) + L(' of 7', ' von 7', ' de 7')) + '</b><span>' + esc(dishOf(f.WEEK[d].theme)) + '</span></div>' +
       '<div class="cwk-strip">' + strip + '</div>' +
       mealsHTML(d, true, dk) +
       '<div class="cwk-stats"><div><b>≈ ' + esc(num(kcalOf(d))) + '</b><span>' + esc(L('kcal today', 'kcal heute', 'kcal hoy')) + '</span></div><div><b>≈ ' + esc(num(kcalWeek())) + '</b><span>' + esc(L('kcal this week', 'kcal diese Woche', 'kcal esta semana')) + '</span></div><div><b>' + doneN + '</b><span>' + esc(L('meals ticked', 'Mahlzeiten abgehakt', 'comidas marcadas')) + '</span></div></div>' +
@@ -251,10 +253,10 @@
     if (k === 'ate') { o.ate = o.ate || {}; const d = (o.ate[b.dataset.k] = o.ate[b.dataset.k] || {}); if (d[b.dataset.i]) delete d[b.dataset.i]; else d[b.dataset.i] = 1; save(o); paint(true); return; }
     if (k === 'rec') { sheet = b.dataset.id + ':' + b.dataset.rest; paint(true); return; }
     if (k === 'close') { sheet = ''; try { if (W.LowiChallengeVoice) W.LowiChallengeVoice.stop(); } catch (er) { } paint(true); return; }
-    if (k === 'toapp') {
-      const f = F(), bk = f.basket(people(), 0), items = bk.rows.map(r => ({ n: f.ITEMS[r.it][fl()], packs: r.packs, pe: f.ITEMS[r.it].price }));
-      let n = 0; try { n = LOWI_SHELF.addIngredients(items, TX().UI[fl()].list) || items.length; } catch (er) { n = 0; }
-      toast(TX().UI[fl()].added(n)); return;
+    if (k === 'copy') {   /* 1 Jan 2027: the shopping list page went with the kitchen; the list goes wherever you keep yours */
+      const f = F(), u = TX().UI[fl()], txt = u.list + '\n' + f.basket(people(), 0).rows.map(r => '- ' + f.ITEMS[r.it][fl()] + ' (' + r.packs + ' ×)').join('\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(u.copied)).catch(() => { if (navigator.share) navigator.share({ text: txt }).catch(() => { }); });
+      return;
     }
     if (k === 'share') {
       const url = new URL('fakeaway/', location.href).href, title = L('Weekly challenge: Fakeaway week', 'Wochen-Challenge: Fakeaway-Woche', 'Reto semanal: semana fakeaway');
@@ -277,7 +279,7 @@
   function tryOpen() {
     if (!wantOpen()) return true;
     if (D.getElementById('r2gate') || H.classList.contains('gate-boot')) return false;
-    /* 29 Nov 2026: the challenge lives in the kitchen now */
+    /* 1 Jan 2027: the challenge is a page of the Food room (food-shuffle.js) */
     if (W.LowiKitchen && W.LowiKitchen.openChallenge) { try { W.LowiKitchen.openChallenge(); } catch (e) { return false; } if (D.getElementById('cwkPane')) { try { localStorage.removeItem(PEND); } catch (e) { } return true; } return false; }
     const G = W.LowiCircleGames, R = W.LowiRoomsUI; if (!G || !R || typeof W.goTab !== 'function') return false;
     try {

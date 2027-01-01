@@ -1,0 +1,36 @@
+/* LOWiSPIKE: the Food room (food-shuffle.js, 1 Jan 2027). Made of the bento parts (bento.css); here only what is its own. In the room
+   (redesign-ward.js moves it in, data-w3emb) it has no Back; opened by itself it is a page with one. */
+.fds-ov{position:fixed;inset:0;z-index:60;overflow:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 24px);background:var(--gr,#050505);color:#fff}
+.fds{max-width:560px;margin:0 auto}
+.fds-x{display:grid;place-items:center;width:46px;height:46px;margin:0 0 10px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:#111;color:#fff;cursor:pointer}
+.fds-ov[data-w3emb] .fds-x{display:none}
+.fds-box{gap:7px}
+.fds-ov[data-w3emb] .fds-box{padding:0;border:0;border-radius:0;background:none;box-shadow:none}   /* the room is the tray already */
+.fds-h{padding:8px 8px 2px}.fds-h h2{font-size:24px!important}
+.fds-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fds .fds-k{box-sizing:border-box;min-height:46px;padding:4px 6px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(255,255,255,.07);color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fds .fds-k.on{border-color:#ffb866;background:#ffb866;color:#241400!important}
+.fds .fds-dish.fds-dish{display:block;width:100%;padding:0;overflow:hidden;text-align:left;font:inherit}
+.fds-pic{display:block;height:clamp(150px,28vh,340px);background:#1c1712;overflow:hidden}
+.fds-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.fds-pic img:not([src]){visibility:hidden}
+.fds-pic.is-icon{background:radial-gradient(70% 80% at 50% 42%,#4a3520,#1c1712)}
+.fds-pic.is-icon img{box-sizing:border-box;padding:16px;object-fit:contain}
+.fds-pic.is-run img{animation:fdsrun .16s linear infinite}
+@keyframes fdsrun{from{transform:translateY(-5%)}to{transform:translateY(5%)}}
+.fds-n{display:block;padding:12px 14px 2px}
+.fds-n b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.15em;font-size:21px;font-weight:800;line-height:1.15;letter-spacing:-.01em;color:#fff}
+.fds-n small,.fds-week small{display:block;margin-top:4px;font-size:15px;font-weight:500;line-height:1.3;color:#e8edf2}
+.fds-rec{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 4px;font-size:17px;font-weight:800;color:#ffcf94}
+.fds .fds-go.fds-go{min-height:60px;color:#04211f!important;font-size:20px!important;font-weight:800!important}
+.fds-week.fds-week{display:flex;align-items:center;gap:12px;text-align:left;font:inherit}
+.fds-week>span{flex:1;min-width:0}.fds-week b{font-size:17px;font-weight:800}.fds-week>svg{flex:none}
+/* the Fakeaway week (challenge-week.js) as a page: its own pane lies in the page, the page scrolls */
+.fds-chal{max-width:720px;margin:0 auto}
+.fds-chal .cwk-pane{position:relative;inset:auto;top:auto;z-index:auto;animation:none}
+.fds-chal .cwk-scroll{position:relative;inset:auto;overflow:visible;padding:2px 4px 24px}
+.fds-chal .cwk-sheet{position:fixed;z-index:5}
+.fds-k:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-height:700px){.fds-pic{height:clamp(110px,24vh,170px)}.fds-n b{min-height:0;font-size:19px}.fds-h h2{font-size:20px!important}.fds .fds-go.fds-go{min-height:54px}}
+@media (min-width:760px){.fds-pic{height:clamp(220px,40vh,420px)}}
+@media (prefers-reduced-motion:reduce){.fds-pic.is-run img{animation:none}}

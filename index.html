@@ -8513,7 +8513,7 @@ function showMain(){ $("#main").classList.remove("hidden"); goTab("home");
   try { const L = window.LowiLaunch; if (L && L.tab === "foryou" && !window.LowiDoor) { goTab("foryou"); L.opened = TAB; } } catch(e){ console.error(e); } }
 /* Oct 21: the bottom menu bar is gone. lowiOpen(t) is what tapping its icons did (Cook opens on its Cook page); Home's bubbles,
    Community's sidebar and the tutorial call it. */
-/* 4 Dec 2026 (Emmanuel: delete the old Cook screen): every "open Cook" now opens the real Kitchen (fridge-kitchen.js:
+/* 4 Dec 2026 (Emmanuel: delete the old Cook screen): every "open Cook" opens the room that is now Food (food-shuffle.js, 1 Jan 2027; before, fridge-kitchen.js:
    kitchen, supermarket, fridge and pantry, shopping list, food costs). The old Cook game (Shuffle/Swipe, eBook/Recipes/Products,
    Cook it/Shop it) has no way in any more; its code stays because For You and Circle are hosted in the same tab. No data touched. */
 function lowiKitchen(){ try { if (window.LowiKitchen && LowiKitchen.open) { LowiKitchen.open(); return true; } } catch(e){ console.error(e); } return false; }
@@ -11314,7 +11314,6 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="cycle-room.css?v=20270101-113027"><script src="cycle-food-core.js?v=20270101-113027"></script><script src="cycle-widget.js?v=20270101-113027"></script>
 <script src="friends-aquarium-3d.js?v=20270101-113027"></script>
 <script src="her-needs-core.js?v=20270101-113027"></script><script src="her-needs.js?v=20270101-113027"></script>
-<link rel="stylesheet" href="kitchen-proof.css?v=20270101-113027"><script src="kitchen-proof-core.js?v=20270101-113027"></script><script src="kitchen-proof.js?v=20270101-113027"></script>
 <script src="friends-aquarium-core.js?v=20270101-113027"></script><script src="friends-aquarium.js?v=20270101-113027"></script>
 <link rel="stylesheet" href="share-in.css?v=20270101-113027"><script src="share-in-core.js?v=20270101-113027"></script><script src="share-in.js?v=20270101-113027"></script>
 <link rel="stylesheet" href="chat-card-companion.css?v=20270101-113027"><script src="chat-card-companion.js?v=20270101-113027"></script>
@@ -23727,26 +23726,10 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="mic-session.js?v=20270101-113027"></script>
 <script src="mic-dictate-core.js?v=20270101-113027"></script>
 <script src="mic-dictate.js?v=20270101-113027"></script>
-<link rel="stylesheet" id="stpCss" href="store-picks.css?v=20270101-113027">
 <script src="store-picks-core.js?v=20270101-113027"></script>
-<link rel="stylesheet" id="gbCss" href="gift-basket.css?v=20270101-113027">
-<script src="gift-basket-core.js?v=20270101-113027"></script>
-<script src="gift-basket.js?v=20270101-113027"></script>
-<script src="quick-add-core.js?v=20270101-113027"></script>
 <!-- Nov 11 2026: the game market in Supermarket (shelves, basket, fridge, table and plate) -->
-<link rel="stylesheet" href="market-game.css?v=20270101-113027">
-<script src="market-game-core.js?v=20270101-113027"></script>
-<script src="market-game.js?v=20270101-113027"></script>
 <!-- Nov 11 2026: the snack shelf (was the Seller Zone tab): community finds that pass + checked snacks to order -->
-<link rel="stylesheet" href="snack-shelf.css?v=20270101-113027">
-<script src="snack-shelf-core.js?v=20270101-113027"></script>
-<script src="snack-shelf.js?v=20270101-113027"></script>
-<script src="store-picks.js?v=20270101-113027"></script>
-<link rel="stylesheet" href="grocery-run.css?v=20270101-113027"><script src="grocery-run.js?v=20270101-113027"></script><link rel="stylesheet" href="fridge-kitchen.css?v=20270101-113027"><script src="fridge-kitchen.js?v=20270101-113027"></script><link rel="stylesheet" href="cook-game.css?v=20270101-113027"><script src="cook-game.js?v=20270101-113027"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
-<link rel="stylesheet" id="wbCss" href="week-basket.css?v=20270101-113027">
-<script src="week-basket-core.js?v=20270101-113027"></script>
-<script src="week-carousel.js?v=20270101-113027"></script>
-<script src="week-basket.js?v=20270101-113027"></script>
+<!-- 1 Jan 2027: the Food room, one dish and Shuffle, in place of the kitchen, its games and the old supermarket (not loaded any more) --><link rel="stylesheet" href="food-shuffle.css?v=20270101-113027"><script src="food-shuffle.js?v=20270101-113027"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
 <link rel="stylesheet" href="challenge-week.css?v=20270101-113027">
 <script src="faw-core.js?v=20270101-113027"></script>
 <script src="challenge-week.js?v=20270101-113027"></script>

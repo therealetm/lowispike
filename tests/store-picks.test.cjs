@@ -150,10 +150,10 @@ test('stores: nearest sorts by distance, Føtex finds the Danish Føtex shops', 
 
 test('wiring: the emergency button, Move-style panel, medical note, cache list and What’s New', () => {
     const html = read('index.html');
-    assert.match(html, /store-picks\.css\?v=/);
-    assert.match(html, /store-picks-core\.js\?v=[\s\S]*store-picks\.js\?v=/);
     const sw = read('sw.js');
-    ['store-picks-core.js', 'store-picks.js', 'store-picks.css'].forEach(f => assert.ok(sw.includes('"' + f + '"'), f + ' cached'));
+    assert.match(html, /store-picks-core\.js\?v=/); assert.ok(sw.includes('"store-picks-core.js"'), 'the pure part is still used by the scanner');
+    /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+    for (const x of ['store-picks.js', 'store-picks.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
     const js = read('store-picks.js');
     assert.doesNotMatch(js, /#csHub|\.ss-entry|wme-log|stp-sos/, 'Oct 21: no card under Cook it / Shop it, shopping list or Meals; Home\'s Shop orb is the one entry');
     assert.doesNotMatch(js, /\.sp-quick-cap/, 'no "What can I buy here?" in Log meal: it has its own section');

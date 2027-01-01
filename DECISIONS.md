@@ -6360,3 +6360,14 @@ many previews and examples ... and then we add our own bento box style." And: "m
 
 - The pull-down strip and its handle (Phase 4, 11 Dec 2026) are gone; the tab bar opens every room.
 - The database clock `nibblo-meals` is unscheduled (`supabase/tx/robot_off_20270101.sql`). Its old posts stay. The daily meal idea is a different thing and keeps working.
+
+## 1 Jan 2027: The kitchen is gone; Food is one screen with Shuffle and Fakeaway
+
+**Status:** Accepted (owner, 1 Jan 2027: "the fridge and the kitchen and all of the things that are there, I don't use it. I don't think anybody uses it. I think we need to nuke it ... or simplify it ... We had the recipe shuffle, you know. We had the fake away ... things that were actually helpful ... You can decide." Replaces the kitchen game of 28 Nov 2026, the weekly photo of 19 Dec 2026 and every shop screen behind it.)
+
+- Widgets > Food asks one question, "What do I eat?": one dish with its picture, Shuffle, three kinds (Everything, Fakeaway, Sweet), its recipe, and the Fakeaway week. Nothing to fill in.
+- Gone from the app: fridge, cupboard, shopping list, spending, weekly photo, cooking game, supermarket, snack shelf, baskets, week planner. Why: in the shop people scan; at the table they take a photo; recipes of others are on For You.
+- Nobody's stored data is deleted and the files stay in the repository, not loaded. Do not bring one back without a new decision.
+- The pictures move only after a tap. The recipe page is the app's one recipe page.
+- The tour has seven cards: the kitchen card went too, so no voice line says something untrue. The shopping list of the Fakeaway week is copied with one tap.
+- The Fakeaway week names the dish, not the weekday in its name, because it can start on any day.

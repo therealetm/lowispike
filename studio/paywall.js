@@ -83,7 +83,7 @@
     a3: ['Open people’s link pages', 'Linkseiten von anderen öffnen', 'Abrir páginas de enlaces de otros'],
     b0: ['Free account', 'Kostenloses Konto', 'Cuenta gratis'],
     b1: ['Food photos and the barcode scanner', 'Essensfotos und der Barcode-Scanner', 'Fotos de comida y escáner de códigos'],
-    b2: ['Kitchen, recipes and all widgets', 'Küche, Rezepte und alle Widgets', 'Cocina, recetas y todos los widgets'],
+    b2: ['Recipe shuffle, Fakeaway and all widgets', 'Rezepte mischen, Fakeaway und alle Widgets', 'Recetas al azar, Fakeaway y todos los widgets'],
     b3: ['Chat, For You and the ranking', 'Chat, Für dich und die Rangliste', 'Chat, Para ti y el ranking'],
     b4: ['Your own link page', 'Deine eigene Linkseite', 'Tu propia página de enlaces'],
     b5: ['The food video made on your phone', 'Das Essensvideo, gemacht auf deinem Handy', 'El vídeo de comida hecho en tu móvil'],

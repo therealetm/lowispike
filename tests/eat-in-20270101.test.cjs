@@ -6,7 +6,8 @@ const { edgeSource } = require('./lib-edge-source.cjs'), R = f => fs.readFileSyn
 const UID = '00000000-0000-4000-8000-000000000001', TOK = 'a'.repeat(43), HASH = crypto.createHash('sha256').update(TOK).digest('hex');
 function world() {
   const rows = {}, calls = []; let serve = null;
-  const db = { eat_in_open: a => { rows[a.p_hash] = { uid: a.p_uid, lang: a.p_lang }; return 'ok'; },
+  const db = { kitchen_key: () => null,   /* 1 Jan 2027, evening: an unknown address is also looked up among the helper's keys (tests/eat-gift) */
+    eat_in_open: a => { rows[a.p_hash] = { uid: a.p_uid, lang: a.p_lang }; return 'ok'; },
     eat_in_see: a => { const r = rows[a.p_hash]; if (!r) return null; if (a.p_real) r.seen = 'x'; return { lang: r.lang, state: r.done ? 'done' : 'open', over: false }; },
     eat_in_put: a => { rows[a.p_hash].heard = a.p_heard; return 'ok'; }, eat_in_done: a => { const r = rows[a.p_hash]; r.heard = null; r.done = 1; return true; },
     eat_in_get: a => { const r = rows[a.p_hash]; return !r || r.uid !== a.p_uid || r.done ? { state: 'gone' } : { state: r.heard ? 'here' : r.seen ? 'seen' : 'open', heard: r.heard || null }; } };

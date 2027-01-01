@@ -6504,3 +6504,10 @@ The owner: "I want to be able to do this for other people manually too ... the v
 - **The note is one notification,** never at night, only with notifications on, without food, numbers or names.
 - **Under 18 nothing changes:** no calories, no film, whoever filled it in.
 - **A prepared list is a private link** (`#kf=…`). What stands behind the # never reaches a server, and it is taken out of the address at once. No such link, name or list ever goes into this repo.
+## 1 January 2027, evening: the owner fills in nothing by hand
+
+The owner: "I don't want to do anything manually. I can approve you to do everything by yourself ... or if you need [the assistant], tell me."
+
+- **The helper he works with sends the meals, his assistant brings the videos.** The page "Fill their Kitchen" stays for when he wants it, but it is not the way he is asked to use.
+- **Two keys, stored only as hashes** (`supabase/tx/kitchen_helper_20270101.sql`): `fill` (two days) sends meals and makes a `bring` key; `bring` (a week) takes the video, and the meals where it says so, for the people named in it. Neither reads anything about anybody. A new errand gets a new key; the key itself never goes into the repo, and neither do names or meals.
+- **One note per person,** together with the video when one is coming.

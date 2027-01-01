@@ -214,8 +214,8 @@
         popping = true; try { close(); } finally { popping = false; }
     }
     function openSheet() {
-        /* Oct 23 (bug hunt): the Shop it screen (#lsCart) and its in-store list (#lcShop) count too. */
-        return !!D.querySelector('#sheetwrap.open, #sheetwrap.show, .r2-ov, [aria-modal="true"]:not([hidden]), dialog[open], #lsCart.open, #lcShop.open');
+        /* Oct 23 (bug hunt): Shop it (#lsCart) counts too. */
+        return !!D.querySelector('#sheetwrap.open, #sheetwrap.show, .r2-ov, [aria-modal="true"]:not([hidden]), dialog[open], #lsCart.open');
     }
 
     /* ---------- swipe back from the left edge ---------- */

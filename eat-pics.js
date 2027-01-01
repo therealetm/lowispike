@@ -4,7 +4,8 @@
    then show the dish without one, never a wrong one. The list, the look and how they arrive: docs/FOOD-PICTURES.md. */
 (function (root, make) { const o = make(); if (typeof module === 'object' && module.exports) module.exports = o; if (root && root.document) { root.LowiFoodPics = o; try { if (typeof FOOD_IMG !== 'undefined') Object.assign(FOOD_IMG, o.table()); } catch (e) { } } })(typeof window !== 'undefined' ? window : null, function () { // eslint-disable-line no-undef
     'use strict';
-    const HAVE = [];
+    /* the first 30, 1 Jan 2027 */
+    const HAVE = ['airfries', 'apancakes', 'bolo', 'bread', 'breadtop', 'broc', 'burger', 'burgerwaffle', 'cfried', 'chili', 'cocoaquark', 'coconut', 'curry', 'doenerbox', 'eggs', 'fizz', 'froyo', 'jollof', 'konjac', 'kontomire', 'lemonwater', 'nuggets', 'pizza', 'quark', 'rolls', 'salmon', 'snackbox', 'taco', 'waffle', 'yobowl'];
     /* the recipe ids the app had before -> the new picture of the same dish */
     const OLD = {
         m_bolognese: 'bolo', m_broetchen: 'rolls', m_burrito: 'burrito', m_chili: 'chili', m_doener: 'doenerhome', m_eggtoast: 'eggs', m_friedrice: 'cfried', m_fries: 'airfries', m_porridge: 'chia', m_ramen: 'konjac', m_schnitzel: 'schnitzel', m_burger: 'burger',

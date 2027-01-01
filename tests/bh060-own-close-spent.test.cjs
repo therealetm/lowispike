@@ -112,8 +112,9 @@ const IDX = [
     [/function closePlayer\(\)\{[^\n]*F\.closed\(el\)/, 'Move player'],
     [/function tdShopClose\(\)\{[^\n]*F\.closed\(el\)/, 'Today in-store list'],
     [/function closeModal\(\)\{[^\n]*F\.closed\(m\)/, 'shelf modal'],
-    [/function closeCart\(\)\{[^\n]*F\.closed\(el\)[^\n]*F\.closed\(sh\)/, 'cart'],
-    [/function lcShopClose\(\)\{[^\n]*F\.closed\(el\)/, 'Shop it'],
+    [/function closeCart\(\)\{[^\n]*F\.closed\(el\)/, 'Shop it'],
+    /* 1 Jan 2027: the second list inside the store is gone; Add a meal is a page of LowiR2, whose close is spent by itself */
+    [/case \"pickmeal\":[^\n]*if \(LC_PICK\) LowiR2\.close\(LC_PICK\)/, 'Add a meal'],
     [/function rsClose\(\)\{[^\n]*F\.closed\(w\)/, 'recipe store sheet'],
     [/function dkClose\(\)\{[^\n]*F\.closed\(el\)/, 'recipe deck'],
     [/gateEl = null; \/\* BH-060 \*\/[^\n]*F\.closed\(g\)/, 'sign-in gate'],

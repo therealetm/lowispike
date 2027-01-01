@@ -24,7 +24,7 @@ test('the sheets that had them now build the label in the user\'s language', () 
     assert.ok(!od.includes('data-od="close"'), 'no second way out beside Back');
     assert.ok(od.includes("back: ['Back', 'Zurück', 'Atrás']")); }
   for (const pre of ['<button class="r2-x" data-r2="close" ', '<button class="r5-sback" data-r5="pback" ',
-    '<button class="r2-btn ghost p2-ckb" data-p2="prev" ']) {
+    '<button type="button" class="bx-btn is-ghost p2-ckb" data-p2="prev" ']) {
     const w = /back|prev/.test(pre) ? 'Back' : 'Close';
     assert.ok(html.includes(pre + via(w)), 'not via LowiLang: ' + pre);
   }

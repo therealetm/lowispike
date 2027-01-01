@@ -43,7 +43,7 @@
         return Math.max(need, +ms || 0);
     }
     /* it stands just above whatever holds the bottom of this screen (menu bar, composer, a page's own buttons), never on it */
-    const BARS = '#rdDock,.cm-compose,.ak-bar,.pk-foot,.pk-undo,.gr-foot,.kg-s-add,.rvp-foot,.sh-bar,.stt-card,#selbar,.b3-cbot,.ate-bar.on,[data-foot]';
+    const BARS = '#rdDock,.cm-compose,.ak-bar,.pk-foot,.pk-undo,.gr-foot,.kg-s-add,.rvp-foot,.sh-bar,.stt-card,#selbar,.b3-cbot,.ate-bar.on,.p2-cknav,[data-foot]';
     function lift(t, under, up) {
         const D = W.document, vh = W.innerHeight || 0; let top = vh;
         try {

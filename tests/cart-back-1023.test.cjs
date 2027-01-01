@@ -48,11 +48,11 @@ test('back on Shop it closes Shop it and stops there (the Shuffle pick under it 
     assert.strictEqual(a.el.lsCart.classList.contains('open'), false);
 });
 
-test('back in the in-store list closes only the list, the next back closes Shop it', () => {
-    const a = make({ shop: true, hit: 'shop' });
-    a.esc();
-    assert.strictEqual(a.st.shopCloses, 1); assert.strictEqual(a.st.cartCloses, 0);
-    assert.strictEqual(a.el.lsCart.classList.contains('open'), true);
+/* 1 Jan 2027, rewritten (the owner: "everything in the bento box style ... too many clicks"): Shop it is one page with one list; the second list inside the store is gone. Before: back closed that list first */
+test('there is no second list inside Shop it: one back closes it, and nothing of the old list is left', () => {
+    const a = make({ shop: true }); a.esc();
+    assert.strictEqual(a.st.cartCloses, 1); assert.strictEqual(a.st.shopCloses, 0);
+    assert.doesNotMatch(html, /lcShopOpen|lcShopRender|id="lcShop"|el\.id = "lcShop"/);
 });
 
 test('a sheet over Shop it closes on its own: Shop it stays', () => {
@@ -110,7 +110,7 @@ test('section-nav keeps the section when back-swipe already closed the top layer
     const i = pop.indexOf('B0.closed(e)'), j = pop.indexOf('if (openSheet())');
     assert.ok(i > 0 && j > i, 'the closed check runs before the sheet check');
     assert.match(pop.slice(i, i + 160), /pushState\(\{ lowiSec: tabOf\(\) \}/);
-    assert.match(src, /#lsCart\.open, #lcShop\.open/);
+    assert.match(src, /dialog\[open\], #lsCart\.open'\)/);   /* 1 Jan 2027: one list */
 });
 
 test('the sheetwrap Escape does not count the closed in-store list as a layer above the sheet', () => {

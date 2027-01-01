@@ -170,6 +170,18 @@
         ok: [['Already a good choice', 'Passt schon', 'Ya está bien'], 300, 8, 2, 10, 'l', []],
         other: [['Something else', 'Etwas anderes', 'Otra cosa'], 450, 45, 3, 10, 'l', []]
     };
+    /* ---------- "Tap what you eat" (1 Jan 2027): the food tiles ----------
+       Filling the Kitchen costs nobody anything and sends nothing: the names and estimates of U are on the phone already.
+       [key, group, symbol, and for what is fine already: its own names, kcal, carbs, EUR, minutes, slot]; the key is the kind in U unless names stand there.
+       Groups: b in the morning, m main meals (lunch and dinner), s in between, x drinks. The first six of a group are seen at once. */
+    const PICK = [
+        ['toast', 'b', '\u{1F35E}'], ['roll', 'b', '\u{1F956}'], ['cereal', 'b', '\u{1F963}'], ['croissant', 'b', '\u{1F950}'], ['eggs', 'b', '\u{1F373}', ['Eggs', 'Eier', 'Huevos'], 250, 2, 0.9, 8, 'b'], ['porridge', 'b', '\u{1F958}'], ['pancakes', 'b', '\u{1F95E}'], ['bagel', 'b', '\u{1F96F}'], ['rollsmeal', 'b', '\u{1F964}'], ['yogurt', 'b', '\u{1F95B}', ['Plain yoghurt', 'Naturjoghurt', 'Yogur natural'], 150, 9, 0.6, 1, 'b'],
+        ['pizza', 'm', '\u{1F355}'], ['burger', 'm', '\u{1F354}'], ['doener', 'm', '\u{1F959}'], ['pasta', 'm', '\u{1F35D}'], ['rice', 'm', '\u{1F35A}'], ['salad', 'm', '\u{1F957}', ['Salad', 'Salat', 'Ensalada'], 350, 12, 3.5, 10, 'l'],
+        ['nuggets', 'm', '\u{1F357}'], ['schnitzel', 'm', '\u{1F37D}\uFE0F'], ['meatveg', 'm', '\u{1F969}', ['Meat or fish with vegetables', 'Fleisch oder Fisch mit Gemüse', 'Carne o pescado con verdura'], 520, 12, 4, 25, 'd'], ['sandwich', 'm', '\u{1F96A}'], ['potato', 'm', '\u{1F954}'], ['curry', 'm', '\u{1F35B}'], ['friedrice', 'm', '\u{1F961}'], ['lasagne', 'm', '\u{1F9C0}'], ['ramen', 'm', '\u{1F35C}'], ['sushi', 'm', '\u{1F363}'], ['currywurst', 'm', '\u{1F32D}'], ['fishchips', 'm', '\u{1F41F}'], ['taco', 'm', '\u{1F32E}'], ['burrito', 'm', '\u{1F32F}'], ['falafel', 'm', '\u{1F9C6}'], ['lahmacun', 'm', '\u{1FAD3}'], ['chili', 'm', '\u{1F336}\uFE0F'], ['jollof', 'm', '\u{1F372}'], ['fufu', 'm', '\u{1F375}'],
+        ['chocolate', 's', '\u{1F36B}'], ['cake', 's', '\u{1F370}'], ['cookies', 's', '\u{1F36A}'], ['crisps', 's', '\u{1F954}'], ['icecream', 's', '\u{1F366}'], ['fruit', 's', '\u{1F34C}'], ['sweets', 's', '\u{1F36C}'], ['fries', 's', '\u{1F35F}'], ['fruityog', 's', '\u{1F353}'], ['muffin', 's', '\u{1F9C1}'], ['pretzel', 's', '\u{1F968}'], ['nutsok', 's', '\u{1F95C}', ['Nuts', 'Nüsse', 'Frutos secos'], 180, 4, 0.4, 1, 's'],
+        ['cola', 'x', '\u{1F964}'], ['juice', 'x', '\u{1F9C3}'], ['latte', 'x', '\u{1F9CB}'], ['coffee', 'x', '\u2615', ['Coffee or tea without sugar', 'Kaffee oder Tee ohne Zucker', 'Café o té sin azúcar'], 15, 1, 0.3, 2, 'x'], ['water', 'x', '\u{1F4A7}', ['Water', 'Wasser', 'Agua'], 0, 0, 0.1, 0, 'x'], ['energy', 'x', '\u26A1'], ['beer', 'x', '\u{1F37A}'], ['hotchoc', 'x', '\u{1F36E}']
+    ].map(p => ({ id: p[0], group: p[1], sign: p[2], k: p[3] ? 'ok' : p[0], n: p[3] || U[p[0]][0], own: p[3] ? { kcal: p[4], carbs: p[5], eur: p[6], min: p[7], slot: p[8] } : { slot: U[p[0]][5] } }));
+    const TILES = ['b', 'm', 's', 'x'], groupOf = slot => (slot === 'l' || slot === 'd' ? 'm' : slot);
     /* the easy carb of the slow way, one with lunch and one with dinner: [names, kcal, carbs, EUR] */
     const SIDE = { l: [['4 tbsp lentils', '4 EL Linsen', '4 cdas. de lentejas'], 80, 13, 0.15], d: [['1 small sweet potato', '1 kleine Süßkartoffel', '1 boniato pequeño'], 110, 25, 0.35], b: [['a small handful of berries', 'eine kleine Handvoll Beeren', 'un puñadito de frutos rojos'], 25, 5, 0.4] };
     const TAGS = ['milk', 'egg', 'nuts', 'peanut', 'gluten', 'soy', 'fish', 'shellfish', 'sesame', 'celery', 'mustard', 'coconut', 'beef', 'poultry', 'pork', 'lamb', 'mushroom'];
@@ -184,8 +196,8 @@
        null and '' mean: nobody has said anything about it yet. The page names exactly these as missing. */
     const num = (v, lo, hi) => { const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
     const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-    const r2 = n => Math.round(n * 100) / 100;
-    const blank = () => ({ v: 1, at: 0, items: [], avoid: null, never: '', care: null, blood: null, budget: null, goal: '', way: '', kids: null, adult: null, seen: [] });
+    const ASKS = ['avoid', 'care', 'goal', 'never', 'budget', 'blood'], r2 = n => Math.round(n * 100) / 100;
+    const blank = () => ({ v: 1, at: 0, items: [], avoid: null, never: '', care: null, blood: null, budget: null, goal: '', way: '', kids: null, adult: null, seen: [], skip: [] });
     const idOf = (k, n) => k + ':' + String(n).toLowerCase().replace(/[^a-z0-9\u00e0-\u024f]+/g, '').slice(0, 24);
     function item(x) {
         if (!x || typeof x !== 'object') return null; const k = U[x.k] ? x.k : 'other', d = U[k], n = str(x.n || x.name, 60); if (!n) return null;
@@ -203,6 +215,7 @@
         p.blood = j.blood ? str(j.blood, 200) || null : null; p.budget = num(j.budget, 1, 2000); if (!+j.budget) p.budget = null;
         p.goal = /^(lose|sugar|keep)$/.test(j.goal) ? j.goal : ''; p.way = /^(strict|slow)$/.test(j.way) ? j.way : ''; p.kids = j.kids == null || j.kids === '' || num(j.kids, 0, 12) == null || +j.kids < 0 ? null : num(j.kids, 0, 12);
         p.adult = j.adult === true ? true : j.adult === false ? false : null;
+        p.skip = list(j.skip, ASKS);
         p.seen = (Array.isArray(j.seen) ? j.seen : []).filter(x => x && U[x.k] && +x.ts).slice(-60).map(x => ({ k: x.k, kcal: Math.round(+x.kcal || 0), carbs: Math.round(+x.carbs || 0), ts: +x.ts }));
         return p;
     }
@@ -215,6 +228,28 @@
         ['blood', 'budget', 'kids'].forEach(k => { if (h[k] != null) p[k] = h[k]; }); ['goal', 'way'].forEach(k => { if (h[k]) p[k] = h[k]; });
         p.at = now || p.at; return p;
     }
+    /* ---------- the food tiles and the meals ---------- */
+    /* the tile a meal came from ('' = said in the person's own words) */
+    const tileOf = x => { const t = PICK.filter(q => q.k === x.k && q.n.some(n => idOf(q.k, n) === x.id))[0]; return t ? t.id : ''; };
+    const mealOf = (id, week, li, slot) => { const t = PICK.filter(q => q.id === id)[0]; return t ? item(Object.assign({ n: t.n[li || 0], k: t.k, week }, t.own, slot ? { slot } : {})) : null; };
+    /* tapped tiles -> a normal week: what stands in one group takes turns (7 breakfasts, 14 main meals, 7 snacks), every drink is a daily one.
+       Lunch and dinner both get something as soon as there are two main meals */
+    function fromTiles(ids, li) {
+        const out = []; TILES.forEach(g => {
+            const l = PICK.filter(q => q.group === g && ids.indexOf(q.id) >= 0), all = g === 'm' ? 14 : 7; if (!l.length) return;
+            const slots = l.map(q => q.own.slot); if (g === 'm' && l.length > 1 && new Set(slots).size === 1) slots.forEach((s, i) => { if (i % 2) slots[i] = s === 'd' ? 'l' : 'd'; });
+            l.forEach((q, i) => out.push(mealOf(q.id, g === 'x' ? 7 : Math.min(7, Math.max(1, Math.floor(all / l.length) + (i < all % l.length ? 1 : 0))), li, slots[i])));
+        }); return out;
+    }
+    /* one tile tapped later: on = it fills what its group has left of the week, at least once; off = the meal is gone */
+    function toggleTile(was, id, li) {
+        const p = clean(was), t = PICK.filter(q => q.id === id)[0]; if (!t) return p; const had = p.items.filter(x => tileOf(x) === id);
+        if (had.length) p.items = p.items.filter(x => tileOf(x) !== id);
+        else { const sum = p.items.filter(x => groupOf(x.slot) === t.group).reduce((a, x) => a + x.week, 0); p.items.push(mealOf(id, t.group === 'x' ? 7 : Math.min(7, Math.max(1, Math.round((t.group === 'm' ? 14 : 7) - sum))), li)); }
+        return p;
+    }
+    /* one more or one less a week; under once a week stays what was said, zero is never reached here (that is the X) */
+    function step(was, id, by) { const p = clean(was), x = p.items.filter(y => y.id === id)[0]; if (x) x.week = Math.max(x.week < 1 && by < 0 ? x.week : 1, Math.min(70, Math.round(x.week) + by)); return p; }
     const ready = p => !!(p && p.items && p.items.length);
     /* what nobody has said yet, in the order it matters */
     const missing = p => [['avoid', !p.avoid], ['care', !p.care], ['goal', !p.goal], ['never', !p.never && !(p.avoid && p.avoid.length)], ['budget', p.budget == null], ['blood', p.blood == null]].filter(x => x[1]).map(x => x[0]);
@@ -300,7 +335,7 @@
         for (let j = 0; j < 4; j++) {
             const s = ord[(i + j) % 4], l = (p.items || []).filter(x => x.slot === s && (way === 'young' ? true : !!swap(x, p, Object.assign({}, o, { way })))).sort((a, b) => b.week - a.week); if (!l.length) continue;
             /* what is eaten more often comes more often */
-            const bag = []; l.forEach(x => { for (let n = 0; n < Math.max(1, Math.round(x.week)); n++) bag.push(x); }); const x = bag[(day * 3 + 1) % bag.length], round = Math.floor(day / 7) + (o.skip || 0);
+            const bag = []; l.forEach(x => { for (let n = 0; n < Math.max(1, Math.round(x.week)); n++) bag.push(x); }); const k = o.skip || 0, x = bag[(day * 3 + 1 + k) % bag.length], round = Math.floor(day / 7) + k;
             const a = way === 'young' ? null : swap(x, p, Object.assign({}, o, { way, turn: round })); return { slot: s, today: j === 0 || i + j < 4, x, now: valOf(p, x), alt: a, way };
         }
         return null;
@@ -335,5 +370,5 @@
         return { text: 'Food spending from a bank file, ' + days + ' days:\n' + l.map(x => x.n + ': ' + x.c + 'x, ' + x.s.toFixed(2) + ' EUR').join('\n'), n: l.length, days };
     }
 
-    return { NO, HOUSE, label, WAYS, SLOTS, A, U, SIDE, TAGS, GROUP, CARE, IRON, DAYS, blank, clean, item, merge, ready, missing, photo, kindOf, ageOf, wayOf, strictOk, alt, fits, swap, others, plan, film, slotAt, next, week, budget, bank, kinds: Object.keys(U) };
+    return { NO, HOUSE, label, WAYS, SLOTS, A, U, PICK, TILES, ASKS, tileOf, fromTiles, toggleTile, step, SIDE, TAGS, GROUP, CARE, IRON, DAYS, blank, clean, item, merge, ready, missing, photo, kindOf, ageOf, wayOf, strictOk, alt, fits, swap, others, plan, film, slotAt, next, week, budget, bank, kinds: Object.keys(U) };
 });

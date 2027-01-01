@@ -36,12 +36,13 @@
         if (D.getElementById('ckfCss')) return; const s = D.createElement('style'); s.id = 'ckfCss';
         s.textContent = 'button.ckf{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:64px;margin:10px 0 0;padding:10px 14px;border:1.5px solid rgba(255,190,110,.75);border-radius:16px;background:#241a0c;color:#fff;font-family:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
             'button.ckf i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#ffbe6e;color:#241a0c}button.ckf>span{flex:1;min-width:0;display:grid;gap:2px}button.ckf b{font-size:17px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}button.ckf small{font-size:14px;line-height:1.3;color:#f3e6d2}' +
-            'button.ckf em{flex:none;font-style:normal;font-size:24px;line-height:1;color:#ffbe6e}button.ckf:active{transform:scale(.985)}button.ckf:focus-visible{outline:2px solid #ffbe6e;outline-offset:2px}.p2-rec button.ckf{margin:14px 0 20px}@media (prefers-reduced-motion:reduce){button.ckf:active{transform:none}}';
+            'button.ckf em{flex:none;font-style:normal;font-size:24px;line-height:1;color:#ffbe6e}button.ckf:active{transform:scale(.985)}button.ckf:focus-visible{outline:2px solid #ffbe6e;outline-offset:2px}@media (prefers-reduced-motion:reduce){button.ckf:active{transform:none}}';
         D.head.appendChild(s);
     }
-    function button(get) {
+    function button(get, tile) { /* tile (1 Jan 2027): the recipe page's bento tile */
         const o = of(get); if (!on() || !o || !fit(clean(o))) return '';
         css(); const id = 'f' + (++n), l = lang(); book.set(id, get); if (book.size > 60) book.delete(book.keys().next().value);
+        if (tile) return '<button type="button" class="' + tile + '" data-ckf="' + id + '" data-noi18n><i class="bx-i" aria-hidden="true">' + IC + '</i><b>' + esc(T.go[l]) + '</b></button>';
         return '<button type="button" class="ckf" data-ckf="' + id + '" data-noi18n><i>' + IC + '</i><span><b>' + esc(T.go[l]) + '</b><small>' + esc(T.sub[l]) + '</small></span><em aria-hidden="true">›</em></button>';
     }
     function open(o, from) { const c = clean(of(o)); if (!on() || !fit(c)) return false; if (!c.src) delete c.src; return W.LowiStudioFrame.food(c, { from: from || null }); }

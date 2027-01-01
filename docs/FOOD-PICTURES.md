@@ -19,6 +19,8 @@ Make number 1 first, look at it closely, and take it as the look for all the oth
 
 ## The list
 
+**Numbers 1 to 30 are done and in the app (1 Jan 2027). Go on at number 31**, with the same table, light and plates as `doenerbox`.
+
 File name = the word in front, for example `doenerbox.jpg`. Go in this order; the first 30 matter most.
 
 1. `doenerbox` – döner box without bread: browned slices of chicken döner on lettuce, red cabbage, tomato, cucumber and onion, garlic yoghurt over it, in an open dark takeaway box
@@ -115,6 +117,7 @@ File name = the word in front, for example `doenerbox.jpg`. Go in this order; th
 ## How to hand them over
 
 - All of them as jpg, each under 600 KB, named exactly as in the list.
+- Upload the picture itself, not its text form: a jpg that starts with "/9j/" was turned into base64 once too often.
 - If you can reach GitHub: repository `therealetm/lowispike`, new branch **`food-pictures`**, folder `fy-img/new/`. Only add files there. Change nothing else, do not touch `main`, do not open a pull request. Upload after every 10 pictures, so nothing is lost if something stops.
 - If you cannot: give me one zip file, `food-pictures.zip`, with all of them in it.
 - If your hourly limit stops you: say which number you got to and go on from there when I write "go on". Never hand over a wrong picture to finish sooner.

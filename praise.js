@@ -173,7 +173,7 @@
            down, sheet-page.css): one line, two at most, never over a button or the title. Full-screen pages with their own top
            controls (recipe, cook mode) keep the bottom centre. */
         try {
-            if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked):not(.full), #sheetwrap.open, body > :is(.cf-ov, .hs-ov, .stp-ov.in, .fe-ov.in), #rsSheet.open')) {
+            if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked):not(.full), #sheetwrap.open, body > :is(.cf-ov, .hs-ov, .stp-ov.in, .fe-ov.in), #rsSheet.open, body > .r2-ov.r2-page.on:not(.off):not(.r2-parked) .cb-box')) {   /* 1 Jan 2027: recipe and cook mode are bento pages with a free top band too; at the bottom the line lay on "I'll eat this" */
                 el.classList.add('lp-page'); return;   /* place: sheet-page.css .lp-praise.lp-page */
             }
             if (D.querySelector('body > .r2-ov.r2-page.on:not(.off):not(.r2-parked)')) {

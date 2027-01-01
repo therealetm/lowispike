@@ -13,31 +13,20 @@ const path = require('path');
 const vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-function cheaper(lang) {
-  const src = html.match(/function lcCheaper\(store, eur\)\{[\s\S]*?\n  return [^\n]*\}/)[0];
-  const L = { get: () => lang }, sb = { window: { LowiLang: L }, LowiLang: L, esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;') };
-  vm.createContext(sb); vm.runInContext(src + '; this.f = lcCheaper;', sb); return sb.f;
-}
+/* 1 Jan 2027, rewritten (the owner: "everything in the bento box style ... too many clicks"): the sentence "Lidl is 0.10 cheaper", the second list and its header are gone; what is there now has to speak three languages */
+const fnS = n => { const a = html.indexOf('function ' + n + '('); return html.slice(a, html.indexOf('\nfunction ', a + 10)); }, PAGE = fnS('lcRender0');
 
-test('switch-store line is one sentence in the user\'s language, amount still bold', () => {
-  assert.equal(cheaper('de')('Lidl', '€0,10'), 'Lidl ist <b class="num">€0,10</b> günstiger');
-  assert.equal(cheaper('es')('Lidl', '€0,10'), 'Lidl es <b class="num">€0,10</b> más barato');
-  assert.equal(cheaper('en')('Lidl', '€0.10'), 'Lidl is <b class="num">€0.10</b> cheaper');
-  assert.ok(!html.includes("' is <b class=\"num\">' + lcEur(save) + '</b> cheaper"), 'the split English sentence is back');
+test('every sentence of Shop it stands whole in the page, and the dictionary has it in German and Spanish', () => {
+  for (const w of ['Tick it off in the shop', 'Tap to put it back on the list.', 'You have everything.', 'Pick a meal.', 'I have it at home', 'Prices are estimates, not live store prices.', 'At home', 'Where are you shopping?', 'Which meals?', 'Add a meal', 'Copy list', 'Shopping list', 'cheapest', 'Done shopping', 'Done for now', 'items']) {
+    assert.ok(PAGE.includes(w), 'on the page: ' + w);
+    const row = new RegExp('\\["' + w.replace(/[.?*+()]/g, '\\$&') + '", ?"[^"]+", ?"[^"]+"\\]'); assert.match(html, row, 'dictionary: ' + w);
+  }
 });
-
-test('recipes a list item is for are translated name by name', () => {
-  assert.ok(!/esc\(i\.for\.join\(" · "\)\)/.test(html), 'a list still joins English recipe names before translating');
-  assert.ok((html.match(/esc\(lcFor\(i, " · "\)\)/g) || []).length >= 2, 'cart and in-store lists should use lcFor');
+test('shop and count are pieces of their own, so the translator finds them', () => {
+  assert.ok(PAGE.includes("</span> <span>items</span> <span>at ' + cur[1]")); assert.match(html, /\[\/\^at \(\.\+\)\$\/, "bei \$1", "en \$1"\]/);
+  assert.match(html, /<\/span> <span>to buy<\/span>/); assert.ok(html.includes('["to buy", "zu kaufen", "por comprar"]'));
+});
+test('Back and the crosses say what they do in the user\'s language', () => {
+  assert.ok(PAGE.includes('(window.LowiLang ? LowiLang.t("Close") : "Close")')); assert.match(PAGE, /class="cb-off"[^>]*aria-label="' \+ esc\(lcT\("I have it at home"\)/);
   assert.ok(html.includes('esc(i.for.map(n => window.LowiLang ? LowiLang.t(n) : n).join(" · "))'), 'Today\'s at-home list should translate each name');
-  assert.ok(html.includes('aria-label="\' + esc(lcT(i.n)) + \'">\' + lcFace(i, "lc-e")'), 'product tiles should speak the translated name');
-});
-
-test('in-store list header, count, empty state and X label', () => {
-  assert.ok(html.includes('aria-label="\' + esc(lcT("Back to the cart")) + \'"'), 'X label is still literal English');
-  assert.ok(!html.includes('id="lcShopN">\' + n + " of " + inC.length'), 'count still says "of"');
-  assert.ok(html.includes('({de:"von", es:"de"}[window.LowiLang ? LowiLang.get() : "en"] || "of")'));
-  assert.ok(html.includes('[/^Shopping at (.+)$/, "Einkaufen bei $1", "Comprando en $1"]'), 'header pattern missing');
-  assert.ok(html.includes('["Nothing to buy", "Nichts zu kaufen", "Nada que comprar"]'), 'empty-state row missing');
-  const re = /^Shopping at (.+)$/; assert.equal('Shopping at Aldi'.replace(re, 'Einkaufen bei $1'), 'Einkaufen bei Aldi');
 });

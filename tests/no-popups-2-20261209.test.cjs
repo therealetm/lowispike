@@ -53,8 +53,8 @@ test('the companion card: no pull-down to close any more (a page); the left-edge
 test('"Same item at other stores" (rsSheet) is a page: Escape and the phone\'s Back close it first, its X is Back, no swipe down', () => {
   assert.match(css, /html:root:root:root body #rsSheet \.rs-bg \{ display: none !important; \}/);
   assert.match(css, /html:root:root:root body #rsSheet \.rs-sh \{ top: 0 !important; bottom: 0 !important;[^}]*border-radius: 0 !important;[^}]*visibility: hidden;/);
-  assert.match(html, /const rs = isOpen\("rsSheet"\), sh = isOpen\("lcShop"\), c = isOpen\("lsCart"\); if \(rs\) w = "rs";/);
-  assert.match(html, /if \(w === "rs"\) rsClose\(\); else if \(w === "shop"\) lcShopClose\(\); else closeCart\(\);/);
+  assert.match(html, /const rs = isOpen\("rsSheet"\), c = isOpen\("lsCart"\); if \(rs\) w = "rs";/);
+  assert.match(html, /if \(w === "rs"\) rsClose\(\); else closeCart\(\);/);
   assert.match(html, /class="td-x big rs-back" data-lc="rs-close" aria-label="' \+ \(window\.LowiR2 && LowiR2\.backLabel \? LowiR2\.backLabel\(\) : "Back"\)/);
   assert.doesNotMatch(html, /sh = t\.closest\("#rsSheet\.open > \.rs-sh"\)/);
 });

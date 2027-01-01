@@ -49,7 +49,7 @@ test('the recipe screen puts its X at the bottom centre', () => {
 test('the recipe screen picture falls back to the For You photo, and it keeps the heads-up note', () => {
   assert.ok(html.includes('const img = k => (typeof FOOD_IMG !== "undefined" && k && FOOD_IMG[k]) || (window.LowiInspoCore && LowiInspoCore.fileImg && k ? LowiInspoCore.fileImg(k) : "");'));
   assert.ok(html.includes('note:r.note || ""'));
-  assert.ok(html.includes(`(r.note ? '<div class="sh-heads p2-heads p2-up"`));
+  assert.match(html, /r\.note \? '<section class="bx-t bx-low bx-k-yellow cb-note"/);   /* 1 Jan 2027: a bento box */
   const core = require(path.join(__dirname, '..', 'inspo-core.js'));
   const I = core.fileImg ? core : (global.LowiInspoCore || core);
   /* changed 1 Jan 2027 (the owner: "Don't use them ever again. Remove them all"): the painted pictures are gone; a new one shows as soon as its file is in (eat-pics.js) */

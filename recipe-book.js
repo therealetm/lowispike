@@ -39,7 +39,9 @@
     else { const r = source(id); if (!r) return; if (old.length >= 250) { say(t("full")); return; } if (!write([normal(r)].concat(old))) return; say(t("saved")); }
     refresh(); if (ov && ov.isConnected) paint();
   }
-  function button(r) { return '<button type="button" class="btn ghost mybook-save" data-mybook="toggle" data-recipe-id="' + esc(r.id) + '" aria-pressed="' + has(r.id) + '">' + esc(t(has(r.id) ? "remove" : "save")) + '</button>'; }
+  /* tile (1 Jan 2027): the recipe page's bento tile, a lit badge and the words; refresh() changes only the words */
+  const MARK = '<i class="bx-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></svg></i>';
+  function button(r, tile) { const w = esc(t(has(r.id) ? "remove" : "save")); return '<button type="button" class="' + (tile || "btn ghost") + ' mybook-save" data-mybook="toggle" data-recipe-id="' + esc(r.id) + '" aria-pressed="' + has(r.id) + '">' + (tile ? MARK + '<b>' + w + '</b>' : w) + '</button>'; }
   function entry() { return '<button type="button" id="myBookEntry" class="card" style="width:100%;text-align:left;margin:10px 0" data-mybook="open"><b>📖 ' + esc(t("title")) + '</b><span class="small muted" style="display:block;margin-top:4px">' + list().length + ' · ' + esc(t("local")) + '</span></button>'; }
   let ov = null, query = "";
   function row(r) {
@@ -60,7 +62,7 @@
     const z = normal(r);
     LowiR2.sheet('<div class="h2">' + esc(z.n) + '</div>' + button(z) + '<h3>' + esc(t("ingredients")) + '</h3><ul>' + z.ing.map(i => '<li>' + esc(i.q ? i.q + " " + i.n : i.n) + '</li>').join("") + '</ul><h3>' + esc(t("steps")) + '</h3><ol>' + z.steps.map(s => '<li>' + esc(s) + '</li>').join("") + '</ol>');
   }
-  function refresh() { document.querySelectorAll('[data-mybook="toggle"]').forEach(b => { if (!b.classList.contains("mybook-save")) return; const on = has(b.dataset.recipeId); b.setAttribute("aria-pressed", on); b.textContent = t(on ? "remove" : "save"); }); }
+  function refresh() { document.querySelectorAll('[data-mybook="toggle"]').forEach(b => { if (!b.classList.contains("mybook-save")) return; const on = has(b.dataset.recipeId); b.setAttribute("aria-pressed", on); (b.querySelector("b") || b).textContent = t(on ? "remove" : "save"); }); }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-mybook]"); if (!b) return; e.preventDefault();
     switch (b.dataset.mybook) {

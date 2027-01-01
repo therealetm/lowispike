@@ -31,7 +31,7 @@ const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish
 export const LIMITS: Record<string, number> = { ask: 15, translate: 20, linkcheck: 10, mealfix: 15, transcribe: 5, fyfill: 8, receipt: 12 };
 LIMITS.groceries = 12; /* 19 Dec 2026: the weekly kitchen check reads a photo of the shopping */
 LIMITS.photorecipe = 10; /* 19 Dec 2026: a recipe written from a Community meal photo; a cached one takes no unit */
-LIMITS.eat = 6; /* 1 Jan 2027: the Kitchen, "Just talk" (eat.ts) */
+const EAT_ON = false; LIMITS.eat = 6; /* 1 Jan 2027: the Kitchen, "Just talk" (eat.ts) */
 export const GLOBAL = 400;
 
 function cors(req: Request): Record<string, string> {
@@ -341,6 +341,9 @@ Deno.serve(async (req) => {
     }
     /* 1 Jan 2027, the Kitchen: what somebody says, types or photographs about their food -> what they usually eat (eat.ts) */
     if (action === "eat") {
+      /* later the same day: the owner, "since I'm not making money, we have to do it in a way where it's always their coins being used". The Kitchen asks the person's own
+         assistant (functions/eat-in). This quick way stays here for the day somebody pays for it: set EAT_ON, and load eat-talk.js again */
+      if (!EAT_ON) return out(req, 410, { error: "off" });
       const b64 = (v: unknown, n: number) => typeof v === "string" && v.length < n && /^[A-Za-z0-9+/=]+$/.test(v) ? v : "";
       const audio = b64(b.audio, 2_800_000), img = audio ? "" : b64(b.image, 4_000_000), text = audio || img ? "" : clip(b.text, 12000);
       const mime = /^audio\/(webm|mp4|mpeg|ogg|wav|aac|x-m4a)(;.*)?$/.test(String(b.mime || "")) ? String(b.mime).split(";")[0] : "";

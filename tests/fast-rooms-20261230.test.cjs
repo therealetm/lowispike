@@ -66,7 +66,7 @@ test('it watches single elements and the children of the body, never the whole p
 test('tabs, pages, sheets and what lies behind them have no way in and no way out; tidying up on the end of a motion still works', () => {
     const c = noC(R('instant.css'));
     assert.match(c, /@layer lw-instant \{/, 'a layer: its !important wins over every other file');
-    for (const s of ['#app', '.tab', '#sheetwrap', '#sheet', '.r2-ov', '.r2-scrim', '.r2-sh', '.lw-bx', '.bs-ov', '.csh-sheet', '.cr-ov', '.co-ov', '.lm-page', '.ig-page', '.ld-sheet', '#lcShop', '#lsCart', '.wa-panel', '#whToday', '#rdWard', '.cg-thread', '.rm-view', '.rm-tabs .rm-tab', '.st-page'])
+    for (const s of ['#app', '.tab', '#sheetwrap', '#sheet', '.r2-ov', '.r2-scrim', '.r2-sh', '.lw-bx', '.bs-ov', '.csh-sheet', '.cr-ov', '.co-ov', '.lm-page', '.ig-page', '.ld-sheet', '#lsCart', '.wa-panel', '#whToday', '#rdWard', '.cg-thread', '.rm-view', '.rm-tabs .rm-tab', '.st-page'])
         assert.ok(c.includes(s + ',') || c.includes(s + ')'), s);
     assert.match(c, /animation-duration: \.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;/);
     assert.match(c, /transition-duration: \.01ms !important; transition-delay: 0s !important;/);

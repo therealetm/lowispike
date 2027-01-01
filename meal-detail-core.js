@@ -72,6 +72,7 @@
         const bs = lvlOf(d.bs); if (bs) o.bs = bs;
         if (d.net != null && isFinite(+d.net) && +d.net >= 0) o.net = Math.min(CAP.net, Math.round(+d.net));
         if (d.drink === true) o.drink = true;
+        if (d.snack === true) o.snack = true;   /* 1 Jan 2027: one plain food, no meal (lowi-ampel.js snack) */
         if (VERDICTS.includes(d.verdict)) o.verdict = d.verdict;
         const r = rule(d.rule); if (r) o.rule = r;
         if (d.low === true) o.low = true;
@@ -155,8 +156,8 @@
         if (ctx.by) h += '<p class="md-by">' + esc(t('from', l, { n: str(ctx.by, 40) })) + '</p>';
         /* 27 Oct 2026: one verdict only. A low estimate with a food rule against it is Not insulin-friendly, never green */
         /* 20 Dec 2026 (the owner: "Only % wise"): the LOWiSCORE percent, no verdict word on the whole meal; the old pill only without lowi-ampel.js */
-        const A = amp(), sc = lvl && A && A.pct ? A.pct(d, lvl) : null;
-        if (sc != null) h += '<p class="md-score">' + A.html(sc, { size: 's', l }) + '<span>' + esc(pt('mean', l)) + '</span></p>';
+        const A = amp(), sc = lvl && A && A.of ? A.of(d, lvl) : null;
+        if (sc != null) h += '<p class="md-score">' + A.html(sc, { size: 's', l }) + '<span>' + esc(pt(sc === 'snack' ? 'snackMean' : 'mean', l)) + '</span></p>';
         else if (lvl) h += chipHTML(lvl === 'low' && d && d.verdict && d.verdict !== 'JA' ? 'high' : lvl, l);
         if (!hasDetail(d)) return h + '<p class="md-none" role="status"><b>' + esc(t('none', l)) + '</b><small>' + esc(t('noneS', l)) + '</small></p></div>';
         const why = sc != null ? pageWhy(d, l) : whyText(d, l), fl = foodLines(d, l);
@@ -193,7 +194,7 @@
             foodsOnly: 'These are the foods the photo check saw. Written steps are not ready for this meal yet.',
             writing: 'Writing the recipe…', notReady: 'The recipe isn’t ready. Try again later.', retry: 'Try again', offline: 'No connection. The recipe loads when you’re back online.',
             limit: 'That was a lot of new recipes for today. Recipes already written still open.', gone: 'This meal was deleted.', visitorRec: 'The recipe shows here once someone in LOWiSPIKE opened it.',
-            visitor: 'See every recipe, free', getApp: 'Get LOWiSPIKE', savedToast: 'Saved to your recipe book', unsaved: 'Removed from Saved', noNums: 'No numbers for this meal. It was shared before meal details were saved.',
+            visitor: 'See every recipe, free', getApp: 'Get LOWiSPIKE', savedToast: 'Saved to your recipe book', unsaved: 'Removed from Saved', snackK: 'One food', snackMean: 'One food alone is a snack, so it has no percent.', noNums: 'No numbers for this meal. It was shared before meal details were saved.',
             back: 'Back', shareA: 'Share this meal as a picture', photoMissing: 'Photo not available', followA: 'Follow the meals of {n}', followingA: 'You follow the meals of {n}. Tap to stop',
             profileA: '{n}, open their page', mean: 'of this plate is insulin-friendly', down: 'Brings the % down', swap: 'Try instead:', prev: 'Previous meal', next: 'Next meal', count: 'Meal {i} of {n}', grill: 'The same, grilled instead of breaded', making: 'One moment…', shareFail: 'Couldn’t make the picture. The link is shared instead.', pageA: 'Meal: {d}' },
         de: { score: 'LOWiSCORE', recipe: 'Rezept', save: 'Speichern', saved: 'Gespeichert', share: 'Teilen', follow: 'Folgen', following: 'Folge ich', fix: 'Name ändern',
@@ -202,7 +203,7 @@
             foodsOnly: 'Das sind die Lebensmittel, die der Foto-Check erkannt hat. Geschriebene Schritte gibt es für diese Mahlzeit noch nicht.',
             writing: 'Rezept wird geschrieben…', notReady: 'Das Rezept ist noch nicht fertig. Versuch es später noch einmal.', retry: 'Nochmal', offline: 'Keine Verbindung. Das Rezept lädt, sobald du wieder online bist.',
             limit: 'Das waren viele neue Rezepte für heute. Schon geschriebene Rezepte öffnen sich weiter.', gone: 'Diese Mahlzeit wurde gelöscht.', visitorRec: 'Das Rezept steht hier, sobald es jemand in LOWiSPIKE geöffnet hat.',
-            visitor: 'Alle Rezepte sehen, kostenlos', getApp: 'LOWiSPIKE holen', savedToast: 'In deinem Rezeptbuch gespeichert', unsaved: 'Aus Gespeichert entfernt', noNums: 'Keine Zahlen zu dieser Mahlzeit. Sie wurde geteilt, bevor Details gespeichert wurden.',
+            visitor: 'Alle Rezepte sehen, kostenlos', getApp: 'LOWiSPIKE holen', savedToast: 'In deinem Rezeptbuch gespeichert', unsaved: 'Aus Gespeichert entfernt', snackK: 'Ein Lebensmittel', snackMean: 'Ein Lebensmittel allein ist ein Snack, darum ohne Prozent.', noNums: 'Keine Zahlen zu dieser Mahlzeit. Sie wurde geteilt, bevor Details gespeichert wurden.',
             back: 'Zurück', shareA: 'Diese Mahlzeit als Bild teilen', photoMissing: 'Foto nicht verfügbar', followA: 'Den Mahlzeiten von {n} folgen', followingA: 'Du folgst den Mahlzeiten von {n}. Tippen zum Beenden',
             profileA: '{n}, Seite öffnen', mean: 'von diesem Teller ist insulinfreundlich', down: 'Zieht die % runter', swap: 'Lieber:', prev: 'Vorherige Mahlzeit', next: 'Nächste Mahlzeit', count: 'Mahlzeit {i} von {n}', grill: 'Dasselbe, gegrillt statt paniert', making: 'Einen Moment…', shareFail: 'Das Bild ging nicht. Stattdessen wird der Link geteilt.', pageA: 'Mahlzeit: {d}' },
         es: { score: 'LOWiSCORE', recipe: 'Receta', save: 'Guardar', saved: 'Guardado', share: 'Compartir', follow: 'Seguir', following: 'Siguiendo', fix: 'Corregir el nombre',
@@ -211,7 +212,7 @@
             foodsOnly: 'Estos son los alimentos que vio el análisis de la foto. Aún no hay pasos escritos para esta comida.',
             writing: 'Escribiendo la receta…', notReady: 'La receta aún no está lista. Inténtalo más tarde.', retry: 'Reintentar', offline: 'Sin conexión. La receta se carga cuando vuelvas a estar en línea.',
             limit: 'Han sido muchas recetas nuevas por hoy. Las ya escritas se siguen abriendo.', gone: 'Esta comida fue eliminada.', visitorRec: 'La receta aparece aquí cuando alguien en LOWiSPIKE la haya abierto.',
-            visitor: 'Todas las recetas, gratis', getApp: 'Descargar LOWiSPIKE', savedToast: 'Guardado en tu libro de recetas', unsaved: 'Quitado de Guardados', noNums: 'No hay números de esta comida. Se compartió antes de que se guardaran los detalles.',
+            visitor: 'Todas las recetas, gratis', getApp: 'Descargar LOWiSPIKE', savedToast: 'Guardado en tu libro de recetas', unsaved: 'Quitado de Guardados', snackK: 'Un solo alimento', snackMean: 'Un solo alimento es un tentempié, por eso no lleva porcentaje.', noNums: 'No hay números de esta comida. Se compartió antes de que se guardaran los detalles.',
             back: 'Atrás', shareA: 'Compartir esta comida como imagen', photoMissing: 'Foto no disponible', followA: 'Seguir las comidas de {n}', followingA: 'Sigues las comidas de {n}. Toca para dejar de seguir',
             profileA: '{n}, abrir su página', mean: 'de este plato es apto para la insulina', down: 'Baja el %', swap: 'Mejor:', prev: 'Comida anterior', next: 'Comida siguiente', count: 'Comida {i} de {n}', grill: 'Lo mismo, a la plancha en vez de rebozado', making: 'Un momento…', shareFail: 'No se pudo crear la imagen. Se comparte el enlace.', pageA: 'Comida: {d}' }
     };
@@ -357,7 +358,7 @@
     function pageHTML(post, o) {
         post = post || {}; o = o || {}; const l = lang(o.l), d = clean(post.md), A = amp();
         const title = str(post.title, 100) || (d && d.name) || '', lvl = lvlOf(post.lvl) || (d && d.lvl) || '';
-        const sc = A ? A.pct(d, lvl) : null, by = str(post.by, 40), src = /^(https:\/\/|blob:|data:image\/(jpeg|png|webp);base64,)/.test(String(post.src || '')) ? String(post.src) : ''; /* blob/data (28 Dec 2026): a meal kept on this phone (chat-post-save.js keepMeal) */
+        const sc = A ? A.of(d, lvl, title) : null, by = str(post.by, 40), src = /^(https:\/\/|blob:|data:image\/(jpeg|png|webp);base64,)/.test(String(post.src || '')) ? String(post.src) : ''; /* blob/data (28 Dec 2026): a meal kept on this phone (chat-post-save.js keepMeal) */
         let h = '<div class="lm-top"><button type="button" class="lm-back" data-lm="back" aria-label="' + esc(pt('back', l)) + '">' + ICON.back + '</button><b class="lm-tt" aria-hidden="true">' + esc(title) + '</b>' +
             (src ? '<button type="button" class="lm-tshare" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '</button>' : '<i class="lm-tsp"></i>') + '</div>';
         h += '<div class="lm-scroll"><div class="lm-col">';
@@ -378,7 +379,7 @@
         if (o.film && !o.public) h += o.film;
         /* the LOWiSCORE block: the percent, one line that says what it is, the food that pulls it down with a safer one, the carbs */
         if (sc != null) {
-            h += '<section class="lm-score" data-lm-score><p class="lm-k">' + esc(pt('score', l)) + '</p>' + A.html(sc, { size: 'm', l }) + '<p class="lm-mean" aria-hidden="true">' + esc(pt('mean', l)) + '</p>';
+            h += '<section class="lm-score" data-lm-score><p class="lm-k">' + esc(pt(sc === 'snack' ? 'snackK' : 'score', l)) + '</p>' + A.html(sc, { size: 'm', l }) + '<p class="lm-mean"' + (sc === 'snack' ? '' : ' aria-hidden="true"') + '>' + esc(pt(sc === 'snack' ? 'snackMean' : 'mean', l)) + '</p>';
             if (hasDetail(d)) {
                 const fh = flagsHTML(d, l), why = pageWhy(d, l), en = energyText(d, l), fl = fh ? null : foodLines(d, l);
                 h += fh;

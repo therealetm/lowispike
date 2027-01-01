@@ -8,6 +8,9 @@
    - The points: one entry in the one ledger, {amt: 0, pen: what was really taken, src: 'penalty', eventId: 'penalty:<message>:<time>'}, and
      `back` (a time) once they returned. The entry stays, so two phones on one account can never book or return it twice. amt stays 0: every
      sum over what was earned is still what was earned. Levels never go down (the level floor is untouched).
+   1 Jan 2027 (the owner: a button only for them in Report message): "Not a meal" turns one posted photo into a snack. The photo stays, its
+   card says Snack, nobody is notified (supabase/tx/photo_snack_20270101.sql). The person's phone corrects the ledger: {amt: 0, pen: what
+   the photo had paid more than a snack, src: 'snack', for: its day, eventId: 'snack:<message>:<time>'}, `back` and `gave` when it is a meal again.
    window.LowiPhotoPenalty = { ownerHTML(id, name), look(force), open(id), push(), settle } */
 (function (root, factory) {
   var core = factory();
@@ -24,6 +27,13 @@
     onS: ['{w} gets a message. When the photo is removed, the XP come back by themselves.', '{w} bekommt eine Nachricht. Ist das Foto gelöscht, kommen die XP von allein zurück.', '{w} recibe un mensaje. Cuando se borre la foto, los XP vuelven solos.'],
     offB: ['Take the penalty back', 'Strafe zurücknehmen', 'Quitar la penalización'],
     offT: ['Taken back', 'Zurückgenommen', 'Penalización quitada'], offS: ['{w} has the 100 XP again.', '{w} hat die 100 XP wieder.', '{w} tiene otra vez los 100 XP.'],
+    kT: ['Just a snack?', 'Nur ein Snack?', '¿Solo un tentempié?'],
+    kS: ['The photo stays. It counts as a snack: 10 XP instead of its percent. {w} gets no message.', 'Das Foto bleibt. Es zählt als Snack: 10 XP statt der Prozente. {w} bekommt keine Nachricht.', 'La foto se queda. Cuenta como tentempié: 10 XP en vez de su porcentaje. {w} no recibe ningún mensaje.'],
+    kB: ['Not a meal', 'Keine Mahlzeit', 'No es una comida'],
+    konT: ['Counts as a snack now', 'Zählt jetzt als Snack', 'Ahora cuenta como tentempié'],
+    konS: ['The extra XP are taken back when {w} opens the app.', 'Die XP zu viel gehen zurück, sobald {w} die App öffnet.', 'Los XP de más se quitan cuando {w} abra la app.'],
+    koffB: ['It is a meal', 'Doch eine Mahlzeit', 'Sí es una comida'],
+    koffT: ['Counts as a meal again', 'Zählt wieder als Mahlzeit', 'Vuelve a contar como comida'], koffS: ['{w} gets the XP back when the app is opened.', '{w} bekommt die XP zurück, sobald die App geöffnet wird.', '{w} recupera los XP al abrir la app.'],
     fail: ['That did not work. Please try again.', 'Das hat nicht geklappt. Bitte versuch es noch mal.', 'No ha funcionado. Inténtalo de nuevo.'], gone: ['This photo is not there any more.', 'Dieses Foto gibt es nicht mehr.', 'Esta foto ya no está.'],
     pT: ['Same meal posted twice', 'Zweimal dasselbe Essen', 'La misma comida dos veces'],
     nS: ['−{n} XP. Remove the photo and you get them back.', '−{n} XP. Foto löschen, und sie sind zurück.', '−{n} XP. Borra la foto y vuelven.'], nB: ['Show me', 'Zeig mir', 'Ver'],
@@ -46,11 +56,30 @@
     });
     return out;
   }
+  /* photos the owner turned into a snack, against this phone's ledger. Takes what that one photo had paid more than what is still standing that
+     day without it: a snack's 10 XP, or the best other photo. env = {F: LowiFoodPoints, pct(meal, lvl), ai(src)} */
+  function snacks(S, list, now, day, env) {
+    var out = { took: 0, gave: 0 }, F = env && env.F; if (!S || !Array.isArray(S.ledger) || !F) return out;
+    var l = (Array.isArray(list) ? list : []).filter(function (r) { return r && r.id && +r.at > 0 && +r.posted > 0; });
+    var own = function (r) { return F.worth({ pct: env.pct(r.meal, r.lvl), one: F.one(r.meal) }); };
+    l.forEach(function (r) {
+      var id = 'snack:' + r.id + ':' + Math.round(+r.at), e = S.ledger.filter(function (x) { return x && x.eventId === id; })[0], xp = Math.max(0, +S.xp || 0), d = F.dayKey(+r.posted), paid = F.today(S.ledger, +r.posted).paid, w = own(r);
+      if (!e && !(+r.back > 0)) {
+        if (!paid) return;      /* this phone has not seen that day's points yet: later */
+        var off = l.filter(function (x) { return !(+x.back > 0) && F.dayKey(+x.posted) === d; }).map(own), sum = 0, keep = F.ONE;
+        S.ledger.forEach(function (x) { if (!x || x.src !== F.SRC || (x.day || F.dayKey(x.ts)) !== d) return; sum += +x.amt || 0; if (sum < w && off.indexOf(sum) < 0) keep = Math.max(keep, sum); });
+        (r.rest || []).forEach(function (x) { if (F.dayKey(+x.at) === d) keep = Math.max(keep, F.worth({ pct: env.pct(x.meal, x.lvl), one: F.one(x.meal), ai: env.ai(x.src) })); });
+        var pen = paid > w ? 0 : Math.min(xp, Math.max(0, paid - keep)); S.xp = xp - pen; out.took += pen;
+        S.ledger.push({ ts: now, day: day, amt: 0, label: 'Photo counts as a snack', src: 'snack', eventId: id, pen: pen, for: d });
+      } else if (e && +r.back > 0 && !e.back) { var g = Math.min(+e.pen || 0, Math.max(0, w - paid)); e.back = now; e.gave = g; S.xp = xp + g; out.gave += g; }
+    });
+    return out;
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var core = { T: T, AMT: AMT, evId: evId, settle: settle };
+  var core = { T: T, AMT: AMT, evId: evId, settle: settle, snacks: snacks };
 
   core.boot = function (W) {
-    var D = W.document, LIST = [], at = 0, who = '', busy = null, page = null;
+    var D = W.document, LIST = [], SNK = [], at = 0, who = '', busy = null, page = null;
     var WAIT = ['gate-up', 'gate-boot', 'g1-touring', 'lr-on', 'lr-wait', 'rd-studcam', 'rd-camon', 'rd-typing', 'hn-rite', 'evc-open', 'herb-evolving'];
     function lang() { var l = ''; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || ''; } catch (e) { } l = String(l || D.documentElement.lang || 'en').slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; }
     function t(k, o) { var s = T[k][lang()]; for (var x in o) s = s.split('{' + x + '}').join(o[x]); return s; }
@@ -62,26 +91,27 @@
     function css() {
       if (D.getElementById('lppCss')) return; var s = D.createElement('style'); s.id = 'lppCss';
       s.textContent = '.lpp-own{display:grid;gap:12px;margin:0 0 26px;padding:16px;border-radius:20px;border:1px solid rgba(255,120,120,.5);background:rgba(120,20,30,.28);color:#fff}.lpp-own.is-off{border-color:rgba(111,226,210,.45);background:rgba(14,60,66,.5)}' +
-        '.lpp-own small{font-size:12.5px;color:rgba(255,255,255,.72)}.lpp-own b{font-size:19px;line-height:1.25}.cs-sheet .lpp-own p{margin:0;font-size:15.5px;line-height:1.4;color:rgba(255,255,255,.88)}' +
+        '.lpp-own.is-sn{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.06)}.cs-sheet .lpp-own.is-sn .lpp-b{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.34)}.lpp-own small{font-size:12.5px;color:rgba(255,255,255,.72)}.lpp-own b{font-size:19px;line-height:1.25}.cs-sheet .lpp-own p{margin:0;font-size:15.5px;line-height:1.4;color:rgba(255,255,255,.88)}' +
         '.cs-sheet .lpp-b{width:100%;min-height:52px;border-radius:15px;font-size:17px;font-weight:750;color:#fff;border:0;background:#d8323f}.cs-sheet .lpp-b.is-q{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}.cs-sheet .lpp-b:disabled{opacity:.6}' +
         '.lpp-pg{display:grid;gap:14px;color:#fff}.lpp-pg h2{margin:0}.cs-sheet .lpp-pg p{margin:0;font-size:17px;line-height:1.42;color:rgba(255,255,255,.9)}.lpp-pg img{display:block;width:100%;max-height:34vh;object-fit:contain;border-radius:18px;background:rgba(255,255,255,.05)}.cs-sheet .lpp-pg .lpp-s{font-size:14px;color:rgba(255,255,255,.7)}' +
         '.cs-sheet .lpp-b:focus-visible{outline:2px solid #fff;outline-offset:2px}';
       D.head.appendChild(s);
     }
-    function own(st, name, id) {
-      var n = { w: name }, h = st === 'on' ? ['onT', 'onS', 'offB', 'back'] : st === 'off' ? ['offT', 'offS', '', ''] : ['oT', 'oS', 'oB', 'give'];
+    function own(st, name, id, sn) {
+      var n = { w: name }, h = sn ? (st === 'on' ? ['konT', 'konS', 'koffB', 'back'] : st === 'off' ? ['koffT', 'koffS', '', ''] : ['kT', 'kS', 'kB', 'give']) : st === 'on' ? ['onT', 'onS', 'offB', 'back'] : st === 'off' ? ['offT', 'offS', '', ''] : ['oT', 'oS', 'oB', 'give'];
       return '<small>' + esc(t('oOnly')) + '</small><b>' + esc(t(h[0])) + '</b><p>' + esc(t(h[1], n)) + '</p>' + (h[2] ? '<button type="button" class="lpp-b' + (st === 'on' ? ' is-q' : '') + '" data-lpp="' + h[3] + '" data-sfx="none">' + esc(t(h[2])) + '</button>' : '') + '<p class="lpp-m" role="status" hidden></p>';
     }
     function ownerHTML(id, name) {
       css(); name = String(name || '').trim() || '?';
-      setTimeout(function () { rpc('penalty_state', { p_msg: String(id) }).then(function (on) { var b = box(id); if (b && on === true && !b.__did) paint(b, 'on'); }, function () { }); }, 0);
-      return '<section class="lpp-own" data-lpp-id="' + esc(id) + '" data-lpp-n="' + esc(name) + '">' + own('', name, id) + '</section>';
+      var ask = function (sn) { rpc(sn ? 'snack_state' : 'penalty_state', { p_msg: String(id) }).then(function (on) { var b = box(id, sn); if (b && on === true && !b.__did) paint(b, 'on'); }, function () { }); };
+      setTimeout(function () { ask(''); ask('1'); }, 0);
+      return ['', '1'].map(function (sn) { return '<section class="lpp-own' + (sn ? ' is-sn' : '') + '" data-lpp-id="' + esc(id) + '" data-lpp-n="' + esc(name) + '" data-lpp-sn="' + sn + '">' + own('', name, id, sn) + '</section>'; }).join('');
     }
-    function box(id) { return [].slice.call(D.querySelectorAll('.lpp-own')).filter(function (b) { return b.getAttribute('data-lpp-id') === String(id); })[0]; }
-    function paint(b, st) { b.classList.toggle('is-off', st === 'off'); b.innerHTML = own(st, b.getAttribute('data-lpp-n'), b.getAttribute('data-lpp-id')); }
+    function box(id, sn) { return [].slice.call(D.querySelectorAll('.lpp-own')).filter(function (b) { return b.getAttribute('data-lpp-id') === String(id) && (b.getAttribute('data-lpp-sn') || '') === (sn || ''); })[0]; }
+    function paint(b, st) { b.classList.toggle('is-off', st === 'off'); b.innerHTML = own(st, b.getAttribute('data-lpp-n'), b.getAttribute('data-lpp-id'), b.getAttribute('data-lpp-sn')); }
     async function act(b, give) {
-      var btn = b.querySelector('.lpp-b'), m = b.querySelector('.lpp-m'); if (btn.disabled) return; btn.disabled = true; b.__did = 1; m.hidden = true;
-      var why = 'fail'; try { var r = await rpc(give ? 'penalty_give' : 'penalty_back', { p_msg: b.getAttribute('data-lpp-id') }); if (r && r.ok) return paint(b, r.on ? 'on' : 'off'); if (r && r.why === 'gone') why = 'gone'; } catch (e) { }
+      var sn = b.getAttribute('data-lpp-sn'), id = b.getAttribute('data-lpp-id'), btn = b.querySelector('.lpp-b'), m = b.querySelector('.lpp-m'); if (btn.disabled) return; btn.disabled = true; b.__did = 1; m.hidden = true;
+      var why = 'fail'; try { var r = await rpc((sn ? 'snack_' : 'penalty_') + (give ? 'give' : 'back'), { p_msg: id }); if (r && r.ok && sn) W.dispatchEvent(new CustomEvent('lowi:snack', { detail: { id: id, on: !!r.on } })); if (r && r.ok) return paint(b, r.on ? 'on' : 'off'); if (r && r.why === 'gone') why = 'gone'; } catch (e) { }
       btn.disabled = false; m.textContent = t(why); m.hidden = false;
     }
 
@@ -91,8 +121,8 @@
     function live() { return LIST.filter(function (r) { return !(+r.back > 0); }); }
     function book() {
       var V = W.LowiVitalsBridge, S = V && V.state && V.state(); if (!S) return { took: 0, gave: 0 };
-      var d = new Date(), day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), n = S.ledger ? S.ledger.length : 0, r = settle(S, LIST, Date.now(), day);
-      if (r.took || r.gave || (S.ledger && S.ledger.length !== n)) {
+      var d = new Date(), day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), n = S.ledger ? S.ledger.length : 0, r = settle(S, LIST, Date.now(), day), A = W.LowiAmpel, AI = W.LowiAiPhoto, sn = A && A.raw ? snacks(S, SNK, Date.now(), day, { F: W.LowiFoodPoints, pct: function (m, l) { return A.raw(m, l); }, ai: function (u) { return !!(AI && AI.of && AI.of(u)); } }) : { took: 0, gave: 0 };
+      if (r.took || r.gave || sn.took || sn.gave || (S.ledger && S.ledger.length !== n)) {
         try { if (W.LowiHerbCore) W.LowiHerbCore.sync(S); } catch (e) { } V.save();
         try { W.dispatchEvent(new CustomEvent('lowi:state', { detail: { unaward: { src: 'penalty' } } })); } catch (e) { }
         try { X().pushProfile(); } catch (e) { }
@@ -102,8 +132,8 @@
     /* asks the server, at most every ten minutes, and books what changed */
     function look(force) {
       var u = uid(); if (!u || W.navigator.onLine === false) return Promise.resolve(false); if (busy) return busy;
-      if (who !== u) { who = u; LIST = []; at = 0; } if (!force && Date.now() - at < HOLD) return Promise.resolve(true);
-      busy = rpc('my_penalties').then(function (l) { busy = null; if (uid() !== u) return false; at = Date.now(); LIST = rows(l); var r = book(); if (r.gave && !page && W.LowiNotice) W.LowiNotice.show(t('okS', { n: r.gave }), { kind: 'ok' }); note(0); return true; }, function () { busy = null; return false; });
+      if (who !== u) { who = u; LIST = []; SNK = []; at = 0; } if (!force && Date.now() - at < HOLD) return Promise.resolve(true);
+      busy = Promise.all([rpc('my_penalties'), rpc('my_snacks').catch(function () { return null; })]).then(function (a) { busy = null; if (uid() !== u) return false; at = Date.now(); LIST = rows(a[0]); if (Array.isArray(a[1])) SNK = a[1]; var r = book(); if (r.gave && !page && W.LowiNotice) W.LowiNotice.show(t('okS', { n: r.gave }), { kind: 'ok' }); note(0); return true; }, function () { busy = null; return false; });
       return busy;
     }
     function free() { var h = D.documentElement.classList; return !D.hidden && !page && !D.getElementById('r2ob') && !WAIT.some(function (c) { return h.contains(c); }); }

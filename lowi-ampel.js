@@ -18,6 +18,7 @@
    It is an estimate from the photo: no glucose numbers, no medical claims.
    API (window.LowiAmpel; node: require):
      pct(md, lvl)  -> integer 0..100 | null      md = the whitelisted photo-check detail (LowiMealDetailCore.clean), lvl = the label
+     of(md, lvl, name) -> 'snack' | pct | null    what a card shows; raw() is the percent of a snack too (its points, photo-penalty.js)
      tone(pct)     -> 'hi' (80 and more) | 'mid' (50 to 79) | 'lo'
      text(pct)     -> '86 %'
      html(x, {size:'xs'|'s'|'m', l}) -> string (escaped, data-noi18n); x = a number, or {md, lvl}, or {pct}
@@ -59,8 +60,22 @@
         if (vs.length) return vs.reduce((a, b) => a + b, 0) / vs.length;
         return SHARE[md.verdict] != null ? SHARE[md.verdict] : null;
     }
+    /* 1 Jan 2027 (the owner, about one food after the other posted for points: no percent on them): one plain food alone is a snack. It has no
+       percent anywhere (so it is in no average either), its card says the word. By the mark on the post (snack: the photo check said so, or the
+       owner did), by its one food, or, without details, by its name. */
+    const SNACK = { en: 'Snack', de: 'Snack', es: 'Tentempi\u00e9' };
+    function foods() { try { if (root && root.LowiFoodPoints) return root.LowiFoodPoints; return typeof require === 'function' ? require('./food-points-core.js') : null; } catch (e) { return null; } }
+    function snack(md, name) {
+        md = md && typeof md === 'object' && !Array.isArray(md) ? md : null; if (md && md.snack === true) return true;
+        const F = foods(); if (!F || !F.one) return false;
+        return md && Array.isArray(md.items) && md.items.length ? F.one({ items: md.items }) : F.oneName(name || (md && md.name) || '');
+    }
+    const word = l => SNACK[lang(l)];
+    /* what a card shows: 'snack', the percent, or null. html(), label() and text() take all three */
+    const of = (md, lvl, name) => (snack(md, name) ? 'snack' : raw(md, lvl));
     const LOAD = { low: [0, 20], mid: [20, 40], high: [40, 80] };
-    function pct(md, lvl) {
+    const pct = (md, lvl, name) => (snack(md, name) ? null : raw(md, lvl));
+    function raw(md, lvl) {
         md = md && typeof md === 'object' && !Array.isArray(md) ? md : null;
         lvl = lvlOf(lvl) || (md ? lvlOf(md.lvl) : '');
         if (!lvl) return null;
@@ -75,7 +90,8 @@
     }
     const tone = p => (p >= 80 ? 'hi' : p >= 50 ? 'mid' : 'lo');
     /* a narrow no-break space before the sign, in every language */
-    const text = p => Math.round(p) + '\u202f%';
+    const text = (p, l) => (p === 'snack' ? word(l) : Math.round(p) + '\u202f%');
+    const isSnack = x => x === 'snack' || !!(x && typeof x === 'object' && !Array.isArray(x) && !('pct' in x) && snack(x.md, x.name));
     function kcal(md) {
         const k = md && md.total && +md.total.kcal;
         if (!k || !isFinite(k) || k <= 0) return 0;
@@ -83,17 +99,19 @@
     }
     function num(x) {
         if (x == null || x === '' || typeof x === 'boolean') return null;
-        if (typeof x === 'object') { if (Array.isArray(x)) return null; if ('pct' in x) return num(x.pct); return 'md' in x || 'lvl' in x ? pct(x.md, x.lvl) : null; }
+        if (typeof x === 'object') { if (Array.isArray(x)) return null; if ('pct' in x) return num(x.pct); return 'md' in x || 'lvl' in x ? pct(x.md, x.lvl, x.name) : null; }
         const n = +x; return isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
     }
-    function label(x, l) { const p = num(x); return p == null ? '' : LABEL[lang(l)].replace('{n}', NAME).replace('{p}', p); }
+    function label(x, l) { if (isSnack(x)) return word(l); const p = num(x); return p == null ? '' : LABEL[lang(l)].replace('{n}', NAME).replace('{p}', p); }
     function html(x, o) {
-        o = o || {}; const p = num(x); if (p == null) return '';
+        o = o || {};
+        if (isSnack(x)) return '<span class="la la-' + (['xs', 's', 'm'].includes(o.size) ? o.size : 's') + ' la-snack" role="img" aria-label="' + esc(word(o.l)) + '" data-noi18n><b class="la-n" aria-hidden="true">' + esc(word(o.l)) + '</b></span>';
+        const p = num(x); if (p == null) return '';
         const l = lang(o.l), size = ['xs', 's', 'm'].includes(o.size) ? o.size : 's', t = tone(p);
         const head = '<span class="la la-' + size + ' la-' + t + '" role="img" aria-label="' + esc(label(p, l)) + '" data-noi18n data-pct="' + p + '" style="--p:' + p + '">';
         /* m (the meal page): the big number over a slim bar; xs and s: a small ring and the number */
         if (size === 'm') return head + '<b class="la-n" aria-hidden="true">' + p + '<small>\u202f%</small></b><span class="la-bar" aria-hidden="true"><i></i></span></span>';
         return head + '<i class="la-ring" aria-hidden="true"></i><b class="la-n" aria-hidden="true">' + esc(text(p)) + '</b></span>';
     }
-    return { NAME, COLORS, BANDS, pct, tone, text, kcal, label, html, lang };
+    return { NAME, COLORS, BANDS, pct, raw, of, snack, tone, text, kcal, label, html, lang };
 });

@@ -1,0 +1,31 @@
+/* supabase/tx/photo_snack_20270101.sql on a real Postgres in memory. Not part of `node --test`. By hand, like photo_penalty.mjs: REPO=<repo> node photo_snack.mjs */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const R = (process.env.REPO || process.cwd()).replace(/\/$/, '') + '/supabase/tx/', db = new PGlite(), x = (s) => db.exec(s), q = async (s) => (await db.query(s)).rows;
+let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
+const O = '00000000-0000-4000-8000-000000000001', M = '00000000-0000-4000-8000-000000000002', P = "U&'\\+01F37D https://abc.supabase.co/";
+await x(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role; create schema auth; grant usage on schema auth to anon, authenticated;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;
+create function public.is_app_owner() returns boolean language sql stable as $$ select auth.uid() = '${O}'::uuid $$;
+create table auth.users (id uuid primary key); insert into auth.users values ('${O}'), ('${M}');`);
+await x(fs.readFileSync(R + 'meal_detail_energy_20261228.sql', 'utf8'));
+await x(`create table public.messages (id text primary key, user_id uuid, body text, meal jsonb check (public.lowi_meal_detail_ok(meal)), created_at timestamptz default now());
+alter table public.messages enable row level security; create policy no_edit on public.messages for update to authenticated using (false);
+insert into public.messages values ('m1', '${M}', ${P}a.jpg#l=low&n=Plate', '{"v":1,"lvl":"low","items":[{"name":"Crackers","v":"SELTEN"}]}', now()), ('m2', '${M}', 'hello', null, now()),
+ ('m3', '${M}', ${P}b.jpg#l=mid&n=Soup', null, now() - interval '2 hours'), ('m4', '${M}', ${P}c.jpg#l=mid&n=Old', null, now() - interval '3 days');`);
+const sql = fs.readFileSync(R + 'photo_snack_20270101.sql', 'utf8'); await x(sql); const last = await x(sql); ok(last[last.length - 1].rows[0].done === 'snack key accepted true, other keys refused true, closed to visitors true', last[last.length - 1].rows[0].done);
+const as = async (r, u, s) => { await x(`set t.uid = '${u}'; set role ${r}`); try { return await q(s); } catch (e) { return e.message; } finally { await x('reset role'); } };
+const own = async (s) => (await as('authenticated', O, `select public.${s} as v`))[0].v, mine = async (u) => (await as('authenticated', u, 'select public.my_snacks() as v'))[0].v, meal = async (i) => (await q(`select meal from public.messages where id = '${i}'`))[0].meal;
+for (const [r, u] of [['anon', ''], ['authenticated', M]]) for (const f of ["snack_give('m1')", "snack_back('m1')", "snack_state('m1')"]) ok(/owner only|permission denied/.test(await as(r, u, `select public.${f}`)), (u ? 'a member' : 'a visitor') + ' may not ' + f);
+ok(/permission denied/.test(await as('authenticated', M, 'select * from public.photo_snacks')), 'the table is closed');
+let r = await own("snack_give('m1')"); ok(r.ok && r.new && (await meal('m1')).snack === true && (await meal('m1')).items.length === 1, 'the photo is a snack, its details stay');
+r = await own("snack_give('m1')"); ok(r.ok && !r.new && await own("snack_state('m1')") === true, 'a second tap changes nothing');
+let l = await mine(M); ok(l.length === 1 && l[0].lvl === 'low' && !l[0].meal.snack && l[0].back === null && l[0].rest.length === 1 && l[0].rest[0].lvl === 'mid' && /b\.jpg$/.test(l[0].rest[0].src), 'the person reads it with the other photo of that day');
+ok((await mine(O)).length === 0, 'nobody else does');
+await own("snack_give('m3')"); ok((await meal('m3')).snack === true, 'without details too'); l = await mine(M); ok(l.every(z => z.rest.length === 0), 'two snacks do not stand in for each other');
+await own("snack_back('m3')"); ok(await meal('m3') === null, 'and back to none'); await own("snack_back('m1')"); ok((await meal('m1')).snack === undefined && (await mine(M)).every(z => z.back >= z.at), 'a meal again');
+for (const [m, w] of [['m2', 'photo'], ['zz', 'gone']]) ok((await own(`snack_give('${m}')`)).why === w, m + ': ' + w);
+await x(`delete from auth.users where id = '${M}'`); ok((await q('select count(*)::int n from public.photo_snacks'))[0].n === 0, 'it goes with the account');
+console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);

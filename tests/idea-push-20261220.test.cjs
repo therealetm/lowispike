@@ -27,8 +27,9 @@ test('the LOWiSCORE in the push is exactly the percent the app shows (lowi-ampel
             total: rnd() < 0.2 ? undefined : { kcal: rnd() * 900, carbs: rnd() * 120, fiber: rnd() * 20, sugar: rnd() * 60, protein: rnd() * 50, fat: rnd() * 40 }
         };
         const lvl = pick(['low', 'mid', 'high', '', 'medium']);
-        assert.equal(I.scorePct(md, lvl), A.pct(MDC.clean(md), lvl), JSON.stringify([md, lvl]));
+        assert.equal(I.scorePct(md, lvl), A.raw(MDC.clean(md), lvl), JSON.stringify([md, lvl])); /* raw since 1 Jan 2027: a snack has no percent; the push goes by the mark on the post */
     }
+    assert.equal(I.scorePct({ snack: true, lvl: 'low' }, 'low'), null, 'a snack is never sent round as a meal idea');
     /* the band decides "80 % or more": a low label is always 80 to 100, a mid one never reaches 80 */
     assert.ok(I.scorePct(null, 'low') >= 80 && I.scorePct(null, 'mid') < 80);
     assert.equal(I.pctText(92), '92\u202f%'); assert.equal(I.pctText(92), A.text(92));

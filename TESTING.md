@@ -456,3 +456,4 @@ For You links as recipes and missing texts (31 Dec 2026): `tests/fy-recipes-2026
 
 Retry in the assistant's chat (31 Dec 2026, night): `tests/retry-chat-20261231.test.cjs` (the real function against `tests/studio-world.cjs`); on a real Postgres by hand `tools/sqltest/studio_look.mjs`.
 - "Your video seconds" (1 Jan 2027): `tests/video-seconds-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/studio_seconds_plan.mjs`.
+- Snacks (1 Jan 2027): `tests/snack-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/photo_snack.mjs`.

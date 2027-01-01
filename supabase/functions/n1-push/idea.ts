@@ -89,6 +89,7 @@ function bsScore(total: Record<string, number>, items: { name: string; portion?:
   return Math.round(load - damp);
 }
 export function scorePct(meal: unknown, lvlIn: string): number | null {
+  if (meal && typeof meal === "object" && (meal as { snack?: unknown }).snack === true) return null;   // 1 Jan 2027: one plain food is a snack, no percent and no meal idea
   const md = cleanMd(meal);
   const lv0 = lvlIn === "medium" ? "mid" : String(lvlIn || ""), lvl = BANDS[lv0] ? lv0 : md ? md.lvl : "";
   if (!lvl) return null;

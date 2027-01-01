@@ -11,8 +11,11 @@
    get the point as if they went grocery shopping"): one plain food alone is no meal. Such a photo may be posted, it stands at ONE (10 XP,
    the shopping bonus of grocery-hunt-core.js) and never at its percent, so ten of them on one day are still 10 XP together and a real meal
    later that day pays its percent less those 10. Logged outside the chat it gives ONE_LOG instead of a meal's 15. What is one food: the
-   photo check says so itself (single, supabase/functions/food-photo); without its word (an older read, typed words) one() goes by the
-   name, and only for fruit, vegetables, nuts, cheese, bread and plain drinks: eggs, meat and fish can be a whole meal.
+   photo check says so itself (single, supabase/functions/food-photo); or its one dish has
+   a plain name, and that only for fruit, vegetables, nuts, cheese, bread and plain drinks: eggs, meat and fish can be a whole meal.
+   1 Jan 2027 (the owner, about one food after the other posted for points; "Snack" on its card instead of a percent): EITHER word is enough,
+   the photo check's or the name's. And the owner can turn a posted photo into a snack (photo-penalty.js, src 'snack'): what it had paid
+   more than a snack is taken off that day again, and a real meal later that day still reaches its full percent.
    One source of truth: the ledger, src 'community-photo', event id 'community-photo:<day>' for the day's first one (as since
    27 Dec 2026) and 'community-photo:<day>:<xp it stands at>' for a better one, so the same photo can never pay twice.
    Pure: no DOM, no storage. window.LowiFoodPoints / require. Tested in tests/food-points-20261229.test.cjs. */
@@ -63,7 +66,7 @@
     /* r = a photo read ({ single, dishes }) or a meal's details ({ items }): is it one plain food and no meal? */
     function one(r) {
         if (!r || typeof r !== 'object') return false;
-        if (typeof r.single === 'boolean') return r.single;
+        if (r.single === true || r.snack === true) return true;
         const d = Array.isArray(r.dishes) ? r.dishes : Array.isArray(r.items) ? r.items : [];
         return d.length === 1 && oneName(d[0] && (d[0].name || d[0].n) || d[0]);
     }
@@ -76,20 +79,22 @@
         const p = pctOf(o.pct);
         return p == null ? FLAT : xpFor(p);
     }
-    /* today so far: { paid: XP from food photos, pct: the best percent (null when none is known) } */
+    /* today so far: { paid: XP from food photos, pct: the best percent (null when none is known), n: photos turned into a snack } */
     function today(ledger, now) {
-        const day = dayKey(now == null ? Date.now() : now); let paid = 0, pct = null;
+        const day = dayKey(now == null ? Date.now() : now); let paid = 0, pct = null, n = 0, off = 0;
         for (const e of Array.isArray(ledger) ? ledger : []) {
+            if (e && e.src === 'snack' && e.for === day) { const x = (+e.pen || 0) - (e.back ? +e.gave || 0 : 0); if (+e.pen > 0) n++; off += x; continue; }
             if (!e || e.src !== SRC || (e.day || dayKey(e.ts)) !== day) continue;
             paid += +e.amt || 0; const p = e.one ? null : pctOf(e.pct); if (p != null && (pct == null || p > pct)) pct = p;
         }
-        return { paid, pct };
+        if (off > 0) { paid = Math.max(0, paid - off); pct = paid > ONE ? Math.round(paid / MAX * 100) : null; }
+        return { paid, pct, n };
     }
     /* what posting it now would really add, as one ledger entry; null when it adds nothing */
     function plan(ledger, now, o) {
         now = now == null ? Date.now() : now;
         const w = worth(o), t = today(ledger, now), amt = w - t.paid; if (!(amt > 0)) return null;
-        const day = dayKey(now), one = !!(o && o.one), p = one ? null : pctOf(o && o.pct), x = { amt, stands: w, pct: p, eventId: SRC + ':' + day + (t.paid > 0 ? ':' + w : '') };
+        const day = dayKey(now), one = !!(o && o.one), p = one ? null : pctOf(o && o.pct), x = { amt, stands: w, pct: p, eventId: SRC + ':' + day + (t.paid > 0 || t.n ? ':' + w : '') + (t.n ? ':s' + t.n : '') };
         if (one) x.one = true;
         return x;
     }

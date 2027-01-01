@@ -247,7 +247,7 @@
     const xpPaid = ledger => (Array.isArray(ledger) ? ledger : []).filter(e => e && +e.amt > 0 && Number.isFinite(+e.ts));
     /* 31 Dec 2026, the same meal twice (photo-penalty.js): an entry that took XP. It pays nothing (amt 0), so it is no xpPaid; it is listed
        all the same, and counts against its day until it was given back */
-    const xpPen = e => (e && e.src === 'penalty' && +e.pen > 0 ? +e.pen : 0), xpOff = e => (e && !e.back ? xpPen(e) : 0);
+    const xpPen = e => (e && (e.src === 'penalty' || e.src === 'snack') && +e.pen > 0 ? +e.pen : 0), xpOff = e => (e && !e.back ? xpPen(e) : 0);   /* snack (1 Jan 2027): a photo the owner turned into one */
     const xpSeen = ledger => (Array.isArray(ledger) ? ledger : []).filter(e => e && (+e.amt > 0 || xpPen(e) > 0) && Number.isFinite(+e.ts));
     /* today's sum (local day of `now`) */
     function xpToday(ledger, now) { const k = xpDay(+now || Date.now()); return xpSeen(ledger).reduce((a, e) => a + (xpDay(e.ts) === k ? (+e.amt || 0) - xpOff(e) : 0), 0); }
@@ -286,6 +286,7 @@
     function xpKind(e, log) {
         if (!e) return '';
         const src = String(e.src || ''), id = String(e.eventId || ''), lab = String(e.label || '').trim().toLowerCase();
+        if (src === 'snack') return e.back ? 'snackback' : 'snack';
         if (src === 'penalty') return e.back ? 'penback' : 'pen';
         if (src === 'community-photo') return e.one ? 'one' : 'pic';
         if (src === 'ride-best') return 'best';

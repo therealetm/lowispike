@@ -3002,3 +3002,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026 (night): "Retry with {assistant}" on a finished video: the assistant watches it, says in its chat what went wrong and fixes it after the yes there.
 - 1 Jan 2027: the game pays 20 to 60 XP for every finished game (before 2 to 20).
 - 1 Jan 2027: the Studio box "Your video seconds" says what the seconds buy; Free and Power never mix.
+- 1 Jan 2027: one food alone shows "Snack", pays 10 XP once a day; the owner can mark a photo "Not a meal".

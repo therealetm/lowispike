@@ -23,10 +23,10 @@ test('the best photo of the day counts: a better one pays the difference, a lowe
   assert.equal(post({ pct: 34 }), 170); assert.equal(led[0].eventId, 'community-photo:' + DAY, 'the day\'s first one keeps the event id it had since 27 Dec 2026');
   assert.equal(post({ pct: 20 }), 0); assert.equal(post({ pct: 34 }), 0); assert.equal(post({ pct: 100 }), 330); assert.equal(led[1].eventId, 'community-photo:' + DAY + ':500');
   assert.equal(post({ pct: 100 }), 0); assert.equal(led.reduce((n, e) => n + e.amt, 0), 500, 'a day pays at most 500');
-  assert.deepEqual(F.today(led, NOW), { paid: 500, pct: 100 }); assert.equal(F.open(led, NOW), 0);
+  assert.deepEqual(F.today(led, NOW), { paid: 500, pct: 100, n: 0 }); assert.equal(F.open(led, NOW), 0);
 });
 test('a picture paid 500 before the rule changed pays nothing more that day; yesterday does not count for today', () => {
-  assert.equal(F.plan([E(500)], NOW, { pct: 100 }), null); assert.deepEqual(F.today([E(500)], NOW), { paid: 500, pct: null });
+  assert.equal(F.plan([E(500)], NOW, { pct: 100 }), null); assert.deepEqual(F.today([E(500)], NOW), { paid: 500, pct: null, n: 0 });
   assert.equal(F.plan([E(290, 58, 'community-photo:2026-12-28', NOW - 864e5)], NOW, { pct: 58 }).amt, 290);
   assert.equal(F.plan(null, NOW, { pct: 50 }).amt, 250, 'no ledger yet');
 });

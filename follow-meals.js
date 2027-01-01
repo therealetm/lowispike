@@ -145,7 +145,7 @@
         return rec;
     }
     /* 20 Dec 2026 (the owner: "let's not rate something red ... Only % wise"): the LOWiSCORE percent, never a verdict word on a meal */
-    function pill(lvl, md) { const A = W.LowiAmpel; return A && A.pct ? A.html({ md: md || null, lvl }, { size: 's', l: C.LANGS[lang()] }) : ''; }
+    function pill(lvl, md, name) { const A = W.LowiAmpel; return A && A.pct ? A.html({ md: md || null, lvl, name }, { size: 's', l: C.LANGS[lang()] }) : ''; }
     function sheet(html, cls) { if (!W.LowiR2 || !W.LowiR2.sheet) return null; const ov = W.LowiR2.sheet('<div class="fm-root" data-noi18n data-sfx="none">' + html + '</div>', { cls: 'fm-ov ' + (cls || '') }); return ov; }
     const bodyOf = ov => ov && ov.querySelector('.fm-root');
     function recipeHTML(card, rec) {
@@ -198,11 +198,11 @@
        label opens the meal page, which has the recipe, and a swipe there goes on to the next meal of this page (list). Without the
        meal page: the old Recipe button. No verdict word on a meal (the owner: "Only % wise"). */
     function cardHTML(c) {
-        const A = W.LowiAmpel, L = C.LANGS[lang()], st = A && A.pct ? A.pct(c.md, c.lvl) : null, k = A ? A.kcal(c.md) : 0, page = !!W.LowiMeal;
+        const A = W.LowiAmpel, L = C.LANGS[lang()], st = A && A.of ? A.of(c.md, c.lvl, c.name) : null, k = A ? A.kcal(c.md) : 0, page = !!W.LowiMeal;
         const label = st != null ? '<span class="fm-amp">' + A.html(st, { size: 's', l: L }).replace(' role="img"', ' aria-hidden="true"').replace(/ aria-label="[^"]*"/, '') + '<span class="fm-ampw">' + (k ? '<span class="fm-kcal">\u2248 <b>' + k + '</b> kcal</span>' : '') + '</span></span>' : '';
         const head = '<article class="fm-card" data-id="' + esc(c.id) + '"><header><button type="button" class="fm-pface" data-fm="profile" data-uid="' + esc(c.uid) + '" data-name="' + esc(c.by) + '" aria-label="' + esc(c.by) + '">' + face(c.uid, 'c' + c.id.slice(-8)) + '<span>' + esc(c.by) + '</span></button></header>';
         if (!page) return head + '<img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '">' +
-            '<div class="fm-cfoot"><div class="fm-cname"><b>' + esc(c.name) + '</b>' + pill(c.lvl, c.md) + '</div><button type="button" class="fm-btn fm-pri fm-rbtn" data-fm="recipe" data-id="' + esc(c.id) + '" aria-label="' + esc(tr('recipeA', { n: c.name })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button></div></article>';
+            '<div class="fm-cfoot"><div class="fm-cname"><b>' + esc(c.name) + '</b>' + pill(c.lvl, c.md, c.name) + '</div><button type="button" class="fm-btn fm-pri fm-rbtn" data-fm="recipe" data-id="' + esc(c.id) + '" aria-label="' + esc(tr('recipeA', { n: c.name })) + '">' + IC.book + '<span>' + esc(tr('recipe')) + '</span></button></div></article>';
         return head + '<button type="button" class="fm-cphoto" data-fm="meal" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name + (st != null ? '. ' + A.label(st, L) : '')) + '"><img class="fm-cimg" alt="" loading="lazy" decoding="async" src="' + esc(c.src) + '"></button>' +
             '<button type="button" class="fm-ctat" data-fm="meal" data-id="' + esc(c.id) + '" aria-hidden="true" tabindex="-1"><b class="fm-ctitle">' + esc(c.name) + '</b>' + label + '</button></article>';
     }

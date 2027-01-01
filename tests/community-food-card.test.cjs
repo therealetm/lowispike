@@ -79,7 +79,7 @@ function chipParts(l) {
     const L = ['en', 'de', 'es'].indexOf(l);
     global.LowiMealSnap = fresh('meal-photo.js'); global.LowiFoodKnowledge = fresh('food-knowledge-core.js');
     const W = { LowiFoodAI: fresh('food-photo-ai.js'), LowiMealSnap: global.LowiMealSnap, LowiMealResult: fresh('meal-result.js'), LowiMealDetailCore: fresh('meal-detail-core.js') };
-    const f = new Function('W', 'tr', 'lang', 'esc', code + '\nreturn {foodNums,foodCard,foodDetail,spikePill};');
+    const f = new Function('W', 'tr', 'lang', 'esc', 'const oneFood=()=>false;' + code + /* 1 Jan 2027: a chicken plate; the snack mark is tested in snack-20270101.test.cjs */ '\nreturn {foodNums,foodCard,foodDetail,spikePill};');
     return Object.assign(f(W, k => COPY[k][L], () => L, s => String(s)), { W });
 }
 

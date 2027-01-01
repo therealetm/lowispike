@@ -6296,3 +6296,11 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 Every booked video remembers the plan that was chosen (`studio_video_seconds.pro`); the free week, also at the server's stop, counts free seconds only. What was booked before is sorted once: Power chosen now, or more than 45 s in seven days, was not the free plan (an estimate).
 
 **Consequences:** No invented allowance for Power. A full hour says "Hourly limit reached" with the time it is free again. The sentences are the owner's, without long dashes (house rule).
+
+## 1 Jan 2027: One food alone is a snack, and says so
+
+**Status:** Accepted (owner, 1 Jan 2027, about one food after the other posted for points: "He wants to get points for the pictures to rank up. We need to fix that"; yes to all four parts.)
+
+**Decision:** 1. A photo of one plain food shows "Snack" instead of a percent, in every place a percent stands (`LowiAmpel.of`), and is in no average. 2. The points are said before sending: +10 XP, then "Snack points used for today. A full plate pays up to 500." 3. EITHER the photo check OR the name is enough to make it a snack (before: the check's word alone). 4. The owner alone has "Not a meal" under "Same meal again?" in Report message: the photo stays and counts as a snack, what it had paid more than what still stands that day goes back, without a message to the person; one tap undoes it.
+
+**Consequences:** Nothing is blocked and a snack costs nothing; the 100 XP penalty stays for the same meal posted twice. The points move when the person's phone opens the app. A real meal later that day still reaches its full percent. The words never blame anybody.

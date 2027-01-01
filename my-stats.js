@@ -41,7 +41,7 @@
         let p = null;
         try {
             const A = W.LowiAmpel, MD = W.LowiMealDetailCore;
-            if (A && A.pct) { const md = MD && MD.fromLog ? MD.fromLog(log) : null; p = A.pct(md, log.lvl || (log.ai && log.ai.bs)); }
+            if (A && A.pct) { const md = MD && MD.fromLog ? MD.fromLog(log) : null; if (A.snack && A.snack(md, log.t)) { pctCache.set(id, null); return null; } p = A.pct(md, log.lvl || (log.ai && log.ai.bs)); }
         } catch (e) { p = null; }
         if (p == null) p = C.pctByLabel(log);
         pctCache.set(id, p); return p;

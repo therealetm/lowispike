@@ -183,8 +183,9 @@
         g.fillStyle = '#fff'; g.font = '780 62px ' + F; const tl = wrap(post.title || '', cw, x => g.measureText(x).width, 2);
         let y = 1340; tl.forEach((t, i) => g.fillText(t, x0, y + i * 70)); y += (tl.length - 1) * 70;
         /* the LOWiSCORE: a ring filled as far as the percent goes, the number, the name beside it (20 Dec 2026, the owner: "Only % wise") */
-        const st = A && A.pct ? A.pct(post.md, post.lvl) : null;
-        if (st != null) {
+        const st = A && A.of ? A.of(post.md, post.lvl, post.title) : null;
+        if (st === 'snack') { g.fillStyle = '#fff'; g.font = '800 62px ' + F; g.fillText(A.text(st, l), x0, y + 128); y += 160; }   /* 1 Jan 2027: one plain food has no percent */
+        else if (st != null) {
             const sy = y + 135, r = 38, cx = x0 + r + 4, col = A.COLORS[A.tone(st)];
             g.save(); g.lineWidth = 15; g.lineCap = 'round';
             g.strokeStyle = A.COLORS.track; g.beginPath(); g.arc(cx, sy, r, 0, Math.PI * 2); g.stroke();
@@ -208,8 +209,8 @@
         return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.92));
     }
     function shareText(post, o) {
-        const A = W.LowiAmpel, st = A && A.pct ? A.pct(post.md, post.lvl) : null;
-        return [post.title || '', st != null ? A.NAME + ' ' + A.text(st) : '', linkText(o && o.link)].filter(Boolean).join(' \u00b7 ');
+        const A = W.LowiAmpel, st = A && A.of ? A.of(post.md, post.lvl, post.title) : null;
+        return [post.title || '', st === 'snack' ? A.text(st, o && o.l) : st != null ? A.NAME + ' ' + A.text(st) : '', linkText(o && o.link)].filter(Boolean).join(' \u00b7 ');
     }
     function bigView(blob, l) {
         const u = URL.createObjectURL(blob), v = D.createElement('div'); v.className = 'cps-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');

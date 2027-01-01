@@ -3,6 +3,7 @@
    an 8-year-old or an 80-year-old." So there is one page, one tray, and everything lies in it:
      nothing known yet   food tiles to tap (no AI, nothing leaves the phone), or the person's own assistant writes it down
      after that          0 the day as an AI video, first and brightest ("the most special thing about this whole interface")
+                         + the shopping list of the week, one tap (eat-shop.js)
                          1 Next meal (Show me how, Another one)   2 one question at a time   3 Your day two ways, day to year
                          4 every meal with its better version, a tap is the recipe   5 strict or gentle, weight, money,
                          change my meals, tell more   6 the doctor's line, delete
@@ -205,7 +206,8 @@
         const pl = E.plan(p, Object.assign({}, o, { span })), wk = young ? null : E.plan(p, Object.assign({}, o, { span: 'w' })), fh = young ? '' : filmHTML(pl), calm = / bx-high /.test(fh), w = weekLine(p);
         const money = wk ? '<div class="bx-t bx-3 bx-low bx-k-green ek-s"><i class="bx-i" aria-hidden="true">' + SV(IC.eur) + '</i><b>' + esc(eur(wk.friendly.eur)) + '</b><small>' + esc(t('money') + ', ' + t('was', { c: eur(wk.usual.eur) })) + '</small></div>' : '', bd = wk ? E.budget(p, wk) : null;
         const weigh = !young && W.LowiBodyStats && W.LowiBodyStats.open ? small('weight', w ? w.split(' · ')[0] : t('weight'), w ? w.split(' · ')[1] || '' : t('wkNone'), 'blue', IC.kg) : '';
-        return wrap(fh + nextHTML(p, o, young, calm) + news + askHTML(p, young) + (young ? '<section class="bx-t bx-mid bx-k-violet ek-two"><p class="ek-sub">' + esc(t('yTwo')) + '</p></section>' : twoHTML(pl)) + mealsHTML(pl, young) +
+        const shop = W.LowiShop ? W.LowiShop.box() : '';   /* 1 Jan 2027: the shopping list of the week, one tap (eat-shop.js) */
+        return wrap(fh + (calm ? shop : '') + nextHTML(p, o, young, calm) + (calm ? '' : shop) + news + askHTML(p, young) + (young ? '<section class="bx-t bx-mid bx-k-violet ek-two"><p class="ek-sub">' + esc(t('yTwo')) + '</p></section>' : twoHTML(pl)) + mealsHTML(pl, young) +
             (young ? '' : '<section class="bx-t bx-mid bx-k-teal ek-q"><h3>' + esc(t('way')) + '</h3>' + (E.strictOk(p) ? chips('way', [['slow', t('slow')], ['strict', t('strict')]], [way]) : '') + '<p class="ek-sub">' + esc(!E.strictOk(p) ? t('strictNo') + ' ' + t('slowS') : t(way + 'S')) + '</p></section>') +
             (live() || err ? tellHTML() : '') + pairs([weigh, money, small('mine', 'mine', 'mineS', 'teal', IC.pen), live() ? '' : '<a class="bx-t bx-3 bx-low bx-k-violet ek-s" data-ek="tell" href="' + HELPER.open + '" target="_blank" rel="noopener"><i class="bx-i" aria-hidden="true">' + SV(IC.say) + '</i><b>' + esc(t('tellM')) + '</b><small>' + esc(t('tellMS')) + '</small></a>']) +
             '<section class="bx-t bx-low bx-k-grey ek-notes"><p>' + esc(t('doc')) + '</p>' + (young ? '' : '<p>' + esc(t('house')) + '</p>') + (bd ? '<p>' + esc(t(bd.ok ? 'bOk' : 'bOver', { c: eur(bd.cost), b: eur(bd.week) })) + '</p>' : '') + '</section>' +
@@ -290,5 +292,8 @@
     ['focus', 'lowi:state'].forEach(n => W.addEventListener(n, () => { if (ov) setTimeout(() => { paint(); if (n === 'focus') look(); }, 60); })); D.addEventListener('visibilitychange', () => { if (ov && D.visibilityState === 'visible') look(); });
     /* a photo of a meal makes the estimates better. It is never needed, and nothing is asked for it */
     W.addEventListener('lowi:meal-logged', e => { const d = e && e.detail || {}, m = d.macros || {}; if (!d.photo && d.via !== 'chat') return; const kcal = m.kcal != null ? m.kcal : m.cal, carbs = m.carbs != null ? m.carbs : m.net; if (kcal == null) return; const p = prof(); if (!E.ready(p)) return; const q = E.photo(p, { t: d.title, kcal, carbs }, Date.now()); if (q.seen.length !== p.seen.length || q.seen.length === 60) { put(q); setTimeout(paint, 60); } });
-    W.LowiKitchen = { open, close, isOpen: () => !!ov, day, state: () => ({ ready: E.ready(prof()), ask: live() ? live().seen ? 'seen' : live().reg ? 'open' : 'new' : '', err, page: sheetKind }), _put: put, _look: look };
+    /* what the shopping list (eat-shop.js) needs of this page: the same words, prices, pictures and the same plan */
+    const week = () => { const p = prof(), o = Object.assign(opt(), { names }); return { plan: E.ready(p) && o.who.age != null ? E.plan(p, Object.assign({}, o, { span: 'w' })) : null, young: E.wayOf(p, o.who) === 'young' }; };
+    const kit = { li, esc, eur, fmt, SV, css, pic, copy, prof, week, ownPic: x => (x ? ownPic(x) : ''), sign: d => (d.alt ? altSign(d.alt.id) : signOf(d.x)), recipe: id => recipe(id, null), paint: () => { sig = ''; paint(); }, allergy: () => { const a = prof().avoid; return a && a[0] !== 'none' ? t('allergy') : ''; } };
+    W.LowiKitchen = { open, close, isOpen: () => !!ov, day, kit, state: () => ({ ready: E.ready(prof()), ask: live() ? live().seen ? 'seen' : live().reg ? 'open' : 'new' : '', err, page: sheetKind }), _put: put, _look: look };
 })(typeof window !== 'undefined' ? window : null);

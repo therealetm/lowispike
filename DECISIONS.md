@@ -6478,3 +6478,17 @@ The Kitchen's page "Your day, two ways" shows it at the top: make it, where it s
 - **The Fakeaway week is out of the app.** The Kitchen already turns every burger, pizza and döner of this very person into a better one; a fixed week beside it was a second answer to the same question. Its recipes stay, they are the better dishes. What somebody ticked stays on their phone. The old shared link still opens the week as a page of its own, with every recipe open, and no longer invites anybody into the app for it.
 - **Every meal box has a picture place.** Photo if there is one, else the dish's symbol in the same size. Never the photo of another dish.
 - **The pictures come from the assistant** (`docs/FOOD-PICTURES.md`, 31 to 96, now also what people keep as it is: salad, shake, coffee, soup, cheese, meat with vegetables). All 96 are in since the same evening; the symbols stay for a new dish until its photo is there. The credits of the other tool did not cover one picture.
+
+## 1 Jan 2027, evening: The Kitchen has a shopping list
+
+**Status:** Accepted (Emmanuel: "all she needs is the best visual grocery shopping list checklist, you know, with the prices, maybe perhaps linked to seeing exactly the alternative that she's buying that makes it actually healthier and cost less"). Replaces "not shopping" in "The Kitchen. The person talks once".
+
+- **One list for the week, made out of the better dishes of this very person** (`eat-shop.js`). Nothing to type, no AI, no server; it works in a shop without a connection.
+- **Whole packs with an estimated price each.** Nobody can buy 60 g of mozzarella. So the sum is what the till asks, which is more than what the week uses; the page says that packs are bigger and some things last longer. Prices are called estimates.
+- **In the order of a shop, one coloured box per part.** A tap ticks a row; it stays where it is, paler. Ticks last as long as the list (3 or 7 days).
+- **The small photo on a row is the dish it is for.** A tap shows what it replaces, the calories and the price of both, and its recipe. Green only where it really is less.
+- **Spices are asked once** ("Is all of this at home?") and are not in the sum.
+- **The first next meal is always a dish of the list.** "Another one" shows the others.
+- **Shop it on a dish of the Kitchen opens the same page** for that one dish: one price for a thing everywhere.
+- **Under 18 or pregnant:** the meals as they are, with vegetables and fruit beside them, no saving and no calories.
+- **Symbols for all things until all photos are there** (`docs/SHOP-PICTURES.md`, `PICS` in `eat-shop.js`): never a mix.

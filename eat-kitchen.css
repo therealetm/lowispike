@@ -79,3 +79,24 @@
 .ek-fr em{display:block;margin-top:5px;text-align:center;font-size:15px;font-weight:700;font-style:normal;color:#ffd3e3}
 @media (max-width:360px){.ek .ek-seg{gap:3px}.ek .ek-seg button{padding:2px 0;font-size:14px!important}.ek-tab{font-size:15px}.ek-tab thead th{font-size:14px}.ek .ek-f b{font-size:14px}.ek .ek-m.ek-m,.ek .ek-s.ek-s{padding:11px 10px}}
 @media (max-height:700px){.ek .ek-name{font-size:22px}}
+/* the shopping list (eat-shop.js): one box per part of the shop, a row is a big tick, the thing, and the small picture of the dish it is for */
+.ek .es-head h2{font-size:22px!important;font-weight:800!important;line-height:1.15;color:#c9f7d3!important}.ek .es-sum{margin-top:6px;font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ek .es-less{margin-top:8px;font-size:17px;font-weight:700;line-height:1.3;color:#8ff0a8}.ek .es-head .bx-btn{margin-top:14px}
+.ek .es-sp .bx-g{margin:12px 0 0}.ek .es-sp .bx-btn{margin-top:10px}.ek .es-say{margin:-4px 8px 2px;font-size:15px;line-height:1.35;color:#dfe6ea}.ek .es-h2{margin-top:16px}
+.es-bar{position:sticky;z-index:4;top:0;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid rgba(94,234,212,.5);border-radius:14px;background:#0b1413;box-shadow:0 10px 18px rgba(0,0,0,.65)}
+.es-in{display:grid;grid-column:1/-1;gap:8px;min-width:0}.es-in:empty{display:none}
+.es-bar span{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#5eead4 var(--p),rgba(255,255,255,.18) var(--p))}.es-bar b{flex:none;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.ek .es-a{padding-bottom:4px}.ek .es-a h3{margin-bottom:4px}
+.es-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid rgba(255,255,255,.13)}.ek .es-a h3+.es-r{border-top:0}
+.ek .es-t{display:flex;flex:1;align-items:center;gap:11px;min-width:0;min-height:70px;margin:0;padding:8px 0;border:0;background:none;color:#fff!important;font:inherit!important;text-align:left;cursor:pointer}
+.es-c{display:grid;place-items:center;flex:none;box-sizing:border-box;width:34px;height:34px;border:2px solid rgba(255,255,255,.62);border-radius:10px;background:rgba(0,0,0,.25);color:#04211f}
+.es-t .es-e{flex:none;width:38px;text-align:center;font-size:32px;line-height:1;font-style:normal}
+.es-t span{flex:1;min-width:0}.es-t b{display:block;font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:break-word}.es-t small{display:block;margin-top:3px;font-size:16px;line-height:1.25;color:#e2e8ec;font-variant-numeric:tabular-nums}
+.ek .es-w{flex:none;width:62px;height:54px;padding:0;border:1px solid rgba(255,255,255,.34);border-radius:12px;background:#15191d;overflow:hidden;cursor:pointer}.es-w img,.es-w i{display:grid;place-items:center;width:100%;height:100%;object-fit:cover;object-position:50% 56%;font-size:28px;font-style:normal}.ek .es-w[aria-expanded="true"]{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.es-r.got .es-c{border-color:#5eead4;background:#5eead4}.es-r.got .es-t b{text-decoration:line-through;text-decoration-thickness:2px}.es-r.got .es-t span,.es-r.got .es-t .es-e,.es-r.got .es-w{opacity:.62}
+.es-why{flex:0 0 100%;box-sizing:border-box;min-width:0;padding:0 0 12px}.es-d{display:flex;align-items:flex-start;gap:12px;padding:8px 0}.es-d img,.es-d>i{display:grid;place-items:center;flex:none;width:112px;height:84px;border-radius:12px;object-fit:cover;object-position:50% 56%;background:#1b222b;font-size:42px;font-style:normal}
+.es-d span{flex:1;min-width:0}.es-d b{display:block;font-size:17px;font-weight:800;line-height:1.2}.es-d small{display:block;margin-top:4px;font-size:15px;line-height:1.3;color:#e2e8ec}.ek .es-d .es-good{font-weight:700;color:#8ff0a8}.ek .es-d .ek-link{width:auto;min-height:44px;margin:0;padding:8px 0;text-align:left}
+.ek .es-fine{margin:0 0 8px;font-size:14px;line-height:1.35;color:#d2dae0}
+.ek .es-m.is-off img,.ek .es-m.is-off .ek-sg{opacity:.35;filter:grayscale(1)}.ek .es-m.is-off b{text-decoration:line-through}
+.ek .es-last.es-last{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;column-gap:14px}.es-last img,.es-last .ek-sg{grid-row:1/3}.es-last b{align-self:end}
+.ek .es-row .bx-i{width:46px;height:46px}.ek .es-row b{font-size:20px}.ek .es-row small{font-size:16px}
+@media (max-width:360px){.es-t .es-e{width:30px;font-size:26px}.ek .es-t{gap:8px}.es-w{width:54px!important}.es-d img,.es-d>i{width:88px;height:70px}.ek .es-sum{font-size:38px}}

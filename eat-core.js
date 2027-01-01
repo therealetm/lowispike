@@ -335,7 +335,7 @@
         for (let j = 0; j < 4; j++) {
             const s = ord[(i + j) % 4], l = (p.items || []).filter(x => x.slot === s && (way === 'young' ? true : !!swap(x, p, Object.assign({}, o, { way })))).sort((a, b) => b.week - a.week); if (!l.length) continue;
             /* what is eaten more often comes more often */
-            const bag = []; l.forEach(x => { for (let n = 0; n < Math.max(1, Math.round(x.week)); n++) bag.push(x); }); const k = o.skip || 0, x = bag[(day * 3 + 1 + k) % bag.length], round = Math.floor(day / 7) + k;
+            const bag = []; l.forEach(x => { for (let n = 0; n < Math.max(1, Math.round(x.week)); n++) bag.push(x); }); const k = o.skip || 0, x = bag[(day * 3 + 1 + k) % bag.length], round = k;   /* first the dish whose things are on the shopping list, then the others (1 Jan 2027) */
             const a = way === 'young' ? null : swap(x, p, Object.assign({}, o, { way, turn: round })); return { slot: s, today: j === 0 || i + j < 4, x, now: valOf(p, x), alt: a, way };
         }
         return null;

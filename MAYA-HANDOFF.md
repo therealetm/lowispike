@@ -3004,3 +3004,5 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027: the Studio box "Your video seconds" says what the seconds buy; Free and Power never mix.
 - 1 Jan 2027: one food alone shows "Snack", pays 10 XP once a day; the owner can mark a photo "Not a meal".
 - 1 Jan 2027: the Community's own questionnaire after signing up is gone (rules are in the sign-up line); black Kitchen after Back from Add food, private-tab food videos, the blue block behind the Studio's tab bar fixed.
+- 1 Jan 2027: the companion speaks as an animal that eats pictures of food, everywhere and in the AI chat; it never says "you are back" or "show me your plate".
+- 1 Jan 2027: the barcode scanner has its own dark ground and boxes; nothing shows through it, one photo button, the typed number can be sent again.

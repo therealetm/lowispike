@@ -6311,3 +6311,19 @@ Every booked video remembers the plan that was chosen (`studio_video_seconds.pro
 **Decision:** Those pages are gone, in code and on screen. Nothing opens by itself after the account is made. The Community rules are agreed to once, in the line under the two sign-up buttons (`one-door.js`), where a tap opens them in place; the menu and the settings keep them as one plain page. Questions are asked in setup only. Old answers stay on the phone unread.
 **Also fixed from the same walk:** Back from "Add food" left an empty black page over the Kitchen (the closed page kept its own display rule); a food video made in a private tab is kept as bytes instead of failing with "this phone is too full"; the blue block behind the tab bar on Studio pages; the empty grey tile at "You in the video".
 **Guard:** `tests/new-member-20270101.test.cjs`.
+
+## 1 Jan 2027: the companion is an animal that eats pictures
+
+**Why:** the owner, one minute after making a new account, was told "You are back" and "Show me your plate": "the text is very bad ... [it] is like a Tamagotchi, like a Pokemon ... more like a Digimon ... is it aware of us as humans? Yeah. It eats pictures. So, it shouldn't be a show me ... Imagine a cat or a dog being able to talk, cats, all they want is food".
+**Decision:** One voice in every place it speaks: a small animal that can talk, lives in the water, eats pictures of food, thinks about food most of the time and finds humans curious. It says what it wants ("My belly made a noise. It said: picture.") and never orders a photo. It never says that somebody is back, was missed or was waited for: it cannot know, and on the first day it is untrue. Calm, no exclamation marks, no emojis, no guilt (30 Dec 2026 "logical, proud like a cat" stays).
+**Where the lines are:** `her-needs-core.js` TX (how it feels; also Home's greeting and the old plant card), `jelly-talk.js` SAY / ANSWER / PET (left alone, and answers), `redesign-p2.js` GREET (the same six as TX.fine) and CHEER (after a meal), `world-home.js` PET, `jelly-things.js` LINES (its things), `herb-tamagotchi-core.js` reminder, `supabase/functions/lowi-ai` (the chat's rules and examples).
+**Guard:** `tests/companion-eats-pictures-20270101.test.cjs`.
+
+## 1 Jan 2027: the barcode scanner is a screen of its own, in boxes
+
+Emmanuel: "The live scanner, next to companion is horrible. It still has the old designs, bugs, Ghost in the Shell, and it should be in the
+bento box style, aligned with our whole app." The barcode scanner (and the shopping scanner) no longer lets the world show through: solid
+dark ground (`realm-backdrop.js` leaves it out of `rw-scanworld`). The tools are boxes with rounded corners: Type number, one photo button
+(Snap while the camera reads, the phone's camera otherwise), Shopping list. The Video tile left this screen; filming is in the Studio.
+Paused and "The camera is off" are one box with one big button. While typing, the old X lay on top of the check arrow; it is gone there.
+Styles: block "bento" at the end of `scan-glass.css`; `tests/scan-bento-20270101.test.cjs`.

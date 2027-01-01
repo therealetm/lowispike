@@ -25,7 +25,7 @@ test('her own lines at Home speak the same way: no emoji, no giggling, hardly an
     for (const t of all) assert.ok(!PIC.test(t) && !/[!¡]/.test(t) && !/\b(wh?ee+|hehe|hihi|jiji|yay|juhu|yuju|yupi|hui)\b/i.test(t), l + ': ' + t);
     for (const k of Object.keys(T.SAY.en)) assert.strictEqual(T.SAY[l][k].length, T.SAY.en[k].length, l + ' ' + k);
   }
-  const ask = R('lowi-ask.js'); assert.match(ask, /'Ich bin \{n\}\. Frag mich etwas zum Essen oder zeig mir deinen Teller\./);
+  const ask = R('lowi-ask.js'); assert.match(ask, /'Ich bin \{n\}\. Ich fresse Essensfotos\. Frag mich alles übers Essen/);
 });
 test('a food gets a word that exists: the photo, the typed name and the translation all carry the same rule', () => {
   const F = edgeSource('supabase/functions/food-photo/index.ts'), c = vm.createContext({ LANGS: { de: 'German' }, MASTER: 'M', AbortSignal }); const part = (a, b) => F.slice(F.indexOf(a), F.indexOf(b, F.indexOf(a)));

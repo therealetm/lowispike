@@ -64,14 +64,17 @@
        them"): her greeting no longer checks on the person's eating. She asks how THEY are, and she is honest about herself: hungry
        without a food picture, wobbly without a Move, weak when the kitchen stays empty, fading when it went quiet (her-needs.js
        line(); these are her words when she is fine or her-needs.js is not there yet). Gone, she says nothing. */
-    const GREET = [['You okay today?', 'Geht\u2019s dir gut heute?', '\u00bfEst\u00e1s bien hoy?'], ['I missed you.', 'Du hast mir gefehlt.', 'Te ech\u00e9 de menos.'], ['Good to see you.', 'Sch\u00f6n, dass du da bist.', 'Qu\u00e9 bien verte.'],
-        ['Show me your plate?', 'Zeigst du mir deinen Teller?', '\u00bfMe ense\u00f1as tu plato?'], ['I am here if you need me.', 'Ich bin da, wenn du mich brauchst.', 'Estoy aqu\u00ed si me necesitas.'], ['Tell me about your day?', 'Erz\u00e4hlst du mir von deinem Tag?', '\u00bfMe cuentas tu d\u00eda?']];
+    const GREET = [['I eat pictures of food. All of them.', 'Ich fresse Essensfotos. Alle.', 'Como fotos de comida. Todas.'],
+        ['Is that food? No. Your finger.', 'Ist das Essen? Nein. Dein Finger.', '¿Es comida? No. Es tu dedo.'],
+        ['I smell something. Is it food?', 'Ich rieche etwas. Ist das Essen?', 'Huelo algo. ¿Es comida?'],
+        ['Humans chew a lot. Interesting.', 'Menschen kauen viel. Interessant.', 'Los humanos mastican mucho. Interesante.'],
+        ['I was asleep. Then I thought of food.', 'Ich habe geschlafen. Dann fiel mir Essen ein.', 'Dormía. Luego pensé en comida.'],
+        ['You have two hands. Both are empty.', 'Du hast zwei Hände. Beide sind leer.', 'Tienes dos manos. Las dos vacías.']];   /* the same lines as her-needs-core.js TX.fine, for the moment before it is loaded */
     function greetLine() {
         try { const N = W.LowiHerNeeds; if (N) { if (N.quiet && N.quiet()) return ''; const st = N.state ? N.state() : 'fine'; if (st && st !== 'fine' && N.line) { const s = N.line(); if (s) return s; } } } catch (e) { }
         return wnm(tr(rot('g', GREET)));
     }
-    const CHEER = [['Yum, nice one!', 'Lecker, gut gemacht!', '¡Rico, bien hecho!'], ['Logged! I like that.', 'Eingetragen! Gefällt mir.', '¡Anotado! Me gusta.'], ['Look at you go!', 'Du bist on fire!', '¡Vas genial!'], ['High five!', 'High five!', '¡Choca esos cinco!']];
-    const SIP = [['Gulp gulp!', 'Gluck gluck!', '¡Glu glu!'], ['Fresh! Thank you.', 'Frisch! Danke.', '¡Fresquito! Gracias.'], ['Splash!', 'Platsch!', '¡Chapón!']];
+    const CHEER = [['Mmm. Picture eaten.', 'Mmm. Foto gefressen.', 'Mmm. Foto comida.'], ['Crunchy. I like crunchy.', 'Knusprig. Mag ich.', 'Crujiente. Me gusta.'], ['That was good. Is there another?', 'Das war gut. Gibt es noch eins?', 'Qué bueno. ¿Hay otra?'], ['I ate it. It was mine.', 'Gefressen. Es war meins.', 'Me la comí. Era mía.']];
     const tr = row => row[li()];
 
     /* =================== Phase 2: the chat panel =================== */
@@ -489,7 +492,7 @@
     let wasHome = false, greetAt = 0;
     /* 12 Dec 2026: right after Home opens she may still be arriving (menu pose, the world loading): try again a few times */
     function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); let n = 0; const go = () => { if (!onHome() || open || H.classList.contains('rd-typing') || rec) return; const gl = greetLine(); if (gl && !say(gl) && ++n < 8) setTimeout(go, 1500); }; setTimeout(go, 1600); } wasHome = h; }
-    function cheer(list) { try { const j = J(); if (j && j.cheer) j.cheer(); } catch (e) { } setTimeout(() => say(tr(rot(list === SIP ? 's' : 'c', list))), 400); }
+    function cheer(list) { try { const j = J(); if (j && j.cheer) j.cheer(); } catch (e) { } setTimeout(() => say(tr(rot('c', list))), 400); }
 
     /* two-finger tap during the ride: Misty goes back to her cave and the bars come back (the ride's own Back stays) */
     function initRide() {

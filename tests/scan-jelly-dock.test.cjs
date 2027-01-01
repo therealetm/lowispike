@@ -51,8 +51,8 @@ test('live camera: Snap and Focus move into one row in the dock, between them Ty
     assert.ok(s.cam.classList.contains('sj'));
     const row = s.bot.querySelector('.sj-row');
     assert.ok(row, 'a row in the bottom panel'); assert.strictEqual(s.bot.children.indexOf(row), s.bot.children.indexOf(s.hint) + 1, 'right under the hint');
-    assert.deepStrictEqual(row.children.map(c => c.id || c.getAttribute('data-sj') || c.getAttribute('data-b3')), ['b3Snap', 'type', 'livephoto', 'b3Focus']);
-    assert.strictEqual(row.children[0], s.snap, 'the same Snap node: its tap stays in index.html');
+    assert.deepStrictEqual(row.children.map(c => c.id || c.getAttribute('data-sj') || c.getAttribute('data-b3')), ['type', 'b3Snap', 'livephoto', 'b3Focus']);
+    assert.strictEqual(row.children[1], s.snap, 'the same Snap node: its tap stays in index.html');
     assert.strictEqual(row.children[3], s.focus);
     G.dress(s.cam);
     assert.strictEqual(s.bot.children.filter(c => c.classList.contains('sj-row')).length, 1, 'idempotent');

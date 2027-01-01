@@ -200,8 +200,10 @@ test('her words: EN, DE and ES, short, worried about the person, never shaming',
     }
     assert.equal(C.t('gone', 'en', { name: 'Nami' }), 'Nami did not make it.'); assert.equal(C.t('waited', 'en'), 'She waited for you.');
     assert.equal(C.t('promise', 'en'), 'I will take care of the next one.');
-    assert.ok(C.TX.en.hungry.includes('I get hungry when you don\u2019t show me your food.'));
-    assert.ok(C.TX.en.dying.includes('You went quiet. Are you okay?'));
+    /* 1 Jan 2027: an animal that wants food; nobody is told to show a plate, and nobody is "back" or "missed" (untrue on the first day) */
+    assert.ok(C.TX.en.hungry.includes('My belly made a noise. It said: picture.'));
+    assert.ok(C.TX.en.dying.includes('It was very quiet here. Are you okay?'));
+    for (const [l, k, s] of all) if (k !== 'goneN' && k !== 'fadeN') assert.ok(!/show me|zeig(st du)? mir|ens\u00e9\u00f1a|missed you|gefehlt|ech\u00e9 de menos|you are back|zur\u00fcck|has vuelto|good to see you/i.test(s), l + ' ' + k + ': ' + s);
     assert.equal(C.t('gone', 'fr', { name: 'N' }), 'N did not make it.', 'an unknown language falls back to English');
     /* non-repetitive: never one of her recent lines while she has another */
     const seq = [0, 0, 0, 0]; let i = 0; const got = []; for (let n = 0; n < 3; n++) got.push(C.line('hungry', 'en', { recent: got.slice(), rnd: () => seq[i++ % 4] }));
@@ -216,8 +218,8 @@ test('the old checking lines are gone from her greeting and her reminder', () =>
         const s = T.reminder({ lang, need }, NOW); assert.ok(s && s.length <= 90, s);
         assert.ok(!/meal log|essenseintrag|registras una comida|watering dance/i.test(s), s);
     }
-    assert.match(T.reminder({ lang: 'en', need: 'water' }, NOW), /I get hungry when you don\u2019t show me your food/);
-    assert.match(T.reminder({ lang: 'en', need: 'cheer' }, NOW), /You went quiet\. Are you okay\?/);
+    assert.match(T.reminder({ lang: 'en', need: 'water' }, NOW), /My belly made a noise\. It said: picture\./);
+    assert.match(T.reminder({ lang: 'en', need: 'cheer' }, NOW), /It was quiet here\. Are you okay\?/);
 });
 
 test('warnings before death: from day 5 the one daily reminder says she is fading', () => {

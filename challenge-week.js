@@ -103,121 +103,110 @@
   const people = () => { const p = +st().ppl; return p >= 1 && p <= 6 ? p : 1; };
   function sync() { const a = AP(); if (a && a.st) { a.st.lang = fl(); a.st.people = people(); } }
 
-  function headHTML(ph) {
+  /* 1 Jan 2027 (owner: "the cooking stuff doesn't even look like in the bento style"): every state is one tray of bento.css parts.
+     While the week runs, the day's meals come first; the sales words are only on the page before you start. */
+  const tail = (i, n) => i === n - 1 ? ['', ' bx-w3', ' bx-w2'][n % 3] : '';
+  const head3 = (a, b) => '<div class="bx-h"><h3>' + esc(a) + '</h3>' + (b ? '<span>' + esc(b) + '</span>' : '') + '</div>';
+  const nums = a => '<div class="bx-g bx-fill cwk-stats">' + a.map(x => '<div class="bx-t bx-low bx-k-green"><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></div>').join('') + '</div>';
+  function headHTML(ph, kick, title, line, more) {
     const t = TX();
-    return '<div class="cwk-hero"><div class="cwk-kick">🏆 ' + esc(L('Weekly challenge', 'Wochen-Challenge', 'Reto semanal')) + ' · ' + esc(L('Wk', 'KW', 'Sem.')) + ' ' + isoWeek(ph.start || startFor()) + '</div>' +
-      '<h2>' + esc(t ? t.UI[fl()].title : 'Fakeaway') + '</h2>' +
-      '<p>' + esc(L('Burger, pizza, döner & co. Rebuilt, so your blood sugar stays calm.', 'Burger, Pizza, Döner & Co. Nachgebaut, damit dein Blutzucker ruhig bleibt.', 'Hamburguesa, pizza, kebab y más. Rehechos para que tu azúcar se quede tranquila.')) + '</p>' +
-      '<div class="cwk-badges"><span class="cwk-badge on">🩸 ' + esc(L('Insulin-friendly', 'Insulinfreundlich', 'Amigable con la insulina')) + '</span><span class="cwk-badge">🚫 ' + esc(L('No sugar', 'Kein Zucker', 'Sin azúcar')) + '</span><span class="cwk-badge">🍟 ' + esc(L('No junk food', 'Kein Junkfood', 'Sin comida basura')) + '</span></div></div>';
+    return '<section class="bx-t bx-high bx-top bx-k-amber cb-head cwk-hero"><p class="cb-kick">' + esc(kick || L('Weekly challenge', 'Wochen-Challenge', 'Reto semanal')) + '</p>' +
+      '<h2 class="cb-name">' + esc(title || (t ? t.UI[fl()].title : 'Fakeaway')) + '</h2>' + (line ? '<p class="cwk-sub">' + esc(line) + '</p>' : '') + (more || '') + '</section>';
   }
-  function dishesHTML() {
+  const sell = () => L('7 days of burger, pizza, döner & co. Rebuilt insulin-friendly, no sugar.', '7 Tage Burger, Pizza, Döner & Co. Insulinfreundlich nachgebaut, ohne Zucker.', '7 días de hamburguesa, pizza, kebab y más. Rehechos sin azúcar, aptos para la insulina.');
+  const btn = (k, w, ghost) => '<button type="button" class="bx-btn' + (ghost ? ' is-ghost' : ' cwk-go') + '" data-cwk="' + k + '">' + esc(w) + '</button>';
+  function dishesHTML(ph, d) {
     const f = F(), t = TX(); if (!f || !t) return '';
-    const u = t.UI[fl()];
-    return '<div class="cwk-dishes" role="list">' + f.WEEK.map((d, i) => '<div class="cwk-dish" role="listitem"><span class="cwk-pic">' + themeIcon(d.theme) + '</span><b>' + esc(u.daysS[i]) + '</b><small>' + esc(dishOf(d.theme)) + '</small></div>').join('') + '</div>';
+    const u = t.UI[fl()], ate = st().ate || {};
+    return '<section class="bx-t bx-mid bx-k-teal"><div class="cwk-dishes" role="list">' + f.WEEK.map((w, i) => {
+      const day = new Date(ph.start.getTime() + i * DAY), n = Object.keys(ate[ymd(day)] || {}).length, all = rowsOf(i).filter(x => x.kind === 'meal' || x.kind === 'rest').length, full = d != null && n && n >= all;
+      return '<div class="cwk-dish' + (i === d ? ' now' : '') + (d != null && i < d ? ' past' : '') + '" role="listitem"><b>' + esc(u.daysS[(day.getDay() + 6) % 7]) + '</b><span class="cwk-pic">' + themeIcon(w.theme) + '</span>' + (full ? '<i aria-hidden="true">✓</i>' : '') + '<small>' + esc(dishOf(w.theme)) + '</small></div>'; }).join('') + '</div></section>';
   }
   function statsHTML() {
     const f = F(); if (!f) return '';
-    const b = f.basket(people(), 0), k = Math.round(kcalWeek() / 7);
-    return '<div class="cwk-stats"><div><b>≈ ' + esc(eur0(b.total)) + '</b><span>' + esc(L('shopping for the week', 'Einkauf für die Woche', 'compra de la semana')) + '</span></div>' +
-      '<div><b>≈ ' + esc(num(k)) + '</b><span>' + esc(L('kcal a day', 'kcal am Tag', 'kcal al día')) + '</span></div>' +
-      '<div><b>≈ ' + esc(eur0(savedPerMonth(st().off))) + '</b><span>' + esc(L('saved a month', 'gespart im Monat', 'ahorrado al mes')) + '</span></div></div>';
+    return nums([['≈ ' + eur0(f.basket(people(), 0).total), L('shopping for the week', 'Einkauf für die Woche', 'compra de la semana')], ['≈ ' + num(Math.round(kcalWeek() / 7)), L('kcal a day', 'kcal am Tag', 'kcal al día')], ['≈ ' + eur0(savedPerMonth(st().off)), L('saved a month', 'gespart im Monat', 'ahorrado al mes')]]);
   }
   function pplHTML() {
     const p = people();
-    return '<div class="cwk-ppl"><span>' + esc(L('Eating with you', 'Wie viele essen mit?', '¿Cuántos coméis?')) + '</span><div><button type="button" data-cwk="pm" aria-label="−"' + (p <= 1 ? ' disabled' : '') + '>−</button><b>' + p + '</b><button type="button" data-cwk="pp" aria-label="+"' + (p >= 6 ? ' disabled' : '') + '>+</button></div></div>';
+    return '<section class="bx-t bx-low bx-k-blue cwk-ppl"><b>' + esc(L('Eating with you', 'Wie viele essen mit?', '¿Cuántos coméis?')) + '</b><div><button type="button" data-cwk="pm" aria-label="−"' + (p <= 1 ? ' disabled' : '') + '>−</button><b>' + p + '</b><button type="button" data-cwk="pp" aria-label="+"' + (p >= 6 ? ' disabled' : '') + '>+</button></div></section>';
   }
   function moneyHTML() {
     const off = st().off || {}, m = savedPerMonth(off);
-    return '<section class="cwk-card cwk-money"><h3>💸 ' + esc(L('What a month of extras costs', 'Was ein Monat Extras kostet', 'Lo que cuesta un mes de extras')) + '</h3>' +
-      '<p class="cwk-sub">' + esc(L('Things you buy "now and then". Tap what you don’t buy anyway.', 'Sachen, die man „ab und zu“ kauft. Tipp weg, was du eh nicht kaufst.', 'Cosas que compras "de vez en cuando". Toca lo que no compras.')) + '</p>' +
-      '<div class="cwk-extras">' + EXTRAS.map(x => '<button type="button" class="cwk-ex' + (off[x.id] ? '' : ' on') + '" data-cwk="ex" data-id="' + x.id + '" aria-pressed="' + !off[x.id] + '"><span class="cwk-exi" aria-hidden="true">' + x.ic + '</span><span class="cwk-ext"><b>' + esc(x.t()) + '</b><small>' + esc(x.s()) + '</small></span><i>' + esc(eur0(x.eur)) + '</i></button>').join('') + '</div>' +
-      '<div class="cwk-save"><span>' + esc(L('With the challenge you save', 'Mit der Challenge sparst du', 'Con el reto ahorras')) + '</span><b>≈ ' + esc(eur0(m)) + ' ' + esc(L('a month', 'im Monat', 'al mes')) + '</b><small>≈ ' + esc(li() !== 0 ? num(m * 12) + ' €' : '€' + num(m * 12)) + ' ' + esc(L('a year', 'im Jahr', 'al año')) + '</small></div>' +
-      '<p class="cwk-fine">' + esc(L('Example amounts for one person, not your real spending.', 'Beispielbeträge für eine Person, nicht deine echten Ausgaben.', 'Importes de ejemplo para una persona, no tu gasto real.')) + '</p></section>';
+    return head3(L('What a month of extras costs', 'Was ein Monat Extras kostet', 'Lo que cuesta un mes de extras')) +
+      '<p class="cb-say">' + esc(L('Tap away what you don’t buy anyway.', 'Tipp weg, was du eh nicht kaufst.', 'Quita lo que no compras.')) + '</p>' +
+      '<div class="bx-g bx-fill">' + EXTRAS.map((x, i) => '<button type="button" class="bx-t bx-low bx-k-grey cb-ing cwk-ex' + (off[x.id] ? '' : ' on') + tail(i, EXTRAS.length) + '" data-cwk="ex" data-id="' + x.id + '" aria-pressed="' + !off[x.id] + '"><i class="lc-e" data-emoji aria-hidden="true">' + x.ic + '</i><b>' + esc(x.t()) + '</b><small>' + esc(eur0(x.eur)) + '</small></button>').join('') + '</div>' +
+      '<section class="bx-t bx-mid bx-k-green cwk-save"><p>' + esc(L('With the challenge you save', 'Mit der Challenge sparst du', 'Con el reto ahorras')) + '</p><b>≈ ' + esc(eur0(m)) + ' ' + esc(L('a month', 'im Monat', 'al mes')) + '</b><small>≈ ' + esc(li() !== 0 ? num(m * 12) + ' €' : '€' + num(m * 12)) + ' ' + esc(L('a year', 'im Jahr', 'al año')) + '</small>' +
+      '<p class="cb-fine">' + esc(L('Example amounts for one person, not your real spending.', 'Beispielbeträge für eine Person, nicht deine echten Ausgaben.', 'Importes de ejemplo para una persona, no tu gasto real.')) + '</p></section>';
   }
   function listHTML() {
     const f = F(), t = TX(); if (!f || !t) return '';
     const b = f.basket(people(), 0), u = t.UI[fl()], ck = st().ck || {}, done = b.rows.filter(r => ck[r.it]).length;
-    const head = '<button type="button" class="cwk-listbtn" data-cwk="list" aria-expanded="' + listOpen + '"><span aria-hidden="true">' + (t.ICONS.shop || '🛒') + '</span><b>' + esc(u.list) + ' · ≈ ' + esc(eur0(b.total)) + '</b><i>' + done + '/' + b.rows.length + '</i></button>';
+    const head = '<button type="button" class="bx-t bx-mid bx-k-green cwk-listbtn" data-cwk="list" aria-expanded="' + listOpen + '"><i class="bx-i" aria-hidden="true">' + (t.ICONS.shop || '') + '</i><span><b>' + esc(u.list) + '</b><small>≈ ' + esc(eur0(b.total)) + ' · ' + done + '/' + b.rows.length + '</small></span><em aria-hidden="true">' + (listOpen ? '⌃' : '⌄') + '</em></button>';
     if (!listOpen) return head;
     const by = {}; b.rows.forEach(r => { const a = f.ITEMS[r.it].aisle; (by[a] = by[a] || []).push(r); });
-    return head + '<div class="cwk-list">' + Object.keys(by).map(a => '<h4>' + esc(u.aisles[a] || a) + '</h4><ul>' + by[a].map(r => {
+    return head + '<section class="bx-t bx-low bx-k-green cb-list cwk-list">' + Object.keys(by).map(a => '<h4>' + esc(u.aisles[a] || a) + '</h4><ul>' + by[a].map(r => {
       const I = f.ITEMS[r.it];
       return '<li><label><input type="checkbox" data-cwk-ck="' + esc(r.it) + '"' + (ck[r.it] ? ' checked' : '') + '><span>' + esc(I[fl()]) + '<small>' + r.packs + ' × ' + esc(fl() === 'de' ? I.pk[0] : fl() === 'es' ? (I.pk[2] || String(I.pk[1]).replace(/(\d)\.(\d)/g, '$1,$2')) : I.pk[1]) + '</small></span><i>' + esc(eur2(r.cost)) + '</i></label></li>';
-    }).join('') + '</ul>').join('') +
-      '<button type="button" class="cwk-btn" data-cwk="copy">' + esc(u.copy) + '</button>' +
-      '<p class="cwk-fine">' + esc(u.prices) + '</p></div>';
+    }).join('') + '</ul>').join('') + '<p class="cb-fine">' + esc(u.prices) + '</p></section>' + btn('copy', u.copy, true);
   }
   function introHTML() {
     const s = startFor(), today = daysBetween(new Date(), s) === 0;
-    const steps = [
-      ['🛒', L('Shop once', 'Einmal einkaufen', 'Compra una vez'), today ? L('today', 'heute', 'hoy') : L('before the start', 'vor dem Start', 'antes de empezar')],
-      ['🍳', L('Cook once a day', 'Einmal am Tag kochen', 'Cocina una vez al día'), L('half is tomorrow’s lunch', 'die Hälfte ist morgen Mittag', 'la mitad es la comida de mañana')],
-      ['🏆', L('7 days done', '7 Tage geschafft', '7 días hechos'), L('tick each meal', 'jede Mahlzeit abhaken', 'marca cada comida')]
-    ];
-    return headHTML({ start: s }) + dishesHTML() + statsHTML() +
-      '<section class="cwk-card cwk-start"><h3>' + esc(today ? L('Your week starts today', 'Deine Woche startet heute', 'Tu semana empieza hoy') : L('Your week starts on', 'Deine Woche startet am', 'Tu semana empieza el')) + (today ? '' : ' <span>' + esc(dateWord(s)) + '</span>') + '</h3>' +
-      '<ol class="cwk-steps">' + steps.map(x => '<li><span aria-hidden="true">' + x[0] + '</span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></li>').join('') + '</ol>' +
-      pplHTML() + '<button type="button" class="cwk-go" data-cwk="join">' + esc(L('I’m in', 'Ich bin dabei', 'Me apunto')) + '</button></section>' +
-      moneyHTML() + footHTML();
+    return headHTML({ start: s }, '', '', sell(), btn('join', L('I’m in', 'Ich bin dabei', 'Me apunto')) + '<p class="cb-fine">' + esc(today ? L('Your week starts today', 'Deine Woche startet heute', 'Tu semana empieza hoy') : L('Your week starts on ', 'Deine Woche startet am ', 'Tu semana empieza el ') + dateWord(s)) + '</p>') +
+      dishesHTML({ start: s }) + statsHTML() + pplHTML() + moneyHTML() + footHTML();
   }
   function waitHTML(ph) {
     const left = ph.left;
-    return headHTML(ph) +
-      '<section class="cwk-card cwk-count"><div class="cwk-big">' + left + '</div><div><b>' + esc(left === 1 ? L('day to go', 'Tag bis zum Start', 'día para empezar') : L('days to go', 'Tage bis zum Start', 'días para empezar')) + '</b><small>' + esc(L('Start: ', 'Start: ', 'Inicio: ') + dateWord(ph.start)) + '</small></div></section>' +
-      '<button type="button" class="cwk-go" data-cwk="now">' + esc(L('Start today instead', 'Lieber heute starten', 'Empezar hoy')) + '</button>' +
-      '<section class="cwk-card"><h3>' + esc(L('Before Monday', 'Bis Montag', 'Antes del lunes')) + '</h3>' + listHTML() +
-      '<p class="cwk-sub">' + esc(L('Back home: split the chicken into 2 bags, freeze meat and fish.', 'Zu Hause: Hähnchen in 2 Beutel teilen, Fleisch und Fisch einfrieren.', 'En casa: reparte el pollo en 2 bolsas, congela carne y pescado.')) + '</p></section>' +
-      '<h3 class="cwk-h">' + esc(L('Monday’s preview', 'Vorschau Montag', 'Avance del lunes')) + '</h3>' + mealsHTML(0, false) + statsHTML() + moneyHTML() + leaveHTML() + footHTML();
+    return headHTML(ph, '', left + ' ' + (left === 1 ? L('day to go', 'Tag bis zum Start', 'día para empezar') : L('days to go', 'Tage bis zum Start', 'días para empezar')), L('Start: ', 'Start: ', 'Inicio: ') + dateWord(ph.start), btn('now', L('Start today instead', 'Lieber heute starten', 'Empezar hoy'))) +
+      listHTML() + '<p class="cb-say">' + esc(L('Back home: split the chicken into 2 bags, freeze meat and fish.', 'Zu Hause: Hähnchen in 2 Beutel teilen, Fleisch und Fisch einfrieren.', 'En casa: reparte el pollo en 2 bolsas, congela carne y pescado.')) + '</p>' + pplHTML() +
+      dishesHTML(ph) + head3(L('The first day', 'Der erste Tag', 'El primer día')) + mealsHTML(0, false) + statsHTML() + moneyHTML() + footHTML(true);
   }
   function runHTML(ph) {
-    const f = F(), t = TX(), u = t.UI[fl()], d = ph.day, ate = (st().ate || {}), dk = ymd(new Date(ph.start.getTime() + d * DAY));
-    const strip = f.WEEK.map((w, i) => { const k = ymd(new Date(ph.start.getTime() + i * DAY)), n = Object.keys(ate[k] || {}).length, all = rowsOf(i).filter(x => x.kind === 'meal' || x.kind === 'rest').length;
-      return '<span class="cwk-day' + (i === d ? ' now' : '') + (i < d ? ' past' : '') + (n && n >= all ? ' full' : '') + '">' + themeIcon(w.theme) + '<b>' + esc(u.daysS[(new Date(ph.start.getTime() + i * DAY).getDay() + 6) % 7]) + '</b>' + (n && n >= all ? '<i aria-hidden="true">✓</i>' : '') + '</span>'; }).join('');
+    const d = ph.day, ate = (st().ate || {}), dk = ymd(new Date(ph.start.getTime() + d * DAY));
     const doneN = Object.keys(ate).reduce((a, k) => a + Object.keys(ate[k] || {}).length, 0);
-    return headHTML(ph) +
-      '<div class="cwk-prog"><b>' + esc(L('Day ', 'Tag ', 'Día ') + (d + 1) + L(' of 7', ' von 7', ' de 7')) + '</b><span>' + esc(dishOf(f.WEEK[d].theme)) + '</span></div>' +
-      '<div class="cwk-strip">' + strip + '</div>' +
-      mealsHTML(d, true, dk) +
-      '<div class="cwk-stats"><div><b>≈ ' + esc(num(kcalOf(d))) + '</b><span>' + esc(L('kcal today', 'kcal heute', 'kcal hoy')) + '</span></div><div><b>≈ ' + esc(num(kcalWeek())) + '</b><span>' + esc(L('kcal this week', 'kcal diese Woche', 'kcal esta semana')) + '</span></div><div><b>' + doneN + '</b><span>' + esc(L('meals ticked', 'Mahlzeiten abgehakt', 'comidas marcadas')) + '</span></div></div>' +
-      '<section class="cwk-card">' + listHTML() + '</section>' + moneyHTML() + leaveHTML() + footHTML();
+    return headHTML(ph, TX().UI[fl()].title, L('Day ', 'Tag ', 'Día ') + (d + 1) + L(' of 7', ' von 7', ' de 7') + ': ' + dishOf(F().WEEK[d].theme), L('Tap a meal to cook it. Tick it when you ate it.', 'Tipp ein Gericht an und koch es. Hak es ab, wenn du es gegessen hast.', 'Toca un plato para cocinarlo. Márcalo cuando lo comas.')) +
+      mealsHTML(d, true, dk) + listHTML() + dishesHTML(ph, d) +
+      nums([['≈ ' + num(kcalOf(d)), L('kcal today', 'kcal heute', 'kcal hoy')], ['≈ ' + num(kcalWeek()), L('kcal this week', 'kcal diese Woche', 'kcal esta semana')], [String(doneN), L('meals ticked', 'Mahlzeiten abgehakt', 'comidas marcadas')]]) +
+      pplHTML() + moneyHTML() + footHTML(true);
   }
   function doneHTML(ph) {
     const ate = st().ate || {}, n = Object.keys(ate).reduce((a, k) => a + Object.keys(ate[k] || {}).length, 0);
-    return headHTML(ph) + '<section class="cwk-card cwk-start cwk-won"><div class="cwk-big">🎉</div><h3>' + esc(L('Week done!', 'Woche geschafft!', '¡Semana hecha!')) + '</h3><p class="cwk-sub">' + esc(L(n + ' meals ticked.', n + ' Mahlzeiten abgehakt.', n + ' comidas marcadas.')) + '</p>' +
-      '<button type="button" class="cwk-go" data-cwk="again">' + esc(L('Start again today', 'Heute nochmal starten', 'Empezar otra vez hoy')) + '</button></section>' + moneyHTML() + footHTML();
+    if (!n) return introHTML();   /* 1 Jan 2027: a week nobody ticked was not done ("Week done! 0 meals ticked."): it starts from the beginning */
+    return headHTML(ph, L('Week done!', 'Woche geschafft!', '¡Semana hecha!'), L(n + ' meals ticked.', n + ' Mahlzeiten abgehakt.', n + ' comidas marcadas.'), '', btn('again', L('Start again today', 'Heute nochmal starten', 'Empezar otra vez hoy'))) + dishesHTML(ph, 7) + moneyHTML() + footHTML();
   }
   function mealsHTML(d, tick, dk) {
     const ate = (st().ate || {})[dk] || {}, t = TX(), u = t.UI[fl()];
-    return '<ul class="cwk-meals">' + rowsOf(d).map((x, i) => {
-      const lab = '<span class="cwk-slot">' + esc(SLOT[x.slot]()) + '</span>';
-      if (x.kind === 'thaw') { const th = u.thaw[x.id]; return '<li class="cwk-m cwk-task">' + lab + '<div class="cwk-mrow"><span class="cwk-pic sm">' + (t.ICONS.thaw || '') + '</span><span class="cwk-mt"><b>' + esc(th[0]) + '</b><small>' + esc(u.thawSub) + '</small></span></div></li>'; }
-      if (x.kind === 'shop') return '<li class="cwk-m cwk-task">' + lab + '<div class="cwk-mrow"><span class="cwk-pic sm">' + (t.ICONS.shop || '') + '</span><span class="cwk-mt"><b>' + esc(u.shop) + '</b><small>' + esc(L('Your list is below', 'Die Liste ist unten', 'La lista está abajo')) + '</small></span></div></li>';
-      const tx = recTx(x.id), r = F().RECIPES[x.id], rest = x.kind === 'rest', on = !!ate[i];
-      return '<li class="cwk-m' + (on ? ' ate' : '') + '">' + lab + '<div class="cwk-mrow"><button type="button" class="cwk-mopen" data-cwk="rec" data-id="' + esc(x.id) + '" data-rest="' + (rest ? 1 : 0) + '"><span class="cwk-pic">' + icon(x.id) + '</span><span class="cwk-mt">' + (rest ? '<em>' + esc(u.rest) + '</em>' : '') + '<b>' + esc(tx.name) + '</b><small>' + esc(rest ? (tx.reheat || tx.portion) : tx.portion + (r.slot === 'dinner' ? ' · ' + r.min + ' ' + u.min : '')) + '</small></span></button>' +
-        (tick ? '<button type="button" class="cwk-tick" data-cwk="ate" data-i="' + i + '" data-k="' + dk + '" aria-pressed="' + on + '" aria-label="' + esc(L('Eaten', 'Gegessen', 'Comido')) + '">✓</button>' : '') + '</div></li>';
-    }).join('') + '</ul>';
+    const task = (lab, ic, a, b) => '<section class="bx-t bx-low bx-k-blue cwk-m cwk-task"><span class="cwk-pic">' + ic + '</span><span class="cwk-mt"><em>' + lab + '</em><b>' + esc(a) + '</b><small>' + esc(b) + '</small></span></section>';
+    return rowsOf(d).map((x, i) => {
+      const lab = esc(SLOT[x.slot]());
+      if (x.kind === 'thaw') return task(lab, t.ICONS.thaw || '', u.thaw[x.id][0], u.thawSub);
+      if (x.kind === 'shop') return task(lab, t.ICONS.shop || '', u.shop, L('Your list is below', 'Die Liste ist unten', 'La lista está abajo'));
+      const tx = recTx(x.id), r = F().RECIPES[x.id], rest = x.kind === 'rest' && d > 0, one = !rest && (d === 0 && x.kind === 'rest' || d === 6 && r.leftover), on = !!ate[i];
+      return '<div class="cwk-mrow' + (on ? ' ate' : '') + '"><button type="button" class="bx-t bx-mid bx-k-amber cwk-m cwk-mopen" data-cwk="rec" data-id="' + esc(x.id) + '" data-rest="' + (rest ? 1 : one ? 2 : 0) + '"><span class="cwk-pic">' + icon(x.id) + '</span><span class="cwk-mt"><em>' + lab + (rest ? ' · ' + esc(u.rest) : '') + '</em><b>' + esc(tx.name) + '</b><small>' + esc(rest ? (tx.reheat || tx.portion) : tx.portion + (r.slot === 'dinner' ? ' · ' + r.min + ' ' + u.min : '')) + '</small></span></button>' +
+        (tick ? '<button type="button" class="bx-t bx-low bx-k-teal cwk-tick" data-cwk="ate" data-i="' + i + '" data-k="' + dk + '" aria-pressed="' + on + '" aria-label="' + esc(L('Eaten', 'Gegessen', 'Comido') + ': ' + tx.name) + '"><i class="cb-box1" aria-hidden="true">' + (on ? '✓' : '') + '</i></button>' : '') + '</div>';
+    }).join('');
   }
-  function leaveHTML() { return '<button type="button" class="cwk-leave" data-cwk="leave">' + esc(L('Leave the challenge', 'Challenge verlassen', 'Dejar el reto')) + '</button>'; }
-  function footHTML() {
+  function footHTML(leave) {
     const t = TX(), u = t ? t.UI[fl()] : null;
-    return '<div class="cwk-foot"><button type="button" class="cwk-share" data-cwk="share">' + esc(L('Share the challenge', 'Challenge teilen', 'Compartir el reto')) + '</button><p>' + esc(u ? u.med : '') + '</p></div>';
+    return btn('share', L('Share the challenge', 'Challenge teilen', 'Compartir el reto'), true) + (leave ? btn('leave', L('Leave the challenge', 'Challenge verlassen', 'Dejar el reto'), true) : '') + '<p class="cb-fine">' + esc(u ? u.med : '') + '</p>';
   }
-  function recipeHTML(id, rest) {
+  /* one: a single batch. Day 1's lunch has no yesterday in your week and day 7's dinner no tomorrow: both are cooked once (the list stays the same) */
+  function recipeHTML(id, rest, one) {
     const f = F(), t = TX(), a = AP(), u = t.UI[fl()], tx = recTx(id), r = f.RECIPES[id];
     if (!tx || !r || !a) return '';
     sync();
-    const P = f.portionsOf(people(), 0), tm = f.times(id), pp = f.perPortion(id);
-    const ings = r.ing.map(e => { const fm = a.fmt(e[0], e[1] * P * tm); return '<li><span>' + esc(f.ITEMS[e[0]][fl()]) + '</span><i>' + esc(fm.am) + '</i></li>'; }).join('');
-    const steps = tx.steps.map(s => '<li>' + a.stepHtml(s, id, P, tm) + '</li>').join('');
+    const P = f.portionsOf(people(), 0), tm = one ? 1 : f.times(id), pp = f.perPortion(id);
+    const ings = r.ing.map((e, i) => { const fm = a.fmt(e[0], e[1] * P * tm); return '<div class="bx-t bx-low bx-k-grey cb-ing' + tail(i, r.ing.length) + '"><b>' + esc(f.ITEMS[e[0]][fl()]) + '</b><small>' + esc(fm.am) + '</small></div>'; }).join('');
+    const steps = tx.steps.map((s, i) => '<li><i class="bx-i" aria-hidden="true">' + (i + 1) + '</i><span>' + a.stepHtml(s, id, P, tm) + '</span></li>').join('');
+    const note = (h, w) => '<section class="bx-t bx-low bx-k-yellow cb-note">' + (h ? '<b>' + esc(h) + '</b>' : '') + '<p>' + esc(w) + '</p></section>';
     return '<div class="cwk-sheet" role="dialog" aria-modal="true" aria-label="' + esc(tx.name) + '"><div class="cwk-sh-in">' +
-      '<button type="button" class="cwk-x" data-cwk="close" aria-label="' + esc(u.close) + '">×</button>' +
-      '<div class="cwk-rh"><span class="cwk-pic lg">' + icon(id) + '</span><div><h3>' + esc(tx.name) + '</h3><small>' + esc(tx.statt) + '</small></div></div>' +
-      '<div class="cwk-facts"><div><b>' + r.min + '</b><span>' + esc(u.min) + '</span></div><div><b>' + esc(eur2(pp.eur)) + '</b><span>' + esc(u.perPortion) + '</span></div><div><b>≈ ' + Math.round(pp.kcal) + '</b><span>kcal</span></div></div>' +
-      (W.LowiChallengeVoice && W.LowiChallengeVoice.has(id, fl()) ? W.LowiChallengeVoice.button(id, fl()) : '') +
-      (rest ? '<p class="cwk-note">' + esc(u.rest + ' · ' + u.reheat + ': ' + (tx.reheat || '')) + '</p>' : '') +
-      '<p class="cwk-note"><b>' + esc(u.eat) + ':</b> ' + esc(tx.portion) + ' · <b>' + esc(u.drink) + ':</b> ' + esc(tx.drink) + '</p>' +
-      (rest ? '' : (r.leftover ? '<p class="cwk-note">' + esc(u.double) + '</p>' : '') + '<h4>' + esc(u.ing) + '</h4><ul class="cwk-ing">' + ings + '</ul><h4>' + esc(u.steps) + '</h4><ol class="cwk-steps2">' + steps + '</ol>') +
-      '<p class="cwk-why"><b>' + esc(u.why) + '</b><br>' + esc(tx.why) + '</p></div></div>';
+      '<button type="button" class="cwk-x" data-cwk="close" aria-label="' + esc(u.close) + '">×</button><div class="bx cb-box">' +
+      '<section class="bx-t bx-high bx-top bx-k-amber cb-head cwk-rh"><span class="cwk-pic lg">' + icon(id) + '</span><h3 class="cb-name">' + esc(tx.name) + '</h3><p class="cwk-sub">' + esc(tx.statt) + '</p></section>' +
+      (!one && W.LowiChallengeVoice && W.LowiChallengeVoice.has(id, fl()) ? W.LowiChallengeVoice.button(id, fl()) : '') +
+      nums([[String(r.min), u.min], [eur2(pp.eur), u.perPortion], ['≈ ' + Math.round(pp.kcal), 'kcal']]) +
+      (rest ? note(u.rest + ' · ' + u.reheat, tx.reheat || '') : '') +
+      (rest ? '' : (r.leftover && !one ? note('', u.double) : '') + head3(u.ing) + '<div class="bx-g bx-fill">' + ings + '</div><section class="bx-t bx-mid bx-k-blue cb-how"><h3>' + esc(u.steps) + '</h3><ol>' + steps + '</ol></section>') +
+      '<section class="bx-t bx-low bx-k-teal cb-note"><b>' + esc(u.eat) + '</b><p>' + esc(tx.portion) + '</p><b>' + esc(u.drink) + '</b><p>' + esc(tx.drink) + '</p></section>' +
+      '<section class="bx-t bx-low bx-end bx-k-green cb-note"><b>' + esc(u.why) + '</b><p>' + esc(tx.why) + '</p></section></div></div></div>';
   }
   function html() {
     if (!F() || !TX() || !AP()) return '<p class="cwk-sub"><i class="lw-spin" aria-hidden="true"></i> ' + esc(L('Loading the challenge…', 'Challenge lädt…', 'Cargando el reto…')) + '</p>';
@@ -228,7 +217,7 @@
   function paint(keep) {
     if (!pane) return;
     const sc = pane.querySelector('.cwk-scroll'), y = keep && sc ? sc.scrollTop : 0;
-    pane.innerHTML = '<div class="cwk-scroll">' + html() + '</div>' + (sheet ? recipeHTML(sheet.split(':')[0], sheet.split(':')[1] === '1') : '');
+    pane.innerHTML = '<div class="cwk-scroll"><div class="bx cb-box">' + html() + '</div></div>' + (sheet ? recipeHTML(sheet.split(':')[0], sheet.split(':')[1] === '1', sheet.split(':')[1] === '2') : '');
     const s2 = pane.querySelector('.cwk-scroll'); if (s2) s2.scrollTop = y;
   }
   function mount(host) {
@@ -243,7 +232,7 @@
   D.addEventListener('click', e => {
     const b = e.target && e.target.closest ? e.target.closest('#cwkPane [data-cwk]') : null; if (!b) return;
     const k = b.dataset.cwk, o = st();
-    if (k === 'join') { o.start = ymd(startFor()); o.ate = {}; save(o); paint(); toast(L('You’re in. Let’s go!', 'Du bist dabei. Los geht’s!', '¡Te apuntaste!')); return; }
+    if (k === 'join') { o.start = ymd(startFor()); o.ate = {}; save(o); paint(); return; }
     if (k === 'again') { o.start = ymd(startFor()); o.ate = {}; o.ck = {}; save(o); paint(); return; }
     if (k === 'now') { o.start = ymd(startFor()); save(o); paint(); return; }
     if (k === 'leave') { delete o.start; o.ate = {}; save(o); paint(); return; }

@@ -6450,3 +6450,22 @@ The Kitchen's page "Your day, two ways" shows it at the top: make it, where it s
 - The finished page reminds of the "AI-generated" switch. Edit and Retry are not offered for this kind.
 
 **Consequences:** `supabase/tx/studio_axiom_20270101.sql`, `studio/axiom.js`, and the switch-on list in `TICKETS.md` AXIOM-ON.
+## 1 Jan 2027, night: The Kitchen costs the app nothing, and everything stands on one page
+
+**Status:** Accepted (Emmanuel: "right now, since I'm not making money, we have to do it in a way where it's always their coins being used to generate stuff"; "a lot of things are hidden. They're too hidden, too many clicks to get to it".) Replaces how the Kitchen hears somebody in "The Kitchen. The person talks once"; its rules on food, age and health stay.
+
+- **Tiles first.** What is normal for you is a tap: free, at once, nothing leaves the phone.
+- **Talking happens in the person's own assistant.** The app copies one message with a private link; the assistant sends the finished list back through `eat-in`. The app says "has opened it" only when the link was opened, and promises no time.
+- **The quick way with the app's own AI is parked, not deleted** ("maybe we can keep that for the future when I actually make money"). TICKETS `KITCHEN-QUICK`.
+- **Medicine, illness and blood results never take that way**, also when somebody tells the assistant.
+- **No page behind a page.** The day page is gone; only "Change my meals" opens one.
+
+## 1 Jan 2027, night: The cooking pages are bento
+
+**Status:** Accepted (Emmanuel: "the cooking stuff doesn't even look like in the bento style ... everything you design has to be in the bento box style ... Ideally for an 8-year-old or an 80-year-old".)
+
+- Recipe page, cook mode, Shop it, Fakeaway week and the page for the day's video are trays of boxes, one bright box and one filled button each.
+- **Shop it is one list.** At home and in the shop it is the same one: tap what is in the basket. Dragging food into a drawn cart, the second list and "Order online" are out.
+- **Ingredients have real colour symbols**, not line icons.
+- **Fakeaway week:** day 1 has nothing left over from yesterday, so its lunch is cooked; a week nobody ticked does not end with "done", it starts from the beginning.
+- Prices: "€2.49" in English, "2,49 €" in German and Spanish.

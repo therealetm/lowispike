@@ -128,21 +128,10 @@ html.apple-ui #app #mv-player#mv-player#mv-player.mp .mv-icon.on { background: v
 /* ---------- Recipe pages and cook mode (8 Dec 2026, open work: "recipe pages still have the old look"): the full recipe sheet
    and the step-by-step cook mode sit on the same frost backdrop with glass chips and white-blue main buttons ---------- */
 html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-sh.r2-sh { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; }
-html.apple-ui:not(.lt) .p2-recov .p2-hero.p2-hero { background-color: var(--rf-flat) !important; }
-html.apple-ui:not(.lt) .p2-recov .p2-hero .p2-hfade { background: linear-gradient(rgba(12, 23, 40, 0), rgba(12, 23, 40, .92)) !important; }
-html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) :is(.p2-fact, .p2-m) { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; }
-html.apple-ui:not(.lt) .p2-recov .cs-pair.p2-cs { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); }
-html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-btn.ghost, html.apple-ui:not(.lt) .p2-recov .mybook-save { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; color: var(--rf-ink) !important; }
 html.apple-ui:not(.lt) .p2-ckov .r2-btn.pri { background: var(--rf-pill) !important; color: var(--rf-pill-ink) !important; box-shadow: inset 0 1px 0 #fff, 0 8px 20px -10px rgba(143, 231, 255, .55) !important; }
 html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i:not(.done) { background: var(--rf-flat) !important; }
 html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i.on::after, html.apple-ui:not(.lt) .p2-ckov .p2-ckbar i.done { background: linear-gradient(90deg, #c8f6ff, #8fe7ff) !important; }
 html.apple-ui:not(.lt) .r2-ov:is(.p2-recov, .p2-ckov) .r2-x.r2-x { background: var(--rf-glass) !important; border-color: var(--rf-rim) !important; color: var(--rf-ink) !important; }
-/* 9 Dec 2026 (old look leftovers): the gold "Recommended" shop card becomes glass with the cyan label like every other card here;
-   Save recipe is a glass button under Cook it / Shop it (index.html recipeHTML), not a band above the photo */
-html.apple-ui:not(.lt) .p2-recov .p2-best.p2-best { background: var(--rf-glass) !important; border: 1px solid var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; color: var(--rf-ink) !important; }
-html.apple-ui:not(.lt) .p2-recov .p2-best .tiny.gold { color: var(--rf-accent) !important; }
-html.apple-ui:not(.lt) .p2-recov .mybook-save.p2-save { border-color: var(--rf-rim) !important; background: var(--rf-flat) !important; color: var(--rf-ink) !important; }
-html.apple-ui:not(.lt) .p2-recov .mybook-save.p2-save[aria-pressed=true] { color: var(--rf-accent) !important; border-color: rgba(143, 231, 255, .55) !important; }
 
 /* ---------- Circle's billiards table (room-table.css): a frosted glass table instead of the navy felt ---------- */
 html.apple-ui:not(.lt) .rt-wrap .rt-rail { background: var(--rf-glass) !important; box-shadow: var(--rf-sh), inset 0 0 0 1px var(--rf-rim) !important; }

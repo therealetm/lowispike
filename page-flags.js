@@ -9,7 +9,7 @@
    touches the elements a rule names. tests/fast-rooms-20261230.test.cjs refuses a new :has() on html, body, #app, #main or a tab.
      on-back       the app's one round Back (#lwBX) is on screen            on-secx     it stands in for the Community X (#secX)
      on-sheet      the bottom sheet (#sheetwrap) is open                    on-sheetpage  ... and it is a page (#sheet.lw-page)
-     on-comm       the Community tab is the open tab                        on-list     the shopping list or Shop at ... is open
+     on-comm       the Community tab is the open tab                        on-list     Shop it, the shopping list, is open
      on-r2page     a full page of the overlay kind is on top                on-capture  the companion's own capture screen is open
      on-upd, on-tour1   the old update card and the old tour, if one of them is ever drawn
    It watches only the elements that carry those states (their class), and the direct children of <body> and #app, never the whole page. */
@@ -22,12 +22,12 @@
         const back = id('lwBX'), sw = id('sheetwrap'), sheet = has(sw, 'open');
         flag('on-back', has(back, 'on') && !has(back, 'bx-aside')); flag('on-secx', has(id('secX'), 'lw-bx-src'));
         flag('on-sheet', sheet); flag('on-sheetpage', sheet && has(id('sheet'), 'lw-page'));
-        flag('on-comm', has(id('tab-foryou'), 'active')); flag('on-list', has(id('lsCart'), 'open') || has(id('lcShop'), 'open'));
+        flag('on-comm', has(id('tab-foryou'), 'active')); flag('on-list', has(id('lsCart'), 'open'));
         flag('on-capture', has(id('spWorld'), 'sp-capture')); flag('on-upd', has(id('lcUpd'), 'g1-landed')); flag('on-tour1', !!id('g1Tour'));
         let page = false; for (const e of pages) { if (e.parentNode !== D.body) { pages.delete(e); continue; } if (has(e, 'r2-page') && has(e, 'on') && !has(e, 'off') && !has(e, 'r2-parked')) page = true; }
         flag('on-r2page', page);
     }
-    const pages = new Set(), IDS = ['lwBX', 'secX', 'sheetwrap', 'sheet', 'tab-foryou', 'lsCart', 'lcShop', 'spWorld', 'lcUpd'];
+    const pages = new Set(), IDS = ['lwBX', 'secX', 'sheetwrap', 'sheet', 'tab-foryou', 'lsCart', 'spWorld', 'lcUpd'];
     const cls = new W.MutationObserver(read), kids = new W.MutationObserver(() => { find(); read(); });
     function hold(e) { if (e && !seen.has(e)) { seen.add(e); cls.observe(e, { attributes: true, attributeFilter: ['class'] }); } }
     function find() {

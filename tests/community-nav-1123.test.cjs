@@ -9,7 +9,7 @@ test('Ranking keeps the Circle game bar on top, and a game tap leaves Ranking (2
   assert.match(R('circle-games.css'), /\[data-rm-view="rank"\]>#cspBar,/);
 });
 test('the Weekly Challenge starts the day you join; a waiting week can start today (23 Nov 2026)', () => {
-  const js = R('challenge-week.js'); assert.match(js, /function startFor\(now\) \{ return midnight\(now \|\| new Date\(\)\); \}/); assert.match(js, /data-cwk="now"/); assert.match(js, /u\.daysS\[\(new Date\(ph\.start\.getTime\(\) \+ i \* DAY\)\.getDay\(\) \+ 6\) % 7\]/);
+  const js = R('challenge-week.js'); assert.match(js, /function startFor\(now\) \{ return midnight\(now \|\| new Date\(\)\); \}/); assert.match(js, /btn\('now', /); assert.match(js, /const day = new Date\(ph\.start\.getTime\(\) \+ i \* DAY\)[^\n]*\n[^\n]*u\.daysS\[\(day\.getDay\(\) \+ 6\) % 7\]/);
 });
 // 1 Dec 2026 (Emmanuel): one menu row (For You, Chat, Circle, Feed), + Post top right, no circle row in the feed.
 test('one menu row: For You, Chat, Circle and Feed, with + Post top right (1 Dec 2026)', () => {

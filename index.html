@@ -1500,76 +1500,9 @@ ol.steps{margin:14px 0 0 20px;line-height:1.7;font-size:15px}
 .fy-svd span{font-size:13.5px}
 .tr-carhint{margin:8px 0 0}
 /* ===== Einkaufswagen (Oct 8, 2026) ===== */
-#lsCart{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:radial-gradient(120% 50% at 50% -10%,rgba(var(--acc-rgb,159,216,255),.14),transparent 60%),rgba(3,5,10,.94);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.8,.2,1);padding-top:var(--sat)}
-#lsCart.open{transform:none}
-.lc-hd{display:flex;align-items:center;gap:12px;padding:12px 16px 6px}
-.lc-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 24px}
-.lc-lab{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:600}
-.lc-stores{gap:8px;margin:0 -16px;padding:2px 16px 4px}
-.lc-st{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;padding:10px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.16);position:relative;text-align:left;transition:all .18s}
-.lc-st b{font-size:15px}.lc-st .lc-stp{font-size:12.5px;color:var(--muted)}
-.lc-st.on{border-color:rgba(var(--acc-rgb,159,216,255),.65);background:linear-gradient(140deg,rgba(var(--acc-rgb,159,216,255),.26),rgba(202,161,90,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 22px rgba(var(--acc-rgb,159,216,255),.22)}
-.lc-st.on .lc-stp{color:#fff}
+#lsCart{position:fixed;inset:0;z-index:249;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#000;color:#fff;visibility:hidden}#lsCart.open{visibility:visible}
 .lc-dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
-.lc-cheap{position:absolute;top:-7px;right:8px;font-size:9.5px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:linear-gradient(135deg,#bff3c9,#8fd9a2);color:#0b1a10}
-.lc-meals{gap:10px;margin:0 -16px;padding:2px 16px 4px}
-.lc-m{flex:none;width:84px;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.55;transition:opacity .18s,transform .18s}
-.lc-m.on{opacity:1}
-.lc-m:active{transform:scale(.95)}
-.lc-m img,.lc-me{width:76px;height:76px;border-radius:22px;object-fit:cover;border:2px solid rgba(255,255,255,.12);display:grid;place-items:center;font-size:30px;background:rgba(255,255,255,.06)}
-.lc-m.on img,.lc-m.on .lc-me{border-color:rgba(var(--acc-rgb,159,216,255),.8);box-shadow:0 0 18px rgba(var(--acc-rgb,159,216,255),.3)}
-.lc-ck{position:absolute;top:-4px;right:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--acc,#9fd8ff);color:#0c0d12;opacity:0;transform:scale(.6);transition:all .2s}
-.lc-m.on .lc-ck{opacity:1;transform:none}.lc-ck svg{width:12px;height:12px}
-.lc-mn{font-size:11px;line-height:1.25;text-align:center;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
-.lc-add .lc-me{border-style:dashed;color:var(--muted)}
-/* the cart */
-.lc-stage{margin-top:18px;display:flex;flex-direction:column;align-items:center}
-.lc-cart{position:relative;width:100%;max-width:340px;padding:0 18px 26px;transition:transform .2s}
-.lc-cart.hot{transform:scale(1.03)}
-.lc-cart.hot .lc-basket{border-color:rgba(var(--acc-rgb,159,216,255),.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 30px rgba(var(--acc-rgb,159,216,255),.4)}
-.lc-cart.wob{animation:lcWob .5s cubic-bezier(.3,1.6,.5,1)}
-@keyframes lcWob{0%{transform:rotate(0)}30%{transform:rotate(-2.5deg) translateY(2px)}60%{transform:rotate(1.5deg)}100%{transform:none}}
-.lc-basket{min-height:150px;border-radius:14px 14px 34px 34px;border:2px solid rgba(255,255,255,.28);border-top-width:3px;padding:12px 10px 14px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 22px),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 22px),linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 40px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:border-color .2s,box-shadow .2s}
-.lc-in{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:flex-end;min-height:120px}
-.lc-handle{position:absolute;right:-2px;top:-14px;width:44px;height:20px;border:3px solid rgba(255,255,255,.35);border-left:0;border-bottom:0;border-radius:0 12px 0 0}
-.lc-wheels{display:flex;justify-content:space-between;padding:0 36px;margin-top:6px}
-.lc-wheels i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:#0b0d13}
-.lc-empty{padding:30px 10px;text-align:center}
-.lc-sum{display:flex;align-items:baseline;gap:10px;margin-top:4px}
-.lc-tot{font-size:22px;font-weight:750}
-/* products */
-.lc-t{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-.lc-e{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:25px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.4),rgba(255,255,255,.06) 55%),rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35)}
-.lc-n{font-size:9.5px;line-height:1.15;color:rgba(255,255,255,.75);text-align:center;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lc-t.lc-src{opacity:.25}
-.lc-ghost{position:fixed;z-index:200;pointer-events:none;margin:0;transition:none}
-.lc-ghost .lc-e{box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 20px rgba(var(--acc-rgb,159,216,255),.5)}
-.lc-t.lc-drop{animation:lcDrop .55s cubic-bezier(.3,1.5,.5,1)}
-@keyframes lcDrop{0%{transform:translateY(-70px) scale(.6);opacity:0}60%{transform:translateY(4px) scale(1.06);opacity:1}100%{transform:none}}
-.lc-t.lc-pop{animation:lcPop .4s ease}
-@keyframes lcPop{0%{transform:translateY(-30px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
-.lc-shelf{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:18px;border:1px dashed rgba(255,255,255,.18);min-height:64px;align-items:center}
-.lc-shelf0{justify-content:center}
-.lc-shelf .lc-e{filter:saturate(.6);opacity:.8}
-.lc-cmp{margin-top:16px}
-.lc-list{padding:4px 14px}
-.lc-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
-.lc-row:first-child{border-top:0}
-.lc-re{font-size:22px;width:28px;text-align:center}
-.lc-rt{flex:1;min-width:0;display:flex;flex-direction:column}
-.lc-rt .tiny{text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lc-rp{font-size:14.5px;color:var(--text)}
-.lc-rowt{border-top:1px solid rgba(255,255,255,.18)}
-.lc-note{font-size:12px;color:var(--dim);line-height:1.5;margin:14px 2px 0}
-.lc-tuck{display:block;margin:14px auto 0;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.lc-ft{display:flex;gap:10px;padding:12px 16px calc(var(--sab) + 14px);border-top:1px solid rgba(255,255,255,.08);background:rgba(3,5,10,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-.lc-ft .btn.ghost{flex:.8}.lc-ft .btn.primary{flex:1.4}
-@media (prefers-reduced-motion:reduce){.lc-cart.wob,.lc-t.lc-drop,.lc-t.lc-pop{animation:none}}
 /* product photos (Oct 8): round glass-framed photos in the cart, small squares in the list */
-.lc-e.lc-img{object-fit:cover;padding:0;background:#e9e9ec}
-.lc-re.lc-img{width:34px;height:34px;border-radius:10px;object-fit:cover;flex:none}
-.lc-shelf .lc-e.lc-img{filter:saturate(.55) brightness(.85)}
-.lc-ghost .lc-e.lc-img{filter:none}
 
 /* ===== One store per recipe list + compare sheet (Oct 8, late) ===== */
 #rsList .sh-lab{margin-bottom:8px}
@@ -1795,7 +1728,6 @@ html:not([data-lay=phone]) #mv-screen.tabmode > .stack > .card + .card{margin-to
 /* panels that slide up (scan result, SOS, cart, shopping, workout player, set-up) become a centred sheet, not a stretched phone */
 html:not([data-lay=phone]){--pw:760px}
 html:not([data-lay=phone]) .overlay,
-html:not([data-lay=phone]) #lsCart,
 html:not([data-lay=phone]) #tdShop,
 html:not([data-lay=phone]) #mv-player,
 html:not([data-lay=phone]) #mv-screen:not(.tabmode),
@@ -6833,7 +6765,7 @@ function start(fmt, mins, opts){
   const plan = opts.plan ? (function (pl) { let t0 = 0; pl.blocks.forEach(b => { b.start = t0; t0 += b.dur; }); pl.total = t0; return pl; })(opts.plan) : build(fmt, mins), meal = lastMeal();
   const postMeal = !!(meal && Date.now() - meal.ts <= MEAL_WINDOW);
   P = {id:uid(), plan, name:opts.name || roomName(fmt), fmt, mins:opts.plan ? Math.max(1, Math.round(plan.total / 60)) : mins, custom:!!opts.plan, onDone:opts.onDone || null, elapsed:-3, moved:0, paused:false, last:performance.now(), wall:Date.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
-  let el = $("#mv-player"); if (!el) { el = document.createElement("div"); el.id = "mv-player"; ($("#app") || document.body).appendChild(el); }
+  let el = $("#mv-player"); if (!el) { el = document.createElement("div"); el.id = "mv-player"; document.body.appendChild(el); }
   el.innerHTML = playerHTML(); el.classList.remove("mv-asking"); el.classList.add("on"); mvGuard();
   P.fig = new Figure($("#mv-fig"));
   if (window.LowiMovePlayer) LowiMovePlayer.open(el);   /* move-player.js: full-screen world, Misty's workout body */
@@ -7859,7 +7791,7 @@ function closeSheet(){ try{ window.LowiBloom && LowiBloom.close($("#sheet")); }c
    so one Escape never closes two layers. */
 (function(){
   const ABOVE = '.r2-ov.on:not(.off), .gv-ov.on, dialog[open], #mv-player.on, body > .b3-cam, #ltTour:not(.lt-held), #g1Ob:not(.out), #lcUpd, [aria-modal="true"]:not([hidden]):not(#sheetwrap):not(#sheetwrap *):not(#lcShop)';
-  /* Oct 23 (bug hunt): not #lcShop. The Shop it in-store list keeps aria-modal while closed and always sits below #sheetwrap,
+  /* Oct 23 (bug hunt): not #lcShop (gone since 1 Jan 2027). The Shop it in-store list kept aria-modal while closed and always sits below #sheetwrap,
      so after one visit to it back never closed a sheet over Shop it (add a meal), and Cook closed for Home under it. */
   let above = false;
   addEventListener("keydown", e => { if (e.key === "Escape") { try { above = !!document.querySelector(ABOVE); } catch(x){ above = true; } } }, true);
@@ -8295,7 +8227,7 @@ const tdLang = () => (window.LowiLang && LowiLang.get ? LowiLang.get() : "en"), 
 const tdOfTx = (got, all) => got + " " + ({de:"von", es:"de"}[tdLang()] || "of") + " " + all;
 const tdForTx = i => ({de:"für ", es:"para "}[tdLang()] || "for ") + i.for.map(tdTx).join(", ");
 const tdFoundTx = f => ({de:"Von Mitgliedern gefunden: {n} bei {s}", es:"Encontrado por miembros: {n} en {s}"}[tdLang()] || "Members found: {n} at {s}").replace("{n}", () => f.n).replace("{s}", () => f.store) + (f.price ? " · " + f.price : "");
-function tdShopOpen(){ let el = $("#tdShop"); if (!el) { el = document.createElement("div"); el.id = "tdShop"; ($("#app") || document.body).appendChild(el); } tdShopRender(); el.classList.add("open"); }
+function tdShopOpen(){ let el = $("#tdShop"); if (!el) { el = document.createElement("div"); el.id = "tdShop"; document.body.appendChild(el); } tdShopRender(); el.classList.add("open"); }
 function tdShopClose(){ const el = $("#tdShop"); /* BH-060 */ if (el) try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(el); } catch(e){} if (el) el.classList.remove("open"); if (TAB === "home") renderHome(); }
 function tdShopRender(){ const el = $("#tdShop"); if (!el) return; const groups = tdListItems(), extra = window.LOWI_SHELF && LOWI_SHELF.listOpen ? LOWI_SHELF.listOpen(true) : [];
   const all = groups.reduce((a, g) => a + g.items.length, 0) + extra.length, got = groups.reduce((a, g) => a + g.items.filter(i => S.td.got[i.k]).length, 0) + extra.filter(i => i.done).length;
@@ -9363,14 +9295,14 @@ const LC_IMG = {"black coffee":"coffee","unsweetened matcha":"coffee","green tea
   "red onion":"herbs","onion":"herbs","garlic":"herbs","kale":"lettuce","lemon":"lime","smoked salmon":"salmon","dill":"herbs","ricotta":"cottage","skyr":"yogurt","strawberries":"berries","black tea":"coffee","cardamom":"spices","tomatoes":"tomatosauce"};
 const LC_GIMG = {gemuese:"cucumber", salat:"lettuce", paprika:"pepper", hack:"mince", huhn:"chicken", milch:"yogurt", kaese:"cheese", eier:"eggs", fett:"avocado", wuerze:"spices", snack:"almonds", drink:"water"};
 const lcPic = i => { const k = LC_IMG[i.k] || LC_GIMG[i.g]; return window.PROD_IMG && k && window.PROD_IMG[k] ? window.PROD_IMG[k] : ""; };
-const lcFace = (i, cls) => { const src = lcPic(i); return src ? '<img class="' + cls + ' lc-img" alt="" draggable="false" src="' + src + '">' : '<span class="' + cls + '">' + i.e + "</span>"; };
+const lcFace = (i, cls) => { const src = lcPic(i); return src ? '<img class="' + cls + ' lc-img" alt="" draggable="false" src="' + src + '">' : '<span class="' + cls + '" data-emoji>' + i.e + "</span>"; };
 const LC_FREE = ["cold water", "ice"];   // from the tap or the freezer: never on a shopping list
 /* Oct 24 button sweep (18:20): English read "€1,89"; a decimal point in English, a comma in German and Spanish. */
-const lcEur = n => { const v = (Math.round(n * 100) / 100).toFixed(2), l = window.LowiLang && LowiLang.get ? LowiLang.get() : "en"; return "€" + (l === "de" || l === "es" ? v.replace(".", ",") : v); };
+const lcEur = n => { const v = (Math.round(n * 100) / 100).toFixed(2), l = window.LowiLang && LowiLang.get ? LowiLang.get() : "en"; return l === "de" || l === "es" ? v.replace(".", ",") + " €" : "€" + v; };
 const lcRec = id => (typeof recById === "function" ? recById(id) : null) || RECIPE_BOOK.find(x => x.id === id) || /* cs: Shop it from any recipe */ (window.LowiP2 && LowiP2.rec && /^(m_|t_)/.test(String(id)) ? LowiP2.rec(id) : null);
 const lcMealPic = (id, r) => FOOD_IMG[id] || (r && r.img) || "";
 const lcStore = id => LC_STORES.find(s => s[0] === id) || LC_STORES[0];
-let LC = null, lcFx = {k:"", how:""};
+let LC = null;
 
 function lcState(){ if (!S.cart) S.cart = {store:"lidl"}; return S.cart; }
 function lcItems(){ const m = {};
@@ -9394,21 +9326,20 @@ function openCart(opts){ opts = opts || {}; tdEnsure(); const td = S.td, base = 
   if (opts.store) lcState().store = opts.store;
   LC = {shown, on, from:opts.recipe ? "recipe" : "today"};
   if (!opts.store && !lcState().picked) { const it = lcItems(); if (it.filter(lcIn).length) lcState().store = LC_STORES.map(s => [s[0], lcTotal(it, s[0], true)]).sort((a, b) => a[1] - b[1])[0][0]; }
-  let el = $("#lsCart"); if (!el) { el = document.createElement("div"); el.id = "lsCart"; ($("#app") || document.body).appendChild(el); lcBindDrag(el); }
+  let el = $("#lsCart"); if (!el) { el = document.createElement("div"); el.id = "lsCart"; document.body.appendChild(el); }
   lcRender(); requestAnimationFrame(() => el.classList.add("open")); }
-function closeCart(){ const el = $("#lsCart"); /* BH-060 */ if (el) try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(el); } catch(e){} if (el) el.classList.remove("open"); const sh = $("#lcShop"); if (sh) try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(sh); } catch(e){}  if (sh) sh.classList.remove("open"); if (typeof TAB !== "undefined" && TAB === "home") renderHome(); }
+function closeCart(){ const el = $("#lsCart"); /* BH-060 */ if (el) try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(el); } catch(e){} if (el) el.classList.remove("open"); if (typeof TAB !== "undefined" && TAB === "home") renderHome(); }
 
 /* Oct 24 button sweep: in de/es Shop it read English: "Nori Smash Burger Stack · Cabbage Egg Okonomiyaki" under a list item (the page
    translator only knows each recipe name, not two joined), "Lidl is €0,10 cheaper" (split by the <b>), and every product tile's aria-label.
    lcT translates one row, lcFor the recipes an item is for, name by name. */
 const lcT = s => (window.LowiLang ? LowiLang.t(s) : s), lcFor = (i, sep) => i.for.map(lcT).join(sep);
-function lcTile(i, where){ return '<button class="lc-t' + (lcFx.k === i.k ? " " + lcFx.how : "") + '" data-lc="tile" data-k="' + esc(i.k) + '" data-w="' + where + '" aria-label="' + esc(lcT(i.n)) + '">' + lcFace(i, "lc-e") + '<span class="lc-n">' + esc(i.n) + "</span></button>"; }
 /* Oct 8 fix: a tap in the cart never jumps the list back to the top. Keep every scroller's position. */
 function lcRender(){ const el = $("#lsCart"); if (!el) return lcRender0(); const keep = [el].concat(Array.from(el.querySelectorAll("*"))).filter(x => x.scrollTop || x.scrollLeft).map(x => [x === el ? null : (x.id ? "#" + x.id : "." + String(x.className).trim().split(/\s+/)[0]), x.scrollTop, x.scrollLeft]);
   lcRender0(); keep.forEach(([sel, t, l]) => { const x = sel ? el.querySelector(sel) : el; if (x) { x.scrollTop = t; x.scrollLeft = l; } }); }
-/* Oct 16 (Eman: "it's either cook it or grocery shop it ... the shop it interface is not aligned with our design style. Make it very efficient."):
-   Shop it = black space + Misty blue glass. Glass close in the header (never over an action), compact store chips that already say which is cheapest,
-   the cart as a glass bubble, and a list you tick off right in the store. Same functions: prices, stores, drag in/out, copy, shop at the store. */
+/* 1 Jan 2027 (owner: "too many clicks ... everything in the bento box style ... ideally for an 8-year-old or an 80-year-old"): Shop it is ONE
+   page with one list: the sum, the shops as tiles (the cheapest says so), the list you tick off in the store, what you have at home, the
+   meals. The cart you dragged things into, the second list inside the store and "Order online" are gone; prices and stores are as they were. */
 const CS_IC = {cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 001.6 1.3h7.9a1.6 1.6 0 001.6-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
   pot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v5a5 5 0 01-5 5H9a5 5 0 01-5-5v-5z"/><path d="M2 10h2M20 10h2M9 6.5c0-1 .8-1.5.8-2.5M12.5 6.5c0-1 .8-1.5.8-2.5"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'};
@@ -9417,78 +9348,37 @@ function csPair(id, o){ o = o || {}; const cook = o.cook || ('data-p2="recipe" d
     '<button type="button" class="cs-btn cs-shop" data-lc="open" data-id="' + esc(id) + '"' + (o.close ? ' data-p2close="1"' : "") + (o.shopId ? ' id="' + o.shopId + '"' : "") + '>' + CS_IC.cart + '<span>Shop it</span></button></div>'; }
 window.LowiCS = {pair:csPair, ic:CS_IC};
 const lcGot = () => { const st = lcState(); if (!st.got || typeof st.got !== "object") st.got = {}; return st.got; };
-function lcCheaper(store, eur){ const l = window.LowiLang ? LowiLang.get() : "en", t = l === "de" ? "{s} ist {e} günstiger" : l === "es" ? "{s} es {e} más barato" : "{s} is {e} cheaper";
-  return esc(t).replace("{s}", esc(store)).replace("{e}", '<b class="num">' + esc(eur) + "</b>"); }
 function lcRender0(){ const el = $("#lsCart"); if (!el || !LC) return; const st = lcState(), items = lcItems(), inC = items.filter(lcIn), out = items.filter(i => !lcIn(i));
   const tots = LC_STORES.map(s => [s, lcTotal(items, s[0], true)]), cheap = tots.slice().sort((a, b) => a[1] - b[1])[0];
-  const cur = lcStore(st.store), curT = lcTotal(items, cur[0]), curPure = lcTotal(items, cur[0], true), save = curPure - cheap[1], got = lcGot();
-  const aisle = g => typeof tdAisle === "function" ? tdAisle(g) : "Other";
-  const sorted = inC.slice().sort((a, b) => aisle(a.g) < aisle(b.g) ? -1 : aisle(a.g) > aisle(b.g) ? 1 : 0), nGot = inC.filter(i => got[i.k]).length;
-  let lastA = "";
-  el.innerHTML = '<div class="lc-hd cs-hd"><button class="cs-x" data-lc="close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + ICO.x + '</button><div class="cs-ht"><div class="h2">Shop it</div><div class="small cs-hsub">' +
-      (inC.length ? '<span class="num">' + inC.length + '</span> <span>items</span> · <span class="num">≈ ' + lcEur(curT) + '</span> <span>at ' + cur[1] + '</span>' : '<span>Pick meals. The list fills itself.</span>') + '</div></div><span class="cs-est">Estimates</span></div>' +
-    '<div class="lc-body">' +
-    // 1 store: compact chips, the cheapest says so
-    '<div class="lc-lab">Where are you shopping?</div><div class="hscroll lc-stores">' + tots.map(t => { const s = t[0];
-      return '<button class="lc-st' + (s[0] === cur[0] ? " on" : "") + '" data-lc="store" data-s="' + s[0] + '" aria-pressed="' + (s[0] === cur[0]) + '"><span class="lc-dot" style="background:' + s[2] + '"></span><b>' + s[1] + '</b><span class="num lc-stp">≈ ' + lcEur(t[1]) + "</span>" + (inC.length && s[0] === cheap[0][0] ? '<span class="lc-cheap">cheapest</span>' : "") + "</button>"; }).join("") + "</div>" +
-    (inC.length && cur[0] !== cheap[0][0] && save >= .05 ? '<button class="cs-save" data-lc="store" data-s="' + cheap[0][0] + '"><span>' + lcCheaper(cheap[0][1], lcEur(save)) + '</span><b>Switch</b></button>' : "") +
-    // 2 meals
-    '<div class="lc-lab">Which meals?</div><div class="hscroll lc-meals">' + LC.shown.map(id => { const r = lcRec(id); if (!r) return ""; const pic = lcMealPic(id, r);
-      return '<button class="lc-m' + (LC.on[id] ? " on" : "") + '" data-lc="meal" data-id="' + esc(id) + '">' + (pic ? '<img alt="" src="' + pic + '">' : '<span class="lc-me">' + esc(r.e || "🍽️") + "</span>") + '<span class="lc-ck">' + (LC.on[id] ? ICO.chk : "") + '</span><span class="lc-mn">' + esc(r.swapName || r.n) + "</span></button>"; }).join("") +
-      '<button class="lc-m lc-add" data-lc="addmeal"><span class="lc-me">+</span><span class="lc-mn">Add a meal</span></button></div>' +
-    // 3 the cart: a glass bubble you drop things into
-    '<div class="lc-stage" id="lcStage"><div class="lc-cart" id="lcCart"><div class="lc-basket"><i class="cs-glow" aria-hidden="true"></i><div class="lc-in" id="lcIn">' + (inC.length ? inC.map(i => lcTile(i, "in")).join("") : '<div class="lc-empty small muted">Empty. Pick a meal or drag something in.</div>') + '</div></div>' +
-      '<div class="lc-handle"></div><div class="lc-wheels"><i></i><i></i></div></div>' +
-      '<div class="lc-sum"><span class="num"><b id="lcCount">' + inC.length + '</b> <span>items</span></span><span class="num lc-tot">≈ <b id="lcTot">' + lcEur(curT) + '</b></span><span class="small muted">at ' + cur[1] + "</span></div></div>" +
-    '<div class="ls-swipehint">Drag products in and out of the cart, or tap them.</div>' +
-    (out.length ? '<div class="lc-lab">Not in the cart <span class="dim">(at home or taken out)</span></div><div class="lc-shelf" id="lcShelf">' + out.map(i => lcTile(i, "out")).join("") + "</div>" : '<div class="lc-shelf lc-shelf0" id="lcShelf"><span class="small dim">Drop things here that you already have.</span></div>') +
-    // 4 the list: tick it off in the store
-    (inC.length ? '<div class="lc-lab cs-listlab"><span>Shopping list for ' + cur[1] + '</span><span class="num cs-gotn" id="lcGotN">' + nGot + " / " + inC.length + '</span></div><div class="card lc-list cs-list">' + sorted.map(i => { const a = aisle(i.g), on = !!got[i.k], at = lcAt(i, cur[0]);
-        const head = a !== lastA ? '<div class="cs-aisle">' + esc(a) + "</div>" : ""; lastA = a;
-        return head + '<button type="button" class="lc-row cs-row' + (on ? " got" : "") + '" data-lc="tick" data-k="' + esc(i.k) + '" aria-pressed="' + on + '"><span class="cs-tick">' + (on ? ICO.chk : "") + "</span>" + lcFace(i, "lc-re") + '<span class="lc-rt"><b>' + esc(i.n) + '</b><span class="tiny muted">' + esc(lcFor(i, " · ")) + '</span></span><span class="num lc-rp">≈ ' + lcEur(lcPx(i, at)) + (at !== cur[0] ? '<span class="rs-at">at ' + lcStore(at)[1] + "</span>" : "") + "</span></button>"; }).join("") +
-      '<div class="lc-row lc-rowt"><span class="lc-rt"><b>Total</b></span><span class="num lc-rp"><b>≈ ' + lcEur(curT) + "</b></span></div></div>" +
-      '<div class="tiny muted cs-tickhint">Tap an item to tick it off while you shop.</div>' : "") +
-    (window.LowiK9 ? LowiK9.entry() : "") + /* k9-cart */
-    '<p class="lc-note">Prices are estimates, not live store prices: a typical pack price at a discounter, with REWE and EDEKA counted about 20% higher. Check the shelf price in the store.</p>' +
-    '<button class="lc-tuck" data-lc="order">Order online instead ›</button></div>' +
-    '<div class="lc-ft cs-ft"><button class="btn ghost cs-copy" data-lc="copy">Copy list</button><button class="btn primary cs-go" data-lc="shop"' + (inC.length ? "" : " disabled") + ">" + CS_IC.cart + "<span>Shop at " + cur[1] + "</span></button></div>";
-  lcFx = {k:"", how:""};
+  const cur = lcStore(st.store), got = lcGot(), nGot = inC.filter(i => got[i.k]).length, name = r => esc(r.swapName || r.n);
+  const aisle = g => typeof tdAisle === "function" ? tdAisle(g) : "Other", last = (k, n) => k === n - 1 ? ["", " bx-w3", " bx-w2"][n % 3] : "";
+  const sorted = inC.slice().sort((a, b) => aisle(a.g) < aisle(b.g) ? -1 : aisle(a.g) > aisle(b.g) ? 1 : 0); let lastA = "";
+  const meals = LC.shown.map(id => [id, lcRec(id)]).filter(x => x[1]), nM = meals.length + 1;
+  el.innerHTML = '<button type="button" class="cs-x" data-lc="close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + ICO.x + '</button><div class="lc-body"><div class="bx cb-box">' +
+    '<section class="bx-t bx-high bx-top bx-k-green cb-head"><p class="cb-kick">Shopping list</p>' + (inC.length ? '<h2 class="cb-name num">≈ ' + lcEur(lcTotal(items, cur[0])) + '</h2><p class="cb-facts"><span class="num">' + inC.length + '</span> <span>items</span> <span>at ' + cur[1] + '</span></p>' :
+      '<h2 class="cb-name">' + (items.length ? "You have everything." : "Pick a meal.") + '</h2>') + '</section>' +
+    (inC.length ? '<div class="bx-h"><h3>Tick it off in the shop</h3><span class="num" id="lcGotN">' + nGot + " / " + inC.length + '</span></div><section class="bx-t bx-mid bx-k-teal cb-list">' + sorted.map(i => { const a = aisle(i.g), on = !!got[i.k], at = lcAt(i, cur[0]);
+        const head = a !== lastA ? '<h4>' + esc(a) + "</h4>" : ""; lastA = a;
+        return head + '<div class="cb-row' + (on ? " got" : "") + '"><button type="button" class="cb-tick" data-lc="tick" data-k="' + esc(i.k) + '" aria-pressed="' + on + '"><i class="cb-box1" aria-hidden="true">' + (on ? ICO.chk : "") + "</i>" + lcFace(i, "lc-re") + '<span><b>' + esc(i.n) + '</b><em class="num">' + lcEur(lcPx(i, at)) + '</em></span></button><button type="button" class="cb-off" data-lc="tile" data-w="in" data-k="' + esc(i.k) + '" aria-label="' + esc(lcT("I have it at home") + ": " + lcT(i.n)) + '">' + ICO.x + "</button></div>"; }).join("") +
+      '</section>' + (nGot ? '<button type="button" class="bx-btn" data-lc="shopdone">' + (nGot >= inC.length ? "Done shopping" : "Done for now") + '</button>' : "") : "") +
+    (out.length ? '<div class="bx-h"><h3>At home</h3></div><p class="cb-say">Tap to put it back on the list.</p><div class="bx-g bx-fill" id="lcShelf">' + out.map((i, k) => '<button type="button" class="bx-t bx-low bx-k-grey cb-ing' + last(k, out.length) + '" data-lc="tile" data-w="out" data-k="' + esc(i.k) + '">' + lcFace(i, "lc-e") + '<b>' + esc(i.n) + '</b></button>').join("") + '</div>' : "") +
+    (inC.length ? '<div class="bx-h"><h3>Where are you shopping?</h3></div><div class="bx-g bx-fill">' + tots.map((t, k) => { const s = t[0], on = s[0] === cur[0];
+      return '<button type="button" class="bx-t bx-low bx-k-green cb-ing' + (on ? " on" : "") + last(k, tots.length) + '" data-lc="store" data-s="' + s[0] + '" aria-pressed="' + on + '"><b>' + s[1] + '</b><small class="num">' + lcEur(t[1]) + "</small>" + (s[0] === cheap[0][0] ? '<small class="cb-cheap">cheapest</small>' : "") + "</button>"; }).join("") + "</div>" : "") +
+    '<div class="bx-h"><h3>Which meals?</h3></div><div class="bx-g bx-fill">' + meals.map(([id, r], k) => { const pic = lcMealPic(id, r), on = !!LC.on[id];
+      return '<button type="button" class="bx-t bx-low bx-k-amber cb-ing' + (on ? " on" : "") + '" data-lc="meal" data-id="' + esc(id) + '" aria-pressed="' + on + '">' + (pic ? '<img class="lc-e" alt="" src="' + pic + '">' : '<i class="lc-e" data-emoji aria-hidden="true">' + esc(r.e || "🍽️") + "</i>") + '<b>' + name(r) + "</b></button>"; }).join("") +
+      '<button type="button" class="bx-t bx-low bx-k-amber cb-ing' + last(nM - 1, nM) + '" data-lc="addmeal"><i class="lc-e" aria-hidden="true">+</i><b>Add a meal</b></button></div>' +
+    (inC.length ? '<button type="button" class="bx-btn is-ghost" data-lc="copy">Copy list</button>' : "") +
+    '<div class="cb-tools"></div><p class="cb-fine">Prices are estimates, not live store prices.</p></div></div>';
 }
-/* in the store: full screen, big ticks, aisle order, the cart's own items at the cart's store */
-function lcShopOpen(){ let el = $("#lcShop"); if (!el) { el = document.createElement("div"); el.id = "lcShop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); ($("#app") || document.body).appendChild(el); }
-  lcShopRender(); requestAnimationFrame(() => el.classList.add("open")); }
-function lcShopClose(){ const el = $("#lcShop"); /* BH-060 */ if (el) try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(el); } catch(e){} if (el) el.classList.remove("open"); lcRender(); }
-function lcShopRender(){ const el = $("#lcShop"); if (!el || !LC) return; const st = lcState(), cur = lcStore(st.store), got = lcGot(), aisle = g => typeof tdAisle === "function" ? tdAisle(g) : "Other";
-  const inC = lcItems().filter(lcIn).sort((a, b) => aisle(a.g) < aisle(b.g) ? -1 : aisle(a.g) > aisle(b.g) ? 1 : 0), n = inC.filter(i => got[i.k]).length, left = inC.filter(i => !got[i.k]);
-  let lastA = "";
-  el.innerHTML = '<div class="cs-shd"><button class="cs-x" data-lc="shopback" aria-label="' + esc(lcT("Back to the cart")) + '">' + ICO.x + '</button><div class="cs-ht"><div class="small cs-hsub"><span class="lc-dot" style="background:' + cur[2] + '"></span> <span>Shopping at ' + cur[1] + '</span></div><div class="h2 num" id="lcShopN">' + n + " " + ({de:"von", es:"de"}[window.LowiLang ? LowiLang.get() : "en"] || "of") + " " + inC.length + '</div></div><button class="cs-chip" data-lc="copy">Copy</button></div>' +
-    '<div class="cs-bar"><b style="width:' + (inC.length ? Math.round(n / inC.length * 100) : 0) + '%"></b></div><div class="cs-sbody">' +
-    (window.LowiShopScan && LowiShopScan.accountHTML ? LowiShopScan.accountHTML("in-shop") : "") + /* scan a product while you shop (shop-scan.js) */
-    (inC.length ? inC.map(i => { const a = aisle(i.g), on = !!got[i.k], head = a !== lastA ? '<div class="cs-aisle">' + esc(a) + "</div>" : ""; lastA = a;
-        return head + '<button type="button" class="cs-si' + (on ? " got" : "") + '" data-lc="stick" data-k="' + esc(i.k) + '" aria-pressed="' + on + '"><span class="cs-tick big">' + (on ? ICO.chk : "") + "</span>" + lcFace(i, "lc-re") + '<span class="lc-rt"><b>' + esc(i.n) + '</b><span class="tiny muted">' + esc(lcFor(i, " · ")) + '</span></span><span class="num lc-rp">≈ ' + lcEur(lcPx(i, lcAt(i, cur[0]))) + "</span></button>"; }).join("")
-      : '<div class="lc-empty"><div class="h3">Nothing to buy</div><div class="small muted">Your cart is empty.</div></div>') +
-    '</div><div class="cs-sft"><span class="small muted cs-left">' + (left.length ? '<span>Still to get</span> <b class="num">≈ ' + lcEur(lcTotal(left, cur[0])) + "</b>" : "<span>All in the basket</span>") + '</span><button class="btn primary cs-done" data-lc="shopdone">' + (n >= inC.length ? "Done shopping" : "Done for now") + "</button></div>"; }
 function lcTick(k){ const g = lcGot(); if (g[k]) delete g[k]; else g[k] = 1; save(); try { navigator.vibrate && navigator.vibrate(8); } catch(e){} }
-function lcSet(k, inCart){ tdEnsure(); if (inCart) delete S.td.have[k]; else S.td.have[k] = 1; save(); lcFx = {k, how:inCart ? "lc-drop" : "lc-pop"}; lcRender();
-  const c = $("#lcCart"); if (c && inCart) { c.classList.remove("wob"); void c.offsetWidth; c.classList.add("wob"); } }
+function lcSet(k, inCart){ tdEnsure(); if (inCart) delete S.td.have[k]; else S.td.have[k] = 1; save(); lcRender(); }
 function lcText(){ const st = lcStore(lcState().store), items = lcItems().filter(lcIn);
   return "LOWiSPIKE · " + st[1] + "\n" + items.map(i => "- " + i.n).join("\n") + "\n\n≈ " + lcEur(lcTotal(items, st[0])) + " (estimate)"; }
-function lcPickSheet(){ sheet('<div class="h2">Add a meal</div><div class="small muted" style="margin:4px 0 14px">From the LOWiSPIKE Recipe Book. All fit the rules.</div><div class="td-grid">' +
-  RECIPE_BOOK.map(r => '<button class="td-gi' + (LC.on[r.id] ? " on" : "") + '" data-lc="pickmeal" data-id="' + r.id + '">' + (FOOD_IMG[r.id] ? '<img class="td-gpic" alt="" src="' + FOOD_IMG[r.id] + '">' : '<div class="td-gpic td-pice">' + esc(r.e || "🍽️") + "</div>") + '<span class="td-gn">' + esc(r.n) + "</span></button>").join("") + "</div>"); }
+/* 1 Jan 2027: its own page over the list (it was the old bottom sheet, which the list would cover), the same tiles as on the list */
+let LC_PICK = null;
+function lcPickSheet(){ const n = RECIPE_BOOK.length; LC_PICK = LowiR2.sheet('<div class="bx cb-box"><div class="bx-h"><h3>Add a meal</h3></div><p class="cb-say">From the LOWiSPIKE Recipe Book. All fit the rules.</p><div class="bx-g bx-fill">' +
+  RECIPE_BOOK.map((r, k) => '<button type="button" class="bx-t bx-low bx-k-amber cb-ing' + (LC.on[r.id] ? " on" : "") + (k === n - 1 ? ["", " bx-w3", " bx-w2"][n % 3] : "") + '" data-lc="pickmeal" data-id="' + r.id + '">' + (FOOD_IMG[r.id] ? '<img class="lc-e" alt="" src="' + FOOD_IMG[r.id] + '">' : '<i class="lc-e" data-emoji aria-hidden="true">' + esc(r.e || "🍽️") + "</i>") + '<b>' + esc(r.n) + "</b></button>").join("") + "</div></div>", {full:true, cls:"p2-recov", onClose:() => { LC_PICK = null; }}); }
 
-/* drag: a ghost follows your finger; drop on the cart to add, anywhere else to take out. A plain tap toggles. */
-function lcBindDrag(root){ let D = null;
-  root.addEventListener("pointerdown", e => { const t = e.target.closest(".lc-t"); if (!t) return; D = {t, k:t.dataset.k, w:t.dataset.w, x:e.clientX, y:e.clientY, g:null}; try { t.setPointerCapture(e.pointerId); } catch(err){} });
-  root.addEventListener("pointermove", e => { if (!D) return; const dx = e.clientX - D.x, dy = e.clientY - D.y;
-    if (!D.g) { if (Math.hypot(dx, dy) < 7) return; const r = D.t.getBoundingClientRect(); D.g = D.t.cloneNode(true); D.g.className = "lc-t lc-ghost"; D.g.style.left = r.left + "px"; D.g.style.top = r.top + "px"; D.ox = r.left; D.oy = r.top; document.body.appendChild(D.g); D.t.classList.add("lc-src"); }
-    D.g.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.15) rotate(" + Math.max(-12, Math.min(12, dx / 8)) + "deg)";
-    const c = $("#lcCart"); if (c) { const r = c.getBoundingClientRect(); c.classList.toggle("hot", e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom); } });
-  const up = e => { if (!D) return; const d = D; D = null; const c = $("#lcCart"); if (c) c.classList.remove("hot");
-    if (!d.g) { if (e.type === "pointerup") lcSet(d.k, d.w !== "in"); return; }
-    d.g.remove(); d.t.classList.remove("lc-src"); const r = c ? c.getBoundingClientRect() : null, over = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
-    if (over && d.w !== "in") lcSet(d.k, true); else if (!over && d.w === "in") lcSet(d.k, false); };
-  root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
-}
 document.addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (!b) return; const a = b.dataset.lc;
   switch (a) {
     case "open": { const o = {recipe:b.dataset.id || ""}; if (o.recipe && RS && RS.rec && RS.rec.id === o.recipe) o.store = rsStore(rsItems(RS.rec)); openCart(o); break; }
@@ -9502,16 +9392,13 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-lc]"
     case "rs-copy": if (RS && typeof tdCopy === "function") tdCopy(rsText()); break;
     case "meal": { const id = b.dataset.id; if (LC.on[id]) delete LC.on[id]; else LC.on[id] = 1; lcRender(); break; }
     case "addmeal": lcPickSheet(); break;
-    case "pickmeal": { const id = b.dataset.id; if (LC.shown.indexOf(id) < 0) LC.shown.push(id); LC.on[id] = 1; closeSheet(); lcRender(); break; }
+    case "pickmeal": { const id = b.dataset.id; if (LC.shown.indexOf(id) < 0) LC.shown.push(id); LC.on[id] = 1; if (LC_PICK) LowiR2.close(LC_PICK); lcRender(); break; }
     case "copy": if (typeof tdCopy === "function") tdCopy(lcText()); break;
-    case "order": if (typeof tdOrderSheet === "function") tdOrderSheet(); break;
-    case "shop": lcShopOpen(); break;
+    case "tile": lcSet(b.dataset.k, b.dataset.w !== "in"); break;
     case "tick": { lcTick(b.dataset.k); lcRender(); break; }
-    case "stick": { lcTick(b.dataset.k); const sb = $("#lcShop .cs-sbody"), y = sb ? sb.scrollTop : 0; lcShopRender(); const sb2 = $("#lcShop .cs-sbody"); if (sb2) sb2.scrollTop = y; break; }
-    case "shopback": lcShopClose(); break;
     case "shopdone": { /* what you ticked is bought: Today counts it as got, the cart starts fresh next time */
       const g = lcGot(); tdEnsure(); Object.keys(g).forEach(k => { S.td.got[k] = 1; }); lcState().got = {}; save();
-      const sh = $("#lcShop"); if (sh) sh.classList.remove("open"); closeCart(); if (typeof toast === "function") toast("Nice. Your shopping is done."); break; }
+      closeCart(); if (typeof toast === "function") toast("Nice. Your shopping is done."); break; }
     case "hubshop": { const pk = document.querySelector("#r5Pick .r5-card[data-id]"), id = pk && pk.dataset.id; openCart(id && lcRec(id) ? {recipe:id} : {}); break; }
     case "hubcook": { const pk = document.querySelector("#r5Pick .r5-card[data-id]"), id = pk && pk.dataset.id;
       if (id && window.LowiP2 && LowiP2.rec(id)) { LowiP2.open(id); break; }
@@ -9520,7 +9407,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-lc]"
   }
 });
 /* cart-escape: Oct 23 (bug hunt). Back (Safari swipe / phone back) closes the top layer by sending Escape, but nothing closed
-   the Shop it screen (#lsCart) or the in-store list (#lcShop) on Escape. So swiping back on Shop it left it open and switched
+   the Shop it screen (#lsCart) on Escape. So swiping back on Shop it left it open and switched
    the tab under it to Home, and the next swipe back left the app. Escape now closes the in-store list first, then the cart,
    but only when that screen is the top layer (a sheet or the scanner above it is hit first and closes on its own). It is
    handled before any other Escape handler runs (capture) and stops there, so the Shuffle pick sheet waiting under Shop it
@@ -9534,10 +9421,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-lc]"
     return [[.5, .5], [.5, .3], [.5, .7]].every(([fx, fy]) => { const t = document.elementFromPoint(innerWidth * fx, innerHeight * fy); return !t || el.contains(t) || layerZ(t) < z; }); };
   addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; let w = null;
     /* 9 Dec 2026 (LS-NO-POPUPS-2): "Same item at other stores" (#rsSheet) is a page over the recipe; Back closes it first */
-    try { const rs = isOpen("rsSheet"), sh = isOpen("lcShop"), c = isOpen("lsCart"); if (rs) w = "rs"; else if (sh && onTop(sh)) w = "shop"; else if (c && !sh && onTop(c)) w = "cart"; } catch(x){ w = null; }
+    try { const rs = isOpen("rsSheet"), c = isOpen("lsCart"); if (rs) w = "rs"; else if (c && onTop(c)) w = "cart"; } catch(x){ w = null; }
     if (!w) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (w === "rs") rsClose(); else if (w === "shop") lcShopClose(); else closeCart();
+    if (w === "rs") rsClose(); else closeCart();
   }, true);
 })();
 /* /cart-escape */
@@ -13257,7 +13144,7 @@ html{--p2-ok:#5fc27e;--p2-no:#ff7a6b;--p2-gold:#caa15a;--p2-card:rgba(255,255,25
 @keyframes p2pop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes p2fade{from{opacity:0}to{opacity:1}}
 .p2-up{animation:p2up .55s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--d,0) * 55ms)}
-.p2-still .p2-up,.p2-still .p2-shop,.p2-still .p2-hero img{animation:none!important}
+.p2-still .p2-up{animation:none!important}
 .p2-lab{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--r2-mut,#a19c90);margin:0 0 10px}
 .p2-lab.sm{font-size:10.5px;margin-bottom:6px}
 .p2-cnt{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--p2-card2)}
@@ -13273,56 +13160,15 @@ html{--p2-ok:#5fc27e;--p2-no:#ff7a6b;--p2-gold:#caa15a;--p2-card:rgba(255,255,25
 /* ---------- recipe screen ---------- */
 .p2-recov .r2-sh,.p2-ckov .r2-sh{padding-top:0}
 .p2-recov .r2-x,.p2-ckov .r2-x{top:calc(env(safe-area-inset-top) + 12px);background:rgba(10,12,18,.45);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.p2-hero{position:relative;margin:0 -22px;height:min(46vh,340px);overflow:hidden;background:var(--r2-sheet2)}
-.p2-hero img{width:100%;height:100%;object-fit:cover;display:block;animation:p2ken 9s ease-out both}
-@keyframes p2ken{from{transform:scale(1.12)}to{transform:scale(1)}}
-.p2-bare{height:10px}.p2-bare+.p2-rh{margin-top:0}
-.p2-hfade{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(180deg,transparent,var(--r2-sheet))}
-.p2-rh{margin-top:-34px;position:relative}
-.p2-rn{margin-top:4px;line-height:1.15}
-.p2-facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 16px}
-.p2-heads{margin:0 0 16px}
-.p2-fact{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:var(--p2-card);border:1px solid var(--r2-line);font-size:13.5px}
-.p2-fact b{font-weight:650}
-.p2-start{margin-bottom:22px}
-.p2-start svg{margin-right:2px}
-.p2-sec{margin:0 0 22px}
-.p2-ings{display:flex;flex-direction:column;gap:8px}
-.p2-ing{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:16px;border:1px solid var(--r2-line);background:var(--p2-card);color:var(--r2-ink);font:inherit;text-align:left;cursor:pointer;transition:transform .15s,background .25s,opacity .2s}
-.p2-ing:active{transform:scale(.98)}
-.p2-ing.home{background:transparent;opacity:.82}
-.p2-ing.p2-flip{animation:p2flip .32s ease both}
-@keyframes p2flip{50%{transform:scale(.94);opacity:.4}}
-.p2-ie{width:40px;height:40px;display:grid;place-items:center;flex:none}
 .p2-ia{--ia:var(--acc,#9fd8ff);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--ia);background:linear-gradient(145deg,color-mix(in srgb,var(--ia) 20%,transparent),rgba(255,255,255,.035));border:1px solid color-mix(in srgb,var(--ia) 38%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 7px 18px rgba(0,0,0,.16)}
 .p2-ia svg{width:29px;height:29px;display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.p2-ia svg .fill{fill:currentColor;fill-opacity:.13;stroke:none}.p2-ia svg .dot{fill:currentColor;stroke:none}
 .p2-ia.ia-leaf,.p2-ia.ia-cucumber,.p2-ia.ia-mushroom{--ia:#8fd9a2}.p2-ia.ia-pepper{--ia:#f09b79}.p2-ia.ia-meat,.p2-ia.ia-poultry,.p2-ia.ia-fish{--ia:#ef9c93}.p2-ia.ia-dairy{--ia:#a9d9ff}.p2-ia.ia-cheese,.p2-ia.ia-egg{--ia:#e5c267}.p2-ia.ia-avocado,.p2-ia.ia-seed,.p2-ia.ia-oil{--ia:#a9dcb2}.p2-ia.ia-spice{--ia:#e8b0ce}.p2-ia.ia-berry,.p2-ia.ia-cocoa{--ia:#c9b2ff}.p2-ia.ia-citrus{--ia:#b8dc72}.p2-ia.ia-drink{--ia:#8fd4ef}.p2-ia.ia-default{--ia:#d4c7a8}
-.p2-ia .p2-emoji{font-size:21px;line-height:1}.p2-m .p2-ia{width:48px;height:48px;border-radius:15px;margin-bottom:3px}.p2-m .p2-ia svg{width:35px;height:35px}
-.p2-in{flex:1;min-width:0;display:flex;flex-direction:column}
-.p2-in b{font-weight:600;font-size:15px}
-.p2-in small{font-size:12.5px;color:var(--r2-mut)}
-.p2-ip{font-size:14px;font-weight:650;color:var(--r2-mut)}
-.p2-ok{width:24px;height:24px;border-radius:50%;background:var(--p2-ok);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;animation:p2pop .35s both}
-.p2-hint{font-size:12.5px;color:var(--r2-mut);margin-top:8px}
+.p2-ia .p2-emoji{font-size:21px;line-height:1}
 .p2-best{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(202,161,90,.16),rgba(202,161,90,.05));border:1px solid rgba(202,161,90,.35);color:var(--r2-ink,inherit);width:100%;font:inherit;box-sizing:border-box}
 .p2-best.tap{cursor:pointer;transition:transform .15s}
-.p2-recov .mybook-save.p2-save{display:block;width:100%;min-height:48px;margin:12px 0 20px;border-radius:999px;border:1px solid rgba(214,232,255,.3);font-weight:700}
 .p2-best.tap:active{transform:scale(.98)}
 .p2-best .h3{margin-top:2px}
-.p2-shops{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.p2-shop{position:relative;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;border:1px solid var(--r2-line);background:var(--p2-card);color:var(--r2-ink);font:inherit;cursor:pointer;overflow:hidden;animation:p2up .45s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i) * 45ms + 250ms)}
-.p2-shop b{font-weight:600;font-size:14.5px;position:relative}
-.p2-shop.on{border-color:var(--p2-gold);box-shadow:0 0 0 1px var(--p2-gold) inset}
-.p2-st{margin-left:auto;font-weight:650;position:relative}
-.p2-pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--p2-ok);color:#fff;position:relative}
-.p2-bar{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--p2-card);transform-origin:left;animation:p2bar .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 45ms + 350ms)}
 @keyframes p2bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.p2-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.p2-steps li{display:flex;gap:12px;font-size:15px;line-height:1.45}
-.p2-sn{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--p2-card2);color:var(--p2-gold)}
-.p2-more{display:flex;gap:8px;flex-wrap:wrap}
-.p2-more .p2-share{flex-basis:100%}
-.p2-more .r2-btn{flex:1;font-size:14px;padding:0 10px}
 
 /* ---------- cook mode ---------- */
 .p2-ck{min-height:100%;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 14px);box-sizing:border-box;min-height:calc(100vh - env(safe-area-inset-bottom) - 24px)}
@@ -13346,12 +13192,6 @@ html{--p2-ok:#5fc27e;--p2-no:#ff7a6b;--p2-gold:#caa15a;--p2-card:rgba(255,255,25
 .p2-timer>*{position:relative}
 .p2-timer.run span{font-variant-numeric:tabular-nums;min-width:44px}
 .p2-timer.rang{background:var(--p2-gold);color:#14100a;animation:p2pop .4s both}
-.p2-mise{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:18px}
-.p2-m{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 6px;border-radius:18px;background:var(--p2-card);border:1px solid var(--r2-line);animation:p2pop .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 70ms + 120ms)}
-.p2-m>span{font-size:30px}
-.p2-m b{font-size:13px;font-weight:600;line-height:1.2}
-.p2-m small{font-size:11.5px;color:var(--r2-mut)}
-.p2-m.home{opacity:.75}
 .p2-done{text-align:center;display:flex;flex-direction:column;align-items:center}
 
 /* scenes: transform + opacity only, so they stay smooth */
@@ -13508,7 +13348,7 @@ html{--p2-ok:#5fc27e;--p2-no:#ff7a6b;--p2-gold:#caa15a;--p2-card:rgba(255,255,25
 .card,.chip,.btn{-webkit-tap-highlight-color:transparent}
 .card:active{transition:transform .12s}
 @media (prefers-reduced-motion:reduce){
-  .p2-up,.p2-shop,.p2-bar,.p2-m,.p2-br,.p2-sbox,.p2-pinfo,.swapcard,.tab.p2-tabin>*,.p2-hero img,.p2-orb,.p2-ckbody{animation:none!important}
+  .p2-up,.p2-br,.p2-sbox,.p2-pinfo,.swapcard,.tab.p2-tabin>*,.p2-orb,.p2-ckbody{animation:none!important}
   .p2-scene *,.p2-ring,.p2-cookit::after{animation-duration:0s!important;animation-iteration-count:1!important}
 }
 </style>
@@ -13688,7 +13528,7 @@ const STAPLE = /^(salt|black pepper|salt & pepper|olive oil|oil|butter|cinnamon|
 function hash(s){ let h = 2166136261; for (let n = 0; n < s.length; n++) { h ^= s.charCodeAt(n); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
 const rnd = x => Math.max(.29, Math.ceil(x * 10 - 1e-6) / 10 - .01);
 const px = (i, s) => rnd(i.p * s[3] * (.9 + .2 * hash(i.k + "|" + s[0])));
-const eur = n => "€" + (Math.round(n * 100) / 100).toFixed(2).replace(".", ",");
+const eur = n => { const v = (Math.round(n * 100) / 100).toFixed(2), l = window.LowiLang && LowiLang.get ? LowiLang.get() : "en"; return l === "de" || l === "es" ? v.replace(".", ",") + " €" : "€" + v; }; /* 1 Jan 2027: English with a point, and the sign where each language puts it */
 
 /* Ingredient illustrations: lightweight inline line art, no network requests; emoji stays as the fallback. */
 const ING_ART = {
@@ -13776,39 +13616,40 @@ function minsLabel(r){ return r.mins ? r.mins + " min" + (r.extra ? " " + r.extr
    1) The recipe: the highlight. Opens from the swap card, Cook shuffle, Today and the recipe list.
    ===================================================================== */
 let OPEN = null;   // {r, ov}
-function recipeHTML(r){ const b = basket(r), e = ease(r), cur = storeId(), pick = b.tot.find(x => x.s[0] === cur) || b.best;
-  const pic = '<img alt="" src="' + r.img + '">';   /* 1 Jan 2027: without a picture there is no empty stage: the name stands right under Back */
-  /* 9 Dec 2026 (old look leftovers): Save recipe no longer sits as a band above the photo; it is a glass button under Cook it / Shop it */
-  return (r.img ? '<div class="p2-hero">' + pic + '<i class="p2-hfade"></i></div>' : '<div class="p2-bare"></div>') +
-    '<div class="p2-rh p2-up" style="--d:0"><div class="tiny gold">' + (r.swapName ? "Your low-spike swap" : "Recipe") + '</div><div class="h1 p2-rn">' + esc(r.swapName || r.n) + '</div>' +
-      (r.swapName && r.swapName !== r.n ? '<div class="small muted">Recipe Book: ' + esc(r.n) + '</div>' : "") + '</div>' +
-    '<div class="p2-facts p2-up" style="--d:1">' + (r.mins ? '<span class="p2-fact">' + IC.clock + '<b>' + esc(minsLabel(r)) + '</b></span>' : "") +
-      '<span class="p2-fact">' + meter(e.lv) + '<b>' + e.t + '</b></span>' + (r.steps.length ? '<span class="p2-fact"><b>' + r.steps.length + ' steps</b></span>' : "") + (e.h ? '<span class="p2-fact"><b>' + e.h + '</b></span>' : "") + '</div>' +
-    (r.note ? '<div class="sh-heads p2-heads p2-up" style="--d:2"><b>Heads-up</b><span>' + esc(r.note) + '</span></div>' : "") +
-    (window.LowiCS ? LowiCS.pair(r.id, {cls:"p2-start p2-up p2-cs", cook:'data-p2="cook"', cookId:"p2Start", shopId:"p2Shop", close:true, noCook:!r.steps.length}).replace('class="cs-pair', 'style="--d:2" class="cs-pair')
-      : (r.steps.length ? '<button class="r2-btn pri big p2-start p2-up" style="--d:2" data-p2="cook" id="p2Start">' + IC.play + '<span>Start cooking</span></button>' : "")) +
-    (window.LowiBook ? LowiBook.button(r).replace('class="btn ghost mybook-save"', 'class="btn ghost mybook-save p2-save"') : "") +
-    (window.LowiCookFilm ? LowiCookFilm.button({src: r.img || "", title: r.swapName || r.n, steps: (r.ing || []).map(i => i.n)}) : "") + /* 30 Dec 2026: this dish as a video with you in it */
-    '<div class="p2-sec p2-up" style="--d:3"><div class="p2-lab"><span>Probably at home</span><span class="p2-cnt">' + b.home.length + '</span></div>' +
-      '<div class="p2-ings" id="p2Home">' + (b.home.length ? b.home.map(i => ingChip(i, true)).join("") : '<span class="small muted">Nothing yet. Tap what you have below.</span>') + '</div></div>' +
-    '<div class="p2-sec p2-up" style="--d:4"><div class="p2-lab"><span>To buy</span><span class="p2-cnt">' + b.buy.length + '</span></div>' +
-      '<div class="p2-ings" id="p2Buy">' + (b.buy.length ? b.buy.map(i => ingChip(i, false, pick.s)).join("") : '<span class="small muted">You have everything. Start cooking.</span>') + '</div>' +
-      '<div class="p2-hint">Tap anything you already have.</div></div>' +
+/* 1 Jan 2027 (owner: "the cooking stuff doesn't even look like in the bento style ... everything you design has to be in the bento box
+   style"): the recipe is one tray (bento.css parts, cook-bento.css): name + Cook it / Shop it, what you need as tiles (a tap = I have it),
+   the shop, the steps, and four small tiles. Nothing is listed twice and nothing lies on the picture. */
+const cbTile = (k, ic, t, attr) => '<button type="button" class="bx-t bx-3 bx-low bx-k-' + k + ' cb-do" ' + attr + '><i class="bx-i" aria-hidden="true">' + ic + '</i><b>' + t + '</b></button>';
+const cbIc = p => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const CBI = {share:cbIc('<path d="M12 15V4M8 7.5L12 4l4 3.5M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/>'), plan:cbIc('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/>'), copy:cbIc('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0013.5 4h-7A2.5 2.5 0 004 6.5v7A2.5 2.5 0 006.5 16H8"/>')};
+function recipeHTML(r){ const b = basket(r), e = ease(r), cur = storeId(), pick = b.tot.find(x => x.s[0] === cur) || b.best, name = r.swapName || r.n, n = r.ing.length;
+  const facts = [minsLabel(r), e.t, e.h].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('<i aria-hidden="true">·</i>');
+  const does = [window.LowiBook && LowiBook.button ? LowiBook.button(r, "bx-t bx-3 bx-low bx-k-pink cb-do") : "",
+    window.LowiCookFilm ? LowiCookFilm.button({src: r.img || "", title: name, steps: (r.ing || []).map(i => i.n)}, "bx-t bx-3 bx-low bx-k-violet cb-do") : "", /* 30 Dec 2026: this dish as a video with you in it */
+    r.book ? cbTile("green", CBI.plan, "I'll eat this", 'data-td="addtoday" data-id="' + esc(r.id) + '" data-p2close="1"') : cbTile("blue", CBI.copy, "Copy shopping list", 'data-p2="copy"'),
+    r.book ? cbTile("blue", CBI.share, "Share to For You", 'data-tr="share-recipe" data-r="' + esc(r.id) + '" data-p2close="1"') : ""].filter(Boolean);
+  if (does.length % 2) does[does.length - 1] = does[does.length - 1].replace("bx-3 ", "cb-wide ");
+  return '<div class="bx cb-box">' +
+    '<section class="bx-t bx-high bx-top bx-k-amber cb-head">' + (r.img ? '<img class="cb-pic" alt="" src="' + r.img + '">' : "") + '<p class="cb-kick">' + (r.swapName ? "Your low-spike swap" : "Recipe") + '</p><h2 class="cb-name">' + esc(name) + '</h2><p class="cb-facts">' + facts + '</p>' +
+      (window.LowiCS ? LowiCS.pair(r.id, {cls:"cb-pair", cook:'data-p2="cook"', cookId:"p2Start", shopId:"p2Shop", close:true, noCook:!r.steps.length}) : "") + '</section>' +
+    (r.note ? '<section class="bx-t bx-low bx-k-yellow cb-note"><b>Heads-up</b><p>' + esc(r.note) + '</p></section>' : "") +
+    '<div class="bx-h"><h3>What you need</h3><span>' + (b.buy.length ? '<span class="num">' + b.buy.length + '</span> <span>to buy</span>' : "") + '</span></div>' +
+    '<p class="cb-say">' + (b.buy.length ? "Tap anything you already have." : "You have everything. Start cooking.") + '</p>' +
+    '<div class="bx-g bx-fill" id="p2Need">' + r.ing.map((i, k) => ingChip(i, isHome(i), pick.s, k === n - 1 ? ["", " bx-w3", " bx-w2"][n % 3] : "")).join("") + '</div>' +
     (b.buy.length ? shopsHTML(b, pick) : "") +
-    (r.steps.length ? '<div class="p2-sec p2-up" style="--d:6"><div class="p2-lab"><span>How it goes</span></div><ol class="p2-steps">' + r.steps.map((s, i) => '<li><span class="p2-sn">' + (i + 1) + '</span><span>' + esc(s) + '</span></li>').join("") + '</ol></div>' : "") +
-    '<div class="p2-more p2-up" style="--d:7">' + (r.book ? '<button class="r2-btn ghost" data-td="addtoday" data-id="' + esc(r.id) + '" data-p2close="1">Add to today</button>' + kitBtn(r) + (window.LowiCS ? "" : '<button class="r2-btn ghost" data-lc="open" data-id="' + esc(r.id) + '" data-p2close="1">' + IC.cart + '<span>Fill my cart</span></button>') + '<button class="r2-btn ghost p2-share" data-tr="share-recipe" data-r="' + esc(r.id) + '" data-p2close="1">Share to For You</button>' : '<button class="r2-btn ghost" data-p2="copy">Copy shopping list</button>') + '</div>' +
-    '<div style="height:12px"></div>'; }
-function ingChip(i, home, s){ return '<button class="p2-ing' + (home ? " home" : "") + '" data-p2="ing" data-k="' + esc(i.k) + '"><span class="p2-ie">' + ingArt(i) + '</span><span class="p2-in"><b>' + esc(i.n) + '</b>' + (i.q ? '<small>' + esc(i.q) + '</small>' : "") + '</span>' +
-  (home ? '<span class="p2-ok">' + IC.check + '</span>' : (s ? '<span class="p2-ip num">' + eur(px(i, s)) + '</span>' : "")) + '</button>'; }
-function shopsHTML(b, pick){ const save = b.worst.t - b.best.t;
-  return '<div class="p2-sec p2-up" style="--d:5"><div class="p2-lab"><span>Everything in one shop</span></div>' +
-    '<div class="p2-best"><span class="p2-sdot" style="background:' + b.best.s[2] + '"></span><div style="flex:1;min-width:0"><div class="tiny gold">Recommended</div><div class="h3">' + b.best.s[1] + ' <span class="num">' + eur(b.best.t) + '</span></div>' +
-      (save >= .3 ? '<div class="small muted">' + eur(save) + ' less than ' + b.worst.s[1] + '</div>' : "") + '</div></div>' +
-    '<div class="p2-shops">' + b.tot.map((x, n) => '<button class="p2-shop' + (x.s[0] === pick.s[0] ? " on" : "") + '" data-p2="store" data-s="' + x.s[0] + '" style="--i:' + n + '"><span class="p2-sdot" style="background:' + x.s[2] + '"></span><b>' + x.s[1] + '</b>' + (n === 0 ? '<span class="p2-pill">Best</span>' : "") + '<span class="num p2-st">' + eur(x.t) + '</span><i class="p2-bar" style="--w:' + Math.round(x.t / b.worst.t * 100) + '%"></i></button>').join("") + '</div>' +
-    '<div class="p2-fine">Estimated basket for this dish, all from one shop. Not live prices.</div></div>'; }
+    (r.steps.length ? '<section class="bx-t bx-mid bx-k-blue cb-how"><h3>How it goes</h3><ol>' + r.steps.map((s, i) => '<li><i class="bx-i" aria-hidden="true">' + (i + 1) + '</i><span>' + esc(s) + '</span></li>').join("") + '</ol></section>' : "") +
+    '<div class="bx-g cb-dos">' + does.join("") + '</div></div>'; }
+/* 1 Jan 2027: the food's own symbol, as on the shopping list (the drawn icons gave a tomato a leaf); drawn only where a food has none */
+function ingFace(i){ return i && i.e ? '<i class="lc-e" data-emoji aria-hidden="true">' + esc(i.e) + '</i>' : ingArt(i); }
+function ingChip(i, home, s, w){ return '<button type="button" class="bx-t bx-mid bx-k-grey cb-ing' + (home ? " on" : "") + (w || "") + '" data-p2="ing" data-k="' + esc(i.k) + '" aria-pressed="' + !!home + '">' + ingFace(i) + '<b>' + esc(i.n) + '</b>' + (i.q ? '<small>' + esc(i.q) + '</small>' : "") +
+  (home ? '<small class="cb-have">' + IC.check + '<span>At home</span></small>' : (s && i.p > 0 ? '<small class="num">' + eur(px(i, s)) + '</small>' : "")) + '</button>'; }
+function shopsHTML(b, pick){ const best = pick.s[0] === b.best.s[0];
+  return '<section class="bx-t bx-mid bx-k-green cb-shop"><h3>Everything in one shop</h3><p class="cb-sum"><b>' + pick.s[1] + '</b><b class="num">' + eur(pick.t) + '</b>' + (best ? '<span>Cheapest</span>' : "") + '</p>' +
+    '<div class="cb-stores">' + b.tot.map(x => '<button type="button" class="cb-st' + (x.s[0] === pick.s[0] ? " on" : "") + '" data-p2="store" data-s="' + x.s[0] + '" aria-pressed="' + (x.s[0] === pick.s[0]) + '"><b>' + x.s[1] + '</b><span class="num">' + eur(x.t) + '</span></button>').join("") + '</div>' +
+    '<p class="cb-fine">Estimated, not live prices.</p></section>'; }
 function openRecipe(id, opt){ const r = typeof id === "string" ? rec(id) : id; if (!r) return false;
   if (OPEN && OPEN.ov && OPEN.ov.isConnected) { try { R2.close(OPEN.ov); } catch(e){} }
-  const ov = R2.sheet('<div class="p2-rec" id="p2Rec">' + recipeHTML(r) + '</div>', {full:true, cls:"p2-recov" + (r.img ? "" : " p2-nopic"), onClose:() => { if (OPEN && OPEN.ov === ov) OPEN = null; }});
+  const ov = R2.sheet('<div class="p2-rec" id="p2Rec">' + recipeHTML(r) + '</div>', {full:true, cls:"p2-recov", onClose:() => { if (OPEN && OPEN.ov === ov) OPEN = null; }});
   if (R2.xBottom) R2.xBottom(ov);
   OPEN = {r, ov}; if (opt && opt.cook) setTimeout(() => cook(r), 250); return true; }
 /* the recipe page's own Add to kitchen: off since Oct 28 2026 (Kitchen removed) */
@@ -13863,16 +13704,16 @@ function ckMinutes(t){ const m = t.match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(min|min
 function ckPaint(dir){ if (!CK) return; const r = CK.r, n = r.steps.length, i = CK.i, box = $("#p2Ck", CK.ov); if (!box) return; ckStopTimer();
   const bar = '<div class="p2-ckbar">' + [-1].concat(r.steps.map((s, k) => k)).map(k => '<i class="' + (k < i ? "done" : k === i ? "on" : "") + '"></i>').join("") + '</div>';
   let body;
-  if (i < 0) body = '<div class="tiny gold">Get ready</div><div class="h2 p2-cktx">Put these out first</div>' +
-      '<div class="p2-mise">' + r.ing.map((g, k) => '<span class="p2-m' + (isHome(g) ? " home" : "") + '" style="--i:' + k + '">' + ingArt(g) + '<b>' + esc(g.n) + '</b>' + (g.q ? '<small>' + esc(g.q) + '</small>' : "") + '</span>').join("") + '</div>';
-  else if (i >= n) body = '<div class="p2-done"><div class="p2-scene sc-done" aria-hidden="true"><i class="p2-glow"></i><span class="p2-vessel">🍽️</span><span class="p2-item">' + (r.img ? '<img alt="" src="' + r.img + '">' : r.e) + '</span><i class="p2-spark k1"></i><i class="p2-spark k2"></i><i class="p2-spark k3"></i><i class="p2-spark k4"></i></div>' +
-      '<div class="tiny gold">Done</div><div class="h2 p2-cktx">Enjoy your ' + esc(r.swapName || r.n) + '</div><div class="small muted">Insulin-friendly, made by you.</div></div>';
+  if (i < 0) body = '<div class="bx cb-box"><section class="bx-t bx-high bx-top bx-k-amber cb-head"><p class="cb-kick">Get ready</p><h2 class="p2-cktx">Put these out first</h2></section>' +
+      '<div class="bx-g bx-fill">' + r.ing.map((g, k) => '<div class="bx-t bx-low bx-k-grey cb-ing' + (k === r.ing.length - 1 ? ["", " bx-w3", " bx-w2"][r.ing.length % 3] : "") + '">' + ingFace(g) + '<b>' + esc(g.n) + '</b>' + (g.q ? '<small>' + esc(g.q) + '</small>' : "") + '</div>').join("") + '</div></div>';
+  else if (i >= n) body = '<div class="bx cb-box"><section class="bx-t bx-high bx-top bx-end bx-k-green p2-done"><div class="p2-scene sc-done" aria-hidden="true"><i class="p2-glow"></i><span class="p2-vessel">🍽️</span><span class="p2-item">' + (r.img ? '<img alt="" src="' + r.img + '">' : r.e) + '</span><i class="p2-spark k1"></i><i class="p2-spark k2"></i><i class="p2-spark k3"></i><i class="p2-spark k4"></i></div>' +
+      '<p class="cb-kick">Done</p><h2 class="p2-cktx">Enjoy your ' + esc(r.swapName || r.n) + '</h2><p class="cb-fine">Insulin-friendly, made by you.</p></section></div>';
   else { const t = r.steps[i], kind = sceneOf(t), mm = ckMinutes(t);
-    body = sceneHTML(kind, itemOf(t, r)) + '<div class="tiny gold">Step ' + (i + 1) + ' of ' + n + '</div><div class="h2 p2-cktx">' + esc(t) + '</div>' +
-      (mm && mm <= 90 ? '<button class="p2-timer" data-p2="timer" data-m="' + mm + '" id="p2Timer">' + IC.clock + '<span>Start a ' + mm + ' min timer</span></button>' : ""); }
-  const nav = '<div class="p2-cknav">' + (i >= 0 ? '<button class="r2-btn ghost p2-ckb" data-p2="prev" aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '">' + IC.back + '</button>' : "") +
+    body = '<div class="bx cb-box"><section class="bx-t bx-high bx-top bx-end bx-k-amber cb-step">' + sceneHTML(kind, itemOf(t, r)) + '<p class="cb-kick">Step ' + (i + 1) + ' of ' + n + '</p><h2 class="p2-cktx">' + esc(t) + '</h2>' +
+      (mm && mm <= 90 ? '<button type="button" class="p2-timer" data-p2="timer" data-m="' + mm + '" id="p2Timer">' + IC.clock + '<span>Start a ' + mm + ' min timer</span></button>' : "") + '</section></div>'; }
+  const nav = '<div class="p2-cknav">' + (i >= 0 ? '<button type="button" class="bx-btn is-ghost p2-ckb" data-p2="prev" aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '">' + IC.back + '</button>' : "") +
     (i >= n ? (window.LowiAte ? LowiAte.doneNav(r) : r.book ? '<button class="r2-btn pri big" data-td="addtoday" data-id="' + esc(r.id) + '" data-p2close="all">Add to today</button>' : '<button class="r2-btn pri big" data-p2="closeall">Close</button>')
-      : '<button class="r2-btn pri big" data-p2="next" id="p2Next"><span>' + (i < 0 ? "Let's go" : i === n - 1 ? "Finish" : "Next") + '</span>' + IC.go + '</button>') + '</div>';
+      : '<button type="button" class="bx-btn" data-p2="next" id="p2Next"><span>' + (i < 0 ? "Let's go" : i === n - 1 ? "Finish" : "Next") + '</span>' + IC.go + '</button>') + '</div>';
   box.innerHTML = '<div class="p2-cktop"><span class="small muted p2-ckname">' + esc(r.swapName || r.n) + '</span></div>' + bar + '<div class="p2-ckbody ' + (dir > 0 ? "from-r" : dir < 0 ? "from-l" : "") + '">' + body + '</div>' + nav;
   /* Bug hunt 57 (P-VIEW-SWAP): the steps swap in place with Next / Finish always at the same spot, so a double tap skipped a cooking
      step (live WebKit iPhone 13, 159 to 377 ms apart) and Back went back two. The done view's buttons sit under Finish too.
@@ -14017,7 +13858,7 @@ document.addEventListener("click", e => {
     case "openswap": if (SWAPR) openRecipe(SWAPR); return;
     case "recipe": openRecipe(b.dataset.id); return;
     case "cook": if (OPEN) cook(OPEN.r); return;
-    case "ing": { if (!OPEN) return; const i = OPEN.r.ing.find(x => x.k === b.dataset.k); if (!i) return; setHome(i, !isHome(i)); b.classList.add("p2-flip"); setTimeout(repaintRecipe, 160); try { navigator.vibrate && navigator.vibrate(6); } catch(x){} return; }
+    case "ing": { if (!OPEN) return; const i = OPEN.r.ing.find(x => x.k === b.dataset.k); if (!i) return; setHome(i, !isHome(i)); repaintRecipe(); try { navigator.vibrate && navigator.vibrate(6); } catch(x){} return; }
     case "store": setStore(b.dataset.s); repaintRecipe(); return;
     case "copy": { if (!OPEN) return; const bk = basket(OPEN.r), txt = (OPEN.r.swapName || OPEN.r.n) + "\n" + bk.buy.map(i => "- " + i.n + (i.q ? " (" + i.q + ")" : "")).join("\n");
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => say("Shopping list copied")).catch(() => say("Couldn't copy")); return; }
@@ -14073,6 +13914,10 @@ const ROWS = [
   ["You have everything. Start cooking.", "Du hast alles. Los geht's.", "Lo tienes todo. A cocinar."],
   ["Tap anything you already have.", "Tippe an, was du schon hast.", "Toca lo que ya tienes."],
   ["Everything in one shop", "Alles in einem Laden", "Todo en una tienda"],
+  ["Cheapest", "Am günstigsten", "La más barata"], ["to buy", "zu kaufen", "por comprar"], ["Estimated, not live prices.", "Geschätzt, keine Live-Preise.", "Estimado, no son precios en vivo."],
+  ["Tick it off in the shop", "Im Laden abhaken", "Táchalo en la tienda"], ["Tap to put it back on the list.", "Antippen, dann steht es wieder auf der Liste.", "Toca para volver a ponerlo en la lista."],
+  ["You have everything.", "Du hast alles.", "Lo tienes todo."], ["Pick a meal.", "Wähl ein Gericht.", "Elige un plato."], ["I have it at home", "Habe ich zu Hause", "Lo tengo en casa"],
+  ["Prices are estimates, not live store prices.", "Die Preise sind geschätzt, keine Live-Preise.", "Los precios son estimados, no precios en vivo."],
   ["Recommended", "Empfohlen", "Recomendada"],
   ["Best", "Günstigster", "La mejor"],
   ["Estimated basket for this dish, all from one shop. Not live prices.", "Geschätzter Einkauf für dieses Gericht, alles aus einem Laden. Keine Live-Preise.", "Cesta estimada para este plato, todo de una tienda. No son precios en directo."],
@@ -15144,7 +14989,6 @@ R3A.bootMorning = function(){
 .p2-ck.r3g .p2-ckbody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;justify-content:flex-start;padding:6px 0 12px}
 .p2-ck.r3g .p2-ckbody>*{flex-shrink:0}
 .p2-ck.r3g .p2-cknav{flex:none;padding:8px 0 0;align-items:center}
-.p2-ck.r3g .p2-mise{margin-top:12px}
 .p2-ck.r3g .p2-done{text-align:center}
 .r3g-pic{position:relative;flex:none;width:100%;aspect-ratio:4/3;max-height:40vh;max-height:40dvh;border-radius:22px;overflow:hidden;background:var(--p2-card2,rgba(127,127,127,.12));margin:0 0 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
 .r3g-pic img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s ease}
@@ -15227,7 +15071,7 @@ R3A.bootMorning = function(){
       im.src = src; if (im.complete && im.naturalWidth) im.classList.add("on");
       fig.appendChild(im);
       fig.addEventListener("click", function(e){ var rc = fig.getBoundingClientRect(); go(box, (e.clientX - rc.left) < rc.width * 0.35 ? -1 : 1); });
-      body.insertBefore(fig, body.firstChild);
+      var spot = body.querySelector(".cb-step,.p2-done,.cb-head") || body; spot.insertBefore(fig, spot.firstChild);
       var nx = (i + 1 < n) ? S.st[i + 1] : S.hero; if (nx && nx !== src) { var pre = new Image(); pre.src = nx; }
     }
     if (i >= n) { var tx = body.querySelector(".p2-cktx"); if (tx) tx.textContent = L("enjoy") + t(r.swapName || r.n); }
@@ -15235,7 +15079,7 @@ R3A.bootMorning = function(){
     if (nav) {
       var pb = nav.querySelector('[data-p2="prev"]');
       if (pb) { pb.classList.add("r3g-back"); pb.innerHTML = CHEV + "<span>" + L("back") + "<\/span>"; pb.setAttribute("aria-label", L("back")); }
-      else if (i < 0) { var b = document.createElement("button"); b.type = "button"; b.className = "r2-btn ghost p2-ckb r3g-back"; b.setAttribute("aria-label", L("back"));
+      else if (i < 0) { var b = document.createElement("button"); b.type = "button"; b.className = "bx-btn is-ghost p2-ckb r3g-back"; b.setAttribute("aria-label", L("back"));
         b.innerHTML = CHEV + "<span>" + L("back") + "<\/span>";
         b.addEventListener("click", function(){ var x = CK.ov && CK.ov.querySelector(".r2-x"); if (x) x.click(); });
         nav.insertBefore(b, nav.firstChild); }
@@ -20646,8 +20490,6 @@ window.LowiPF = {fixR2, fixSheet, fixRs};
 <style id="fixcss">
 /* ===== Oct 10 quick fixes ===== */
 /* Q4: the price bar behind each shop sat on top of the shop name and dot (it looked like a dark bar over them) */
-.p2-shop .p2-bar{z-index:0;pointer-events:none}
-.p2-shop>:not(.p2-bar){position:relative;z-index:1}
 
 /* S1: two equal scan balls side by side. Void (dark) = barcode, Cloud (light) = plate photo */
 .b3-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 14px;align-items:start}
@@ -23729,7 +23571,7 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="store-picks-core.js?v=20270101-142020"></script>
 <!-- Nov 11 2026: the game market in Supermarket (shelves, basket, fridge, table and plate) -->
 <!-- Nov 11 2026: the snack shelf (was the Seller Zone tab): community finds that pass + checked snacks to order -->
-<!-- 1 Jan 2027: the Kitchen: say once what you eat, then one next meal and your day two ways (eat-kitchen.js); eat-pics.js is the one place for food pictures --><link rel="stylesheet" href="eat-kitchen.css?v=20270101-142020"><script src="eat-pics.js?v=20270101-142020"></script><script src="eat-core.js?v=20270101-142020"></script><script src="eat-recipes.js?v=20270101-142020"></script><script src="eat-kitchen.js?v=20270101-142020"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
+<!-- 1 Jan 2027: the Kitchen: say once what you eat, then one next meal and your day two ways (eat-kitchen.js); eat-pics.js is the one place for food pictures --><link rel="stylesheet" href="bento.css?v=20270101-142020"><link rel="stylesheet" href="eat-kitchen.css?v=20270101-142020"><link rel="stylesheet" href="cook-bento.css?v=20270101-142020"><script src="eat-pics.js?v=20270101-142020"></script><script src="eat-core.js?v=20270101-142020"></script><script src="eat-recipes.js?v=20270101-142020"></script><script src="eat-kitchen.js?v=20270101-142020"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
 <link rel="stylesheet" href="challenge-week.css?v=20270101-142020">
 <script src="faw-core.js?v=20270101-142020"></script>
 <script src="challenge-week.js?v=20270101-142020"></script>

@@ -432,7 +432,7 @@
         const shop = D.getElementById('tdShop');
         if (shop) { const body = shop.querySelector('.td-shopbody'); if (body && !body.querySelector('.ss-entry')) body.insertAdjacentHTML('afterbegin', entryHTML('in-shop')); }
         const cart = D.getElementById('lsCart');
-        if (cart) { const body = cart.querySelector('.lc-body'); if (body && !body.querySelector('.ss-entry')) body.insertAdjacentHTML('afterbegin', entryHTML('in-cart')); }
+        if (cart) { const body = cart.querySelector('.cb-tools'); if (body && !body.querySelector('.ss-entry')) body.insertAdjacentHTML('afterbegin', entryHTML('in-cart')); } /* 1 Jan 2027: at the end of Shop it, under the list */
     }
     /* only the two small screens are watched (not the whole app): #app for them appearing, then each one's own re-renders */
     const seen = new WeakSet();

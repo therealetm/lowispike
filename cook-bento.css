@@ -1,0 +1,62 @@
+/* LOWiSPIKE: cooking as bento boxes (1 Jan 2027). The owner: "the cooking stuff doesn't even look like in the bento style that we've made
+   everything to be. So everything you design has to be in the bento box style ... Ideally for an 8-year-old or an 80-year-old." The tray,
+   the boxes and the lit badges come from bento.css; here only what cooking adds (cb-): the recipe page and cook mode (index.html recipeHTML,
+   ckPaint), Shop it (lcRender0) and the Fakeaway week (challenge-week.js). Loaded last of the cooking styles. Nothing moves by itself. */
+.cb-box{gap:7px}.cb-box .bx-t{padding:14px}.cb-box .bx-t :is(h2,h3,h4,p),.cb-box p{margin:0}
+.cb-box .bx-h h3{font-size:20px!important;font-weight:800!important;color:#fff!important}.cb-box .bx-h>span{font-size:16px;color:#bff6ea}
+.cb-kick{font-size:16px;font-weight:700;color:#ffd9ab}.bx-k-green>.cb-kick{color:#c6f5bb}
+.cb-box .cb-name,.cb-box .p2-cktx{margin:4px 0 0!important;font-size:28px!important;font-weight:800!important;line-height:1.14;letter-spacing:-.02em;color:#fff!important;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.cb-facts{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:8px!important;font-size:17px;font-weight:600;line-height:1.35;color:#eef3f6}.cb-facts i{font-style:normal}
+.cb-box .cb-pic{display:block;width:100%;height:clamp(150px,28vh,320px);margin:0 0 12px;border-radius:12px;object-fit:cover}
+.cb-box .cb-say{padding:0 8px 6px;font-size:16px;line-height:1.35;color:#e2e8ec}
+.cb-box .cb-fine{margin-top:8px!important;font-size:14px;line-height:1.4;color:#cfd8de}.cb-box>.cb-fine{padding:4px 8px 8px}
+.cb-note b{display:block;font-size:16px;font-weight:800;color:#ffe3a0}.cb-note.bx-k-teal b{color:#a6f3e5}.cb-note.bx-k-green b{color:#c6f5bb}.cb-note p{font-size:16px;line-height:1.4}.cb-note b+p{margin-top:3px!important}.cb-note p+b{margin-top:10px}
+/* Cook it and Shop it */
+html body .cb-box .cb-pair.cb-pair{gap:7px;margin:16px 0 0}
+html body .cb-box .cb-pair .cs-btn.cs-btn{min-width:0;min-height:58px;padding:8px 6px;border:0!important;border-radius:14px;background:linear-gradient(135deg,#7ff5e2,#2dd4bf)!important;color:#04211f!important;font-size:19px;font-weight:800;white-space:normal;line-height:1.15;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)!important}
+html body .cb-box .cb-pair .cs-btn.cs-shop:not(:only-child){background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.34)!important;color:#fff!important;box-shadow:none!important}
+/* a small tile: a picture, a name, one number. Lit = at home, chosen */
+.cb-box .cb-ing.cb-ing{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:10px 5px;text-align:center}
+.cb-ing b{max-width:100%;font-size:15px;font-weight:700;line-height:1.16;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.cb-ing small{font-size:14px;line-height:1.2;color:#dfe6ea}
+.cb-ing .p2-ia{margin:0}.cb-have{display:flex;align-items:center;gap:4px;font-weight:700}.cb-have svg{width:15px;height:15px}
+.cb-box .cb-ing.cb-ing.on,.cb-box .cb-ing.cb-ing.on :is(b,small,span){color:#04211f!important}.cb-box .cb-ing.cb-ing.on{border-color:#5eead4;background:#5eead4;box-shadow:0 0 18px -6px rgba(94,234,212,.8)}
+.cb-ing.on .p2-ia{background:rgba(4,33,31,.16)!important;border-color:rgba(4,33,31,.3)!important;color:#04211f!important}
+.cb-cheap{font-weight:800;color:#9be38a!important}
+.cb-ing .lc-e{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;object-fit:cover;background:none;border:0;font-size:32px;font-style:normal;line-height:1}.cb-ing img.lc-e{background:#e9e9ec}
+/* the shop on the recipe page */
+.cb-box .cb-shop h3,.cb-box .cb-how h3{font-size:20px!important;font-weight:800!important;color:#fff!important}
+.cb-box .cb-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:6px 0 10px;font-size:26px;letter-spacing:-.01em}.cb-sum span{font-size:16px;font-weight:700;color:#9be38a}
+.cb-stores{display:flex;flex-wrap:wrap;gap:6px}
+.cb-st{display:flex;flex:1 1 29%;flex-direction:column;align-items:center;gap:1px;min-height:54px;padding:6px 4px;border:1px solid rgba(255,255,255,.26);border-radius:12px;background:rgba(255,255,255,.07);color:#fff;font:inherit;cursor:pointer}.cb-st b{font-size:15px}.cb-st span{font-size:14px}
+.cb-st.on,.cb-st.on :is(b,span){color:#04211f!important}.cb-st.on{border-color:#9be38a;background:#9be38a}
+/* the steps */
+.cb-how ol{margin:10px 0 0;padding:0;list-style:none}.cb-how li{display:flex;gap:12px;padding:8px 0;font-size:18px;line-height:1.4}.cb-how li>span{flex:1;min-width:0;padding-top:4px}.cb-how .bx-i{width:34px;height:34px;border-radius:10px}
+/* the four small tiles at the end */
+.cb-box .cb-do.cb-do{display:flex;align-items:center;gap:10px;min-height:66px;padding:10px;font:inherit;text-align:left;color:#fff!important}.cb-do b{min-width:0;font-size:16px;font-weight:800;line-height:1.18;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.cb-do[aria-pressed=true] .bx-i{background:var(--bx-k);color:#111}
+/* cook mode: one step, one box */
+.p2-ck .p2-ckbody{justify-content:flex-start!important}.cb-step,.p2-done.p2-done{display:block;text-align:left}.cb-step .p2-scene{margin-bottom:8px}.cb-box .p2-done{text-align:center}
+.cb-box .p2-timer{min-height:54px;padding:10px 16px;border:1px solid #ffd9ab;border-radius:14px;color:#ffe9cf;font-size:18px;font-weight:800}.cb-box .p2-timer.rang{background:#ffb866;color:#241a0c}
+.p2-ckov .p2-cknav .bx-btn,.p2-ckov .p2-cknav .r2-btn.r2-btn.r2-btn{min-height:60px;border-radius:14px!important;font-size:19px!important;font-weight:800!important}
+.p2-ckov .p2-cknav .p2-ckb.p2-ckb{flex:none;width:auto;min-width:104px;height:auto;border-radius:14px!important;padding:8px 14px!important}.p2-cknav .p2-ckb svg{width:20px;height:20px}
+.p2-ckov .p2-ckname,.p2-ckov .r3g-hint{font-size:15px;opacity:1;color:#d5dde2}.cb-box .r3g-pic{max-height:34vh;border-radius:12px;margin-bottom:12px}
+/* Shop it: the page and its list */
+#lsCart .lc-body{box-sizing:border-box;max-width:576px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 66px) 8px calc(env(safe-area-inset-bottom,0px) + 32px)}
+#lsCart .cs-x{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 14px);display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid rgba(255,255,255,.42);border-radius:50%;background:#111;color:#fff}#lsCart .cs-x svg{width:18px;height:18px}
+.cb-list h4{padding:12px 0 2px;font-size:15px!important;font-weight:700!important;color:#a6f3e5!important}.cb-list h4:first-child{padding-top:0}
+.cb-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid rgba(255,255,255,.1)}.cb-row:last-child{border-bottom:0}
+.cb-tick{display:flex;flex:1;align-items:center;gap:11px;min-width:0;min-height:58px;padding:6px 0;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.cb-tick .lc-re{flex:none;width:38px;height:38px;border-radius:10px;object-fit:cover;font-size:26px;text-align:center}.cb-tick>span:not(.lc-re){flex:1;min-width:0}.cb-tick b{hyphens:auto;-webkit-hyphens:auto;font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:break-word}.cb-tick em{display:block;margin-top:2px;font-size:16px;font-style:normal;color:#dfe6ea}
+.cb-box1{display:grid;flex:none;place-items:center;box-sizing:border-box;width:32px;height:32px;border:2px solid #bff6ea;border-radius:9px;color:#04211f;font-size:19px;font-style:normal;font-weight:800}.cb-box1 svg{width:18px;height:18px}
+.cb-row.got .cb-box1,[aria-pressed=true]>.cb-box1{border-color:#5eead4;background:#5eead4}.cb-row.got :is(b,em,.lc-re){opacity:.6}.cb-row.got b{text-decoration:line-through}
+.cb-off{display:grid;flex:none;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#cfd8de;cursor:pointer}.cb-off svg{width:15px;height:15px}
+.cb-tools:empty{display:none}.cb-tools{display:grid;gap:7px}.cb-tools>*{width:100%!important;margin:0!important;border-radius:14px!important}
+.cb-box button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:360px){.cb-box .cb-name,.cb-box .p2-cktx{font-size:24px!important}.cb-ing b{font-size:14px}.cb-ing small{font-size:13px}html body .cb-box .cb-pair .cs-btn.cs-btn{font-size:17px}.cb-box .cb-do.cb-do{gap:8px;padding:8px}.cb-do b{font-size:15px}.cb-box .bx-t{padding:12px}}
+/* nothing of Home lies over or shines through Shop it */
+html.on-list #bdBox{visibility:hidden}
+.cb-box .cb-tools>:is(.ss-entry,.gh-entry){display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 14px;border:1px solid color-mix(in srgb,#58b8ff 45%,transparent);background:linear-gradient(160deg,rgba(88,184,255,.16),#101719 70%);box-shadow:none;color:#fff;font:inherit;text-align:left}
+.cb-box .cb-tools .ss-entry>svg,.cb-box .cb-tools .gh-entry-dot{display:grid;place-items:center;box-sizing:border-box;flex:none;width:40px;height:40px;padding:8px;border-radius:12px;background:rgba(88,184,255,.22);color:#cbe8ff;box-shadow:none}
+.cb-box .cb-tools :is(b,small){display:block}.cb-box .cb-tools b{font-size:17px;font-weight:800}.cb-box .cb-tools small{margin-top:2px;font-size:15px;color:#dfe6ea}
+#lsCart::before{content:"";position:fixed;z-index:5;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 62px);background:linear-gradient(180deg,#000 55%,transparent);pointer-events:none}
+/* the app's round Back already goes one step back: the row's own Back keeps no empty place */
+.p2-cknav{position:relative}.p2-ckov .p2-cknav .p2-ckb.lw-bx-src{position:absolute!important;left:0;bottom:0}

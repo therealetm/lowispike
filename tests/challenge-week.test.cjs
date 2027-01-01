@@ -65,17 +65,27 @@ test('money: a month of extras, each can be tapped away; labelled as an example'
   assert.match(read('challenge-week.js'), /Beispielbeträge für eine Person, nicht deine echten Ausgaben\./);
 });
 
-test('the page: insulin-friendly first, the dishes as pictures, the start card; joined it counts down', () => {
+/* 1 Jan 2027, rewritten (the owner: "everything in the bento box style ... too many clicks"): one tray of boxes. Before: badges, a big number in a ring and a separate start card */
+test('the page: insulin-friendly first, one button, the dishes as pictures; joined it counts down', () => {
   const W = load(), C = W.LowiChallenge;
   const intro = C.html();
-  assert.match(intro, /cwk-badge on">[^<]*Insulinfreundlich/);
-  assert.match(intro, /Kein Zucker/); assert.match(intro, /Kein Junkfood/);
-  assert.equal((intro.match(/class="cwk-dish"/g) || []).length, 7);
-  assert.match(intro, /data-cwk="join">Ich bin dabei</);
+  assert.match(intro, /^<section class="bx-t bx-high bx-top bx-k-amber cb-head cwk-hero">/); assert.match(intro, /Insulinfreundlich nachgebaut, ohne Zucker/);
+  assert.equal((intro.match(/class="cwk-dish"/g) || []).length, 7); assert.equal((intro.match(/bx-high/g) || []).length, 1, 'one bright box');
+  assert.match(intro, /data-cwk="join">Ich bin dabei</); assert.ok(intro.indexOf('data-cwk="join"') < intro.indexOf('cwk-dishes'), 'the button stands in the first box');
   W.localStorage.setItem(C.KEY, JSON.stringify({ start: C.ymd(new Date(Date.now() + 2 * 864e5)) }));
   const wait = C.html();
-  assert.match(wait, /class="cwk-big">2</); assert.match(wait, /Tage bis zum Start/);
+  assert.match(wait, /<h2 class="cb-name">2 Tage bis zum Start</); assert.match(wait, /data-cwk="now">/);
   assert.doesNotMatch(wait, /data-cwk="ate"/, 'nothing to tick before the start');
+});
+test('a week nobody ticked was not done: it starts from the beginning; with a tick it is', () => {
+  const W = load(), C = W.LowiChallenge, start = C.ymd(new Date(Date.now() - 9 * 864e5));
+  W.localStorage.setItem(C.KEY, JSON.stringify({ start, ate: {} })); assert.match(C.html(), /data-cwk="join"/); assert.doesNotMatch(C.html(), /Woche geschafft/);
+  W.localStorage.setItem(C.KEY, JSON.stringify({ start, ate: { [start]: { 1: 1 } } })); assert.match(C.html(), /Woche geschafft!/); assert.match(C.html(), /1 Mahlzeiten abgehakt/);
+});
+test('day 1 has no yesterday: its lunch is cooked once, not "left over from yesterday"; while the week runs the meals come first', () => {
+  const W = load(), C = W.LowiChallenge; W.localStorage.setItem(C.KEY, JSON.stringify({ start: C.ymd(new Date()), ate: {} }));
+  const h = C.html(); assert.match(h, /Tag 1 von 7/); assert.doesNotMatch(h, /Rest von gestern/); assert.match(h, /data-rest="2"/); assert.ok(h.indexOf('cwk-mrow') < h.indexOf('cwk-dishes') && h.indexOf('cwk-listbtn') < h.indexOf('cwk-dishes'));
+  W.localStorage.setItem(C.KEY, JSON.stringify({ start: C.ymd(new Date(Date.now() - 864e5)), ate: {} })); assert.match(C.html(), /Rest von gestern/);
 });
 
 test('in place under the games bar, not a new page', () => {

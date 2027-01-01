@@ -172,7 +172,7 @@
       c.querySelectorAll('.r5-mini [data-td="addtoday"]').forEach(x => { x.hidden = true; x.setAttribute('aria-hidden', 'true'); });
       const mini = c.querySelector('.r5-mini'); if (mini && ![...mini.children].some(x => !x.hidden)) mini.hidden = true;
     });
-    D.querySelectorAll('[data-td="addtoday"]:not([data-ate-lbl])').forEach(x => { if (x.id === 'r3kTd' || x.hidden) return; x.setAttribute('data-ate-lbl', '1'); x.setAttribute('data-noi18n', ''); x.textContent = t('later'); });
+    D.querySelectorAll('[data-td="addtoday"]:not([data-ate-lbl])').forEach(x => { if (x.id === 'r3kTd' || x.hidden) return; x.setAttribute('data-ate-lbl', '1'); x.setAttribute('data-noi18n', ''); const lb = x.classList.contains('bx-t') && x.querySelector('b'); (lb || x).textContent = t('later'); });
   }
   let q = 0; const soon = () => { if (q) return; q = (W.requestAnimationFrame || setTimeout)(() => { q = 0; try { decorate(); } catch (e) { } }); };
   try { new MutationObserver(soon).observe(D.body || D.documentElement, { childList: true, subtree: true }); } catch (e) { }

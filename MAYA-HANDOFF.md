@@ -3015,3 +3015,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027, evening: The Kitchen (talk once, next meal, your day two ways) replaces the Food room; three tabs Today, Kitchen, Gym; cycle is a page of Today; all painted food pictures are out.
 - 1 Jan 2027: "What I eat in a day": one before/after video out of the Kitchen, through the Studio (m167).
 - 1 Jan 2027: the overnight 3D video ("Axiom Animator") is built and hidden until its engine pack arrives (m168, TICKETS AXIOM-ON).
+- 1 Jan 2027, night: the Kitchen is one page of boxes, filled by tapping or by the person's own assistant (`eat-in`), no AI of the app; recipe, cook mode, Shop it (one list) and Fakeaway week are bento (m169).

@@ -1,6 +1,5 @@
-/* LOWiSPIKE: the Kitchen (eat-kitchen.js, 1 Jan 2027). Made of the bento parts (bento.css); here only what is its own. In the room
-   (redesign-ward.js moves it in, data-w3emb) it has no Back; opened by itself it is a page with one. Nothing moves except the line that
-   shows how loud the voice is, and the small mark while the words are being read. */
+/* LOWiSPIKE: the Kitchen (eat-kitchen.js, 1 Jan 2027; one page since that afternoon). Made of the bento parts (bento.css); here only what
+   is its own. In the room (redesign-ward.js moves it in, data-w3emb) it has no Back; opened by itself it is a page with one. Nothing moves. */
 .ek-ovl{position:fixed;inset:0;z-index:60;overflow:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 24px);background:var(--gr,#050505);color:#fff}
 .ek{max-width:560px;margin:0 auto;color:#fff}
 .ek p,.ek h2,.ek h3,.ek ul{margin:0}
@@ -9,52 +8,45 @@
 .ek-box{gap:8px}
 .ek-ovl[data-w3emb] .ek-box{padding:0;border:0;border-radius:0;background:none;box-shadow:none}   /* the room is the tray already */
 .ek .bx-t{padding:14px}
-.ek .ek-talk h2{font-size:30px!important;font-weight:800!important;line-height:1.1;letter-spacing:-.02em;color:#fff!important}
 .ek .ek-lead{margin:6px 0 14px;font-size:18px;font-weight:500;line-height:1.35;color:#eef3f6}
 .ek .ek-pl{margin:0 8px 12px}
 .ek .ek-ph{padding:4px 8px 8px}.ek .ek-ph h2{font-size:25px!important;font-weight:800!important;color:#fff!important}
 .ek .bx-btn{min-height:58px;font-size:19px!important;font-weight:800!important;color:#04211f!important}
 .ek .bx-btn.is-ghost{min-height:48px;color:#fff!important;font-size:17px!important}
-.ek .ek-mic.ek-mic{min-height:72px;font-size:21px!important}.ek-mic svg{width:30px;height:30px}
-.ek-hints{margin:14px 0 12px}
-.ek-hints p{font-size:16px;font-weight:700;color:#fff}
-.ek-hints ul{margin-top:6px!important;padding:0;list-style:none}
-.ek-hints li{position:relative;margin:0;padding:3px 0 3px 18px;font-size:16px;line-height:1.35;color:#dfe7ec}
-.ek-hints li::before{content:"";position:absolute;left:2px;top:12px;width:7px;height:7px;border-radius:2px;background:#5eead4}
-.ek-or{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.ek .ek-or button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:6px 4px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(255,255,255,.07);color:#fff!important;font:inherit!important;font-size:15px!important;font-weight:700!important;line-height:1.15!important;text-align:center;cursor:pointer}
-.ek .ek-small{margin-top:10px;font-size:14px;line-height:1.4;color:#c9d3da}
-.ek-quiet{margin:14px 8px 0!important;font-size:16px;text-align:center;color:#c9d3da}
 .ek .ek-link{display:block;box-sizing:border-box;width:100%;min-height:46px;margin-top:4px;padding:8px;border:0;background:none;color:#bff6ea!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer}
-.ek-rec p{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}.ek-rec .ek-clock{margin-left:auto;font-variant-numeric:tabular-nums}
-.ek-dot{width:14px;height:14px;border-radius:50%;background:#ff5d52}
-.ek-lev{display:block;height:8px;margin:12px 0 14px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
-.ek-lev i{display:block;height:100%;border-radius:4px;background:#5eead4;transform:scaleX(.02);transform-origin:0 50%}
-.ek-work{display:flex;align-items:center;gap:12px;min-height:72px;font-size:18px;line-height:1.35}
-.ek-spin{flex:none;width:24px;height:24px;border:3px solid rgba(255,255,255,.25);border-top-color:#5eead4;border-radius:50%;animation:ekspin 1s linear infinite}
-@keyframes ekspin{to{transform:rotate(360deg)}}
-.ek-lab{display:block;margin-bottom:8px;font-size:16px;font-weight:700}
 .ek .ek-in{display:block;box-sizing:border-box;width:100%;min-height:52px;margin:0 0 10px;padding:12px;border:1px solid rgba(255,255,255,.34);border-radius:14px;background:#0b0b0b!important;color:#fff!important;font:inherit;font-size:17px;line-height:1.4;resize:vertical}
 .ek .ek-in::placeholder{color:#a9b5bd;opacity:1}
 .ek .lwn-box{margin-bottom:12px}
-/* after the first talk: one small row, one meal, one picture of the day */
-.ek .ek-more.ek-more{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;font:inherit}
-.ek-more b{flex:1;font-size:17px;font-weight:800}.ek-more>svg,.ek-row>svg{flex:none}
 .ek .ek-next h2{font-size:16px!important;font-weight:700!important;color:#ffd9ab!important}
 .ek-pic{display:block;width:100%;height:clamp(130px,25vh,300px);margin-top:10px;border-radius:12px;object-fit:cover;background:#1c1712}
 .ek .ek-name{margin-top:8px;font-size:25px;font-weight:800;line-height:1.14;letter-spacing:-.015em;overflow-wrap:anywhere}
 .ek .ek-nums{margin-top:8px;font-size:18px;font-weight:700;color:#7ff5e2;font-variant-numeric:tabular-nums}
 .ek .ek-sub{margin-top:5px;font-size:16px;line-height:1.35;color:#e8edf2}
-.ek-next .bx-btn{margin-top:14px}
-.ek .ek-two.ek-two{font:inherit;text-align:left}
-.ek-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ek-h b{flex:1;font-size:18px;font-weight:800}.ek-h small{font-size:14px;color:#d5d9e2}
-.ek-b{display:block;margin-bottom:12px}
-.ek-bt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:17px}.ek-bt b{font-weight:700}.ek-bt em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
-.ek-b-friendly .ek-bt em,.ek-tab .ek-good{color:#7ff5e2}
-.ek-bar{display:block;height:8px;margin:6px 0 5px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
-.ek-bar i{display:block;height:100%;border-radius:4px;background:#ffb866}.ek-b-friendly .ek-bar i{background:#5eead4}
-.ek-b small{display:block;font-size:14px;line-height:1.35;color:#d5dde3;font-variant-numeric:tabular-nums}
-.ek-wk{display:block;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font-size:16px;font-weight:700}
+/* the food tiles: a symbol, its name, a tap */
+.ek .ek-start h2{font-size:30px!important;font-weight:800!important;line-height:1.1;letter-spacing:-.02em;color:#fff!important}.ek .ek-start .ek-lead{margin-bottom:0}
+.ek .ek-gh{padding-top:12px}
+.ek .ek-f.ek-f{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:10px 5px;text-align:center}
+.ek-f i{font-size:34px;line-height:1;font-style:normal}.ek-f b{max-width:100%;font-size:15px;font-weight:700;line-height:1.15;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.ek .ek-f.ek-f.on,.ek .ek-f.ek-f.on b{color:#04211f!important}.ek .ek-f.ek-f.on{border-color:#5eead4;background:#5eead4;box-shadow:0 0 22px -5px rgba(94,234,212,.8)}
+.ek .ek-fm.ek-fm{min-height:48px;padding:8px 12px;font-size:16px;font-weight:700;text-align:center}
+.ek-go{position:sticky;z-index:3;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);margin:4px 0}.ek-go[hidden]{display:none}.ek .ek-go.is-still{position:static}
+.ek-ovl[data-w3emb] .ek-go{bottom:12px}
+.ek-go .bx-btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 5px rgba(12,12,12,.92),0 10px 26px rgba(0,0,0,.7)}
+/* the assistant's box */
+.ek-tell .bx-btn{margin-top:12px;text-decoration:none}
+.ek-steps{margin:2px 0 0;padding:0;list-style:none}.ek-steps li{display:flex;align-items:flex-start;gap:11px;margin:0;padding:6px 0;font-size:17px;line-height:1.35}.ek-steps .bx-i{width:32px;height:32px;border-radius:10px}.ek-steps span{flex:1;min-width:0;padding-top:4px}
+.ek-msg{display:block;margin-top:8px;padding:10px;border-radius:10px;background:#0b0b0b;font-size:14px;line-height:1.4;quotes:none;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.ek .ek-stand{margin-top:8px;font-size:16px;font-weight:700;color:#e6d6ff}
+/* the next meal's two buttons, a meal's tile, a small box */
+.ek-do{display:flex;gap:7px;margin-top:14px}.ek-do .bx-btn{flex:1 1 0;min-width:0;min-height:58px!important;padding:8px 10px}.ek-do svg{flex:none}
+.ek .ek-two h3{margin-bottom:10px}.ek .ek-two .ek-small{margin-top:10px}
+.ek .ek-m.ek-m,.ek .ek-s.ek-s{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:96px;font:inherit;text-align:left;text-decoration:none}
+.ek-m b,.ek-s b{max-width:100%;font-size:17px;font-weight:800;line-height:1.18;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.ek-m small,.ek-s small{font-size:14px;line-height:1.3;color:#e2e8ec}.ek-m svg{vertical-align:-3px;margin-right:4px}
+.ek-was{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2;color:#ffd9ab!important}.ek-was i{font-size:21px;font-style:normal}.ek-was span{min-width:0;overflow-wrap:anywhere}
+.ek-m img{width:100%;height:92px;border-radius:10px;object-fit:cover}
+.ek-s .bx-i{margin-bottom:3px}
+.ek-film video{display:block;max-width:100%;max-height:62vh;aspect-ratio:9/16;margin:10px auto;border-radius:14px;background:#000;object-fit:contain}
 /* the pages */
 .ek-page{padding:4px 0 90px}
 .ek h3{font-size:18px!important;font-weight:800!important;line-height:1.25;color:#fff!important}
@@ -65,32 +57,22 @@
 .ek-tab td,.ek-tab thead th{white-space:nowrap}.ek-tab th,.ek-tab td{padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.12);text-align:right;font-weight:700;color:#fff}
 .ek-tab th:first-child,.ek-tab td:first-child{text-align:left}.ek-tab tbody th{font-weight:500;color:#e2e7ec}.ek-tab thead th{font-size:15px;color:#e2e7ec}
 .ek .ek-tab .ek-good{color:#7ff5e2}
-.ek .ek-wkb{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:50px;margin-top:10px;padding:8px 12px;border:1px solid rgba(255,255,255,.26);border-radius:12px;background:rgba(255,255,255,.06);color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;text-align:left;cursor:pointer}
-.ek-miss p{margin-bottom:10px!important;font-size:16px;line-height:1.35}
-.ek-pairs ul{margin-top:8px!important;padding:0;list-style:none}
-.ek-pairs li{margin:0;padding:12px 0;border-top:1px solid rgba(255,255,255,.14)}
-.ek-from{display:block}.ek-from b,.ek-it b{display:block;font-size:17px;font-weight:700;overflow-wrap:anywhere}.ek-from small,.ek-it small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:#d2dae0}
-.ek .ek-pairs li>button{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:58px;margin-top:8px;padding:9px 11px;border:1px solid rgba(94,234,212,.5);border-radius:13px;background:rgba(94,234,212,.09);color:#fff!important;font:inherit!important;text-align:left;cursor:pointer}
-.ek-pairs li>button>span{flex:1;min-width:0}.ek-pairs li>button b{display:block;font-size:17px;font-weight:800;line-height:1.2}.ek-pairs li>button small{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:#bff6ea}.ek-pairs li>button svg{flex:none}
-.ek-pairs li>button img{flex:none;width:58px;height:58px;border-radius:10px;object-fit:cover}
-.ek-keep{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:15px;color:#c9d3da}
 .ek-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .ek .ek-chip{min-height:46px;padding:8px 14px;border:1px solid rgba(255,255,255,.3);border-radius:13px;background:rgba(255,255,255,.07);color:#fff!important;font:inherit!important;font-size:16px!important;font-weight:700!important;cursor:pointer}
 .ek .ek-chip.on{border-color:#5eead4;background:#5eead4;color:#04211f!important}
 .ek-q .ek-in{margin:10px 0 0!important}
 .ek-it{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}.ek-it span{flex:1;min-width:0}
-.ek .ek-it button{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid rgba(255,255,255,.26);border-radius:12px;background:none;color:#fff!important;cursor:pointer}
+.ek-it b{display:block;font-size:17px;font-weight:700;overflow-wrap:anywhere}.ek-it small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:#d2dae0}
+.ek .ek-it button{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid rgba(255,255,255,.26);border-radius:12px;background:rgba(255,255,255,.07);color:#fff!important;font:inherit!important;font-size:24px!important;font-weight:700!important;line-height:1!important;cursor:pointer}.ek .ek-it .ek-rm{background:none}
 .ek-notes p{font-size:15px;line-height:1.4;color:#e2e7ec}.ek-notes p+p{margin-top:8px!important}
 .ek .ek-row.ek-row{display:flex;align-items:center;gap:12px;min-height:56px;text-align:left;font:inherit}
+.ek .ek-tell0{text-decoration:none}.ek-row>svg{flex:none}
 .ek-row>span{flex:1;min-width:0}.ek-row b{font-size:16px;font-weight:800}.ek-row small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:#e8edf2}
 .ek button:focus-visible,.ek textarea:focus-visible,.ek input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-/* 1 Jan 2027: the day as one video: upright, whole, never higher than the screen */
-.ek-film0{grid-column:1/-1;display:grid;min-width:0}.ek-film0:empty{display:none}.ek-film video{display:block;max-width:100%;max-height:62vh;aspect-ratio:9/16;margin:10px auto;border-radius:14px;background:#000;object-fit:contain}
 /* the Fakeaway week (challenge-week.js) as a page: its own pane lies in the page, the page scrolls */
 .ek-chal{max-width:720px;margin:0 auto}
 .ek-chal .cwk-pane{position:relative;inset:auto;top:auto;z-index:auto;animation:none}
 .ek-chal .cwk-scroll{position:relative;inset:auto;overflow:visible;padding:2px 4px 24px}
 .ek-chal .cwk-sheet{position:fixed;z-index:5}
-@media (max-width:360px){.ek .ek-seg{gap:3px}.ek .ek-seg button{padding:2px 0;font-size:14px!important}.ek-tab{font-size:15px}.ek-tab thead th{font-size:14px}.ek .ek-or button{font-size:14px!important}}
+@media (max-width:360px){.ek .ek-seg{gap:3px}.ek .ek-seg button{padding:2px 0;font-size:14px!important}.ek-tab{font-size:15px}.ek-tab thead th{font-size:14px}.ek .ek-f b{font-size:14px}.ek .ek-m.ek-m,.ek .ek-s.ek-s{padding:11px 10px}}
 @media (max-height:700px){.ek .ek-name{font-size:22px}.ek-pic{height:clamp(96px,20vh,140px)}}
-@media (prefers-reduced-motion:reduce){.ek-spin{animation:none}}

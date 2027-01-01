@@ -30,41 +30,40 @@ test('Cook it and Shop it come as one equal pair', () => {
 test('the pair is on the Cook tab, the shuffle pick and every recipe', () => {
     assert.ok(html.includes('<div class="cs-pair cs-hub" id="csHub"><button type="button" class="cs-btn cs-cook" data-lc="hubcook">'), 'Cook tab hub');
     assert.ok(html.includes('LowiCS.pair(f.id, {cls:"r5-btns"'), 'shuffle pick');
-    assert.ok(html.includes('LowiCS.pair(r.id, {cls:"p2-start p2-up p2-cs", cook:\'data-p2="cook"\', cookId:"p2Start", shopId:"p2Shop", close:true'), 'recipe screen');
+    assert.ok(html.includes('LowiCS.pair(r.id, {cls:"cb-pair", cook:\'data-p2="cook"\', cookId:"p2Start", shopId:"p2Shop", close:true'), 'recipe screen');
     /* hub: Cook opens the picked or planned recipe, Shop opens the cart with the pick */
     assert.ok(html.includes('case "hubshop":') && html.includes('case "hubcook":'));
     /* Shop it works for swaps/meals on the recipe screen too */
     assert.ok(html.includes('LowiP2.rec && /^(m_|t_)/.test(String(id)) ? LowiP2.rec(id) : null'));
 });
 
-test('Shop it: glass close in the header, never over an action', () => {
-    const r = fnSrc('lcRender0');
-    assert.ok(r.includes('<button class="cs-x" data-lc="close" aria-label="\' + (window.LowiLang ? LowiLang.t("Close") : "Close") + \'">'), 'own close in the header, labelled in the user\'s language');
-    assert.ok(r.indexOf('cs-x') < r.indexOf('lc-body'), 'close sits above the body, not in the footer');
+/* 1 Jan 2027, rewritten (the owner: "everything in the bento box style ... too many clicks") */
+test('Shop it: its own Back on the page, never over an action', () => {
+    const r = fnSrc('lcRender0'), B = fs.readFileSync(path.join(__dirname, '..', 'cook-bento.css'), 'utf8');
+    assert.ok(r.includes('<button type="button" class="cs-x" data-lc="close" aria-label="\' + (window.LowiLang ? LowiLang.t("Close") : "Close") + \'">'), 'own close, labelled in the user\'s language');
+    assert.ok(r.indexOf('cs-x') < r.indexOf('lc-body'), 'close sits above the body');
     /* 30 Dec 2026 (owner: "going from room to room ... takes too long, like 1 second"): the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
-    assert.match(fs.readFileSync(path.join(__dirname, '..', 'page-flags.js'), 'utf8'), /flag\('on-list', has\(id\('lsCart'\), 'open'\) \|\| has\(id\('lcShop'\), 'open'\)\)/);
-    assert.ok(css.includes('html.on-list:not(#_) #whX { display: none !important; }'), 'the Today X never floats over Shop at ...');
-    assert.match(css, /:is\(#lsCart, #lcShop\) \.cs-x \{[^}]*width: 44px; height: 44px;[^}]*border-radius: 50%/);
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'page-flags.js'), 'utf8'), /flag\('on-list', has\(id\('lsCart'\), 'open'\)\)/);
+    assert.ok(css.includes('html.on-list:not(#_) #whX { display: none !important; }'), 'the Today X never floats over Shop it');
+    assert.match(B, /#lsCart \.cs-x\{[^}]*width:46px;height:46px/); assert.match(B, /#lsCart \.lc-body\{[^}]*\+ 66px\)/, 'the list starts under Back'); assert.match(B, /#lsCart::before\{/, 'rows fade out under Back');
+    assert.match(html, /#lsCart\{position:fixed;inset:0;z-index:249;/, 'a whole page over the bar, the tabs and the gift');
 });
 
-test('Shop it: no gold, no grid sketch, compact stores, all functions kept', () => {
+/* 1 Jan 2027, rewritten (the owner: "everything in the bento box style ... too many clicks"): one page with one list. Gone: the drawn cart you dragged things into, the second list, "Order online", the separate Switch line */
+test('Shop it: one list in boxes, no gold; the cheapest shop says so; nothing is dragged', () => {
     const r = fnSrc('lcRender0');
-    for (const k of ['data-lc="store"', 'data-lc="meal"', 'data-lc="addmeal"', 'id="lcCart"', 'id="lcIn"', 'id="lcShelf"', 'data-lc="copy"', 'data-lc="shop"', 'data-lc="order"', 'LowiK9.entry()', 'lc-cheap'])
-        assert.ok(r.includes(k), 'keeps ' + k);
-    assert.ok(!r.includes('lc-cmp'), 'the big compare card is gone: the chips say the price, a one-line Switch says the saving');
-    assert.ok(r.includes('class="cs-save" data-lc="store"'));
-    assert.ok(css.includes('html body #lsCart .lc-handle, html body #lsCart .lc-wheels { display: none !important; }'), 'no wire-cart drawing');
+    for (const k of ['data-lc="store"', 'data-lc="meal"', 'data-lc="addmeal"', 'id="lcShelf"', 'data-lc="copy"', 'data-lc="tick"', 'data-lc="shopdone"', 'data-lc="tile"', 'cb-cheap', 'class="cb-tools"', 'class="bx cb-box"'])
+        assert.ok(r.includes(k), 'has ' + k);
+    for (const k of ['lcBindDrag', 'lc-handle', 'lc-wheels', 'lc-ghost', 'data-lc="order"', 'data-lc="shop"']) assert.ok(!html.includes(k), 'gone: ' + k);
+    assert.equal((r.match(/bx-high/g) || []).length, 1, 'one bright box');
     assert.ok(!/(202, ?161, ?90|#e7c48a|#caa15a|gold)/i.test(css.replace(/no gold/gi, '')), 'no gold or beige in Shop it');
     assert.ok(css.includes('html body .k9-eic { background: var(--wh-glass-bg'), 'search tile is blue glass');
-    assert.ok(css.includes('html body #lsCart .lc-st.on { background: var(--cs-glass)'));
-    assert.ok(css.includes('html body #lsCart .lc-stage { width: auto; height: auto;'), 'companion-birth.css .lc-stage (200x200) must not squeeze the cart');
 });
 
-test('in the store: the cart items tick off, at the cart store, and Done counts them as bought', () => {
-    assert.ok(html.includes('case "shop": lcShopOpen(); break;'), 'Shop at ... opens the cart list, not the Today list');
-    const s = fnSrc('lcShopRender');
-    assert.ok(s.includes('lcItems().filter(lcIn)') && s.includes('data-lc="stick"') && s.includes('data-lc="shopdone"') && s.includes('cs-bar'));
-    assert.ok(fnSrc('lcRender0').includes('data-lc="tick"'), 'tick right in the cart list too');
+/* 1 Jan 2027, rewritten (the owner: "everything in the bento box style ... too many clicks") */
+test('in the store: the same list is ticked off, and Done counts them as bought', () => {
+    const r = fnSrc('lcRender0');
+    assert.ok(r.includes('data-lc="tick"') && r.includes('aria-pressed="\' + on + \'"') && r.includes('(nGot ?'), 'Done comes with the first tick');
     assert.ok(html.includes('Object.keys(g).forEach(k => { S.td.got[k] = 1; }); lcState().got = {}; save();'));
     /* first open picks the cheapest store when you never chose one */
     assert.ok(html.includes('if (!opts.store && !lcState().picked) {'));

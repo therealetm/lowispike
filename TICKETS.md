@@ -476,3 +476,6 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 - **2. Serve it:** `studio/axiom/axiom-<version>.zip` and the five world pictures; `studio/axiom.js` shows those pictures instead of the drawn worlds.
 - **3. One real video** from the page to the finished film with a real assistant. Then `AX.pack` and a server deploy of `studio-mcp`.
 - **4. With the same release:** School lesson "Axiom Animator: your overnight video", with the line "Set it going before bed. Post it after breakfast."; ONBOARDING.md and the pay page's list; the privacy page (the figure's settings are kept in the account, the photo is not uploaded).
+## KITCHEN-QUICK — the quick way to talk to the Kitchen, for when it is paid for (1 Jan 2027)
+- **State:** parked. `eat-talk.js` (record, type, receipt photo, bank file) is in the repository and not loaded; `lowi-ai` has the reading (`action: 'eat'`) behind `EAT_ON = false`.
+- **To switch on:** decide who may use it (for example members), set `EAT_ON`, load `eat-talk.js`, give it a box in `eat-kitchen.js`, put Google back into the Kitchen lines of `privacy.html`, and show the limit before the tap.

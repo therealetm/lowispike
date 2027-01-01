@@ -42,8 +42,8 @@ test('members found line reads in the user\'s language', () => {
 
 test('Shop it prices: decimal point in English, comma in German and Spanish', () => {
   assert.equal(load('en').lcEur(1.89), '€1.89');
-  assert.equal(load('de').lcEur(1.89), '€1,89');
-  assert.equal(load('es').lcEur(0.1), '€0,10');
+  assert.equal(load('de').lcEur(1.89), '1,89 €');
+  assert.equal(load('es').lcEur(0.1), '0,10 €');
 });
 
 test('"Any store" has a German and Spanish row', () => {

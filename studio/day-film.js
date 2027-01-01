@@ -25,10 +25,10 @@
   function sum(k) { var x = C.daySum(ST.rows, k); return '<div class="df-sum df-' + k + '"><b>' + esc(t(k === 'u' ? 'un' : 'fr')) + '</b>' + C.dayNums(x, L).map(function (y, n) { return n ? '<span>' + esc(y).replace('Kohlenhydrate', 'Kohlen&shy;hydrate') + '</span>' : '<strong>' + esc(y) + '</strong>'; }).join('') + '</div>'; }
   function html() {
     var no = guest(), PL = W.StudioPlan, all = C.daySec(ST.rows.length);
-    return '<p class="df-lead">' + esc(t('lead')) + '</p><div class="df-two bx-t bx-top bx-k-violet">' + sum('u') + sum('f') + '</div>' +
+    return '<div class="bx df-box"><p class="df-lead">' + esc(t('lead')) + '</p><div class="df-two bx-t bx-top bx-k-violet">' + sum('u') + sum('f') + '</div>' +
       '<section class="bx-t bx-k-amber df-list"><h2>' + esc(t('list')) + '</h2><ul>' + ST.rows.map(function (x) { return '<li><span>' + esc(x.u.n) + '</span><i aria-hidden="true">→</i><b>' + esc(x.f.n) + '</b></li>'; }).join('') + '</ul><p>' + esc(t('est')) + '</p></section>' +
       (no ? '<p class="df-note">' + esc(t('guest')) + '</p><button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-df="join"><span>' + esc(t('join')) + '</span></button>'
-        : '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-df="go"' + (ST.busy ? ' disabled' : '') + '><span>' + esc(t('go')) + '</span></button><p class="df-note">' + esc(t('goS')) + ' ' + esc(t('mute')) + '</p>' + (PL ? PL.lineHTML(PL.get().more ? all : C.PLAN.sec) : '') + '<p class="df-note">' + esc(t('priv')) + '</p>' + (W.StudioMe ? W.StudioMe.card() : ''));
+        : '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-df="go"' + (ST.busy ? ' disabled' : '') + '><span>' + esc(t('go')) + '</span></button><p class="df-note">' + esc(t('goS')) + ' ' + esc(t('mute')) + '</p>' + (PL ? PL.lineHTML(PL.get().more ? all : C.PLAN.sec) : '') + '<p class="df-note">' + esc(t('priv')) + '</p>' + (W.StudioMe ? W.StudioMe.card() : '')) + '</div>';
   }
   function paint() { var el = P.get(PID), b = el && el.querySelector('.st-pg-b'); if (b && ST) b.innerHTML = html(); }
   function open(o) {

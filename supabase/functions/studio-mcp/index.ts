@@ -183,7 +183,7 @@ async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
     /* the person's own photos and voice: pointed at, never copied, so what they delete is gone from here at once */
     j.me = me;
     /* 31 Dec 2026: with the close pictures of the scan and the character sheet: one request for all of them */
-    if (p.make !== "photo" && !(CC.isAx(p) && p.mine !== true)) { const l = CC.meFiles(me, p.me === false) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
+    if (p.make !== "photo" && !(CC.isAx(p) && p.mine !== true)) { const l = CC.meFiles(CC.meFor(me, p), p.me === false) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     /* night: the place it is filmed in, from the person's own photos of it */
     if (p.make !== "photo") { const l = CC.placeFiles(me, p) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     if (out.length) j.inputs = out;
@@ -1050,6 +1050,7 @@ async function app(req: Request): Promise<Response> {
       b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like, typeof b.where === "string" ? b.where : "");
       /* 30 Dec 2026: on the free plan only the best 15 seconds of a food video move, so it fits the week; the person can choose otherwise at the preview */
       if (kind === "food_video") b.loop = (await planRow(me.uid)).more === true ? 0 : CC.PLAN.sec;
+      if (day) b.place = CC.homeOf(await meRow(me.uid));      /* 1 Jan 2027, night: a day is filmed in one home: their own kitchen, if its photos are saved, never the car */
       const payload = day ? CC.dayJobOf(b) : kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
       /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */

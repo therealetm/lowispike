@@ -262,6 +262,7 @@ function storeOf(uid: string, owner: boolean) {
     jobNext: () => nextOf(uid, owner),
     work: (wait: number, wake: string) => workFor(uid, wait, wake),
     answer: (id: string, o: Row) => answerFor(uid, id, o),
+    usage: (u: Row) => usageIn(uid, u),
     jobStatus: async (id: string, wait: number) => { const j = await waitFor(uid, id, wait); if (j && !j.me) j.me = await meRow(uid); if (j && (CC.isApproved(j) || CC.reviewOf(j) || CC.editLive(j))) { j.approved = await approvedIn(uid, j); if (CC.reviewOf(j)) await lookSet(uid, id, "seen"); else if (CC.editLive(j)) await editSet(uid, id, "seen"); } return j; },
     jobLook: async (id: string, what: string, o: Row) => UUID.test(id) ? lookIn(uid, id, what, o) : null,
     voices: async (id: string, o: { list: Row[]; picked: string }) => { const j = await jobOf(uid, id); return j && CC.OPEN_STATES.indexOf(String(j.state)) >= 0 ? voicesIn(uid, j, o) : null; },
@@ -428,7 +429,7 @@ async function workFor(uid: string, wait: number, wake = "", o: { send?: string;
       for (const a of l) if (a.kind === "talk") a.body = { ...(a.body || {}) as Row, prompt: CC.talkSay() };
       const at = paths.length ? await signedAll(paths) : {};
       for (const a of l) { const p = str((((a.body || {}) as Row).out as Row | undefined)?.path); if (p.startsWith(uid + "/asks/") && !p.includes("..")) at[p] = await signedUpload(p); }      /* a file it makes: where it puts it */
-      return CC.workDoc(l, at, { busy: r.busy === true, video, send: o.send || "" }) as Row;
+      return CC.workDoc(l, at, { busy: r.busy === true, video, send: o.send || "", usage: o.send ? o.send.replace(/answer$/, "usage") : CC.fnUrl(URL0) + "/usage" }) as Row;
     }
     if (o.left && o.left()) return CC.workDoc([], {}, { busy: true }) as Row;      /* nobody listens any more: nothing is handed to them */
     await nap(Math.min(left, r.busy === true ? 1200 : 2500));
@@ -461,10 +462,16 @@ async function answerFor(uid: string, id: string, o: { answer?: unknown; note?: 
   if (given && r === "ok" && a.away === true && a.kind !== "listen") await toPhones(uid, (l) => ({ t: CC.t("ntAsk", l), b: CC.t("ntAskB", l, { x: String(a.title || "").slice(0, 80) }) })).catch(() => 0);
   return { ok: true, note: given ? "It is in the Studio. Ask for work again." : "Your person sees why. Ask for work again." };
 }
+/* 1 Jan 2027, night: clips made outside the Studio count too */
+const usageIn = (uid: string, u: Row) => call("studio_usage_report", { p_uid: uid, p_clips: u.clips, p_days: u.days, p_full: u.full, p_tz: u.tz }) as Promise<Row>;
 /* the two plain addresses of the same: /work and /answer, with the assistant's key or behind a pass */
 async function workDoor(req: Request, uid: string, door: string, b: Row, send = ""): Promise<{ status: number; body: Row }> {
   const q = new URL(req.url).searchParams, arg = (k: string) => b[k] !== undefined ? b[k] : q.get(k) ?? undefined;
   if (door === "work") { const w = arg("wait"); return { status: 200, body: await workFor(uid, w === undefined ? 0 : Number(w) || 0, str(arg("wake")), { send, left: () => req.signal?.aborted === true }) }; }
+  if (door === "usage") {
+    const u = CC.usageOf({ ...b, clip: (Array.isArray(b.clip) ? b.clip : b.clip ? [b.clip] : []).concat(q.getAll("clip")), full: arg("full"), tz: arg("tz") }, Date.now()) as Row;
+    return u.error ? { status: 400, body: { ok: false, note: u.error } } : { status: 200, body: CC.usageSays(await usageIn(uid, u)) as Row };
+  }
   const r = await answerFor(uid, str(arg("id")), { answer: arg("answer"), note: str(arg("note")), why: str(arg("why")) });
   return { status: r.error ? 400 : 200, body: r.error ? { ok: false, note: r.error } : r };
 }
@@ -474,7 +481,8 @@ async function keyDoor(req: Request, door: string): Promise<Response> {
   const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") || ""); if (!m || !CC.tokenOk(m[1])) return ask401(!!m);
   if (!CC.originOk(req.headers.get("origin"))) return openOut(403, { error: "origin" });
   try {
-    const w = await call("studio_connect_use", { p_hash: await sha256(m[1]), p_max: CC.LIMITS.calls }) as Row | null;
+    let w = await call("studio_connect_use", { p_hash: await sha256(m[1]), p_max: CC.LIMITS.calls }) as Row | null;
+    if (!w && door === "usage") { const u = await call("studio_usage_key", { p_hash: await sha256(m[1]) }); if (u) w = { uid: u }; }      /* a key for this one thing */
     if (!w || typeof w.uid !== "string" || !UUID.test(w.uid)) return ask401(true);
     if (w.over === true) return openOut(429, { error: "slow_down" });
     const b = req.method === "POST" ? await fields(req, CC.LIMITS.body) : {}; if (!b) return openOut(400, { error: "invalid_request" });
@@ -842,7 +850,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
   const arg = (k: string) => str(b[k]) || q.get(k) || "";
   const list = (k: string) => { const v = b[k]; return (Array.isArray(v) ? v.map(String) : q.getAll(k).concat(typeof v === "string" ? [v] : [])).map((x) => x.trim()).filter(Boolean).slice(0, CC.PASS.files); };
   try {
-    if (act === "work" || act === "answer") { const r = await workDoor(req, uid, act, b, CC.passUrl(URL0, token) + "/answer"); return passOut(r.status, r.body); }
+    if (act === "work" || act === "answer" || act === "usage") { const r = await workDoor(req, uid, act, b, CC.passUrl(URL0, token) + "/answer"); return passOut(r.status, r.body); }
     const mine = (await jobsOf(uid)).filter((j) => !only || j.id === only), open = mine.filter((j) => CC.OPEN_STATES.indexOf(String(j.state)) >= 0 || (only && (CC.reviewOf(j) || CC.editLive(j))));
     if (!act) {
       /* opening the page is the start of the work; a chat program that only draws a preview of the link is not an assistant */
@@ -1243,7 +1251,7 @@ Deno.serve((req) => {
   if (d.door === "link") return link(req, d.token);
   if (d.door === "pass") return pass(req, d.token, d.act || "", d.name || "");
   if (d.door === "none") return Promise.resolve(gone());
-  if (d.door === "work" || d.door === "answer") return keyDoor(req, d.door);
+  if (d.door === "work" || d.door === "answer" || d.door === "usage") return keyDoor(req, d.door);
   if (d.door !== "app") return open(req, d.door);
   /* the bare address: a browser asking first, an assistant with its token, the Studio page with a session, or nobody yet */
   if (req.method === "OPTIONS") return Promise.resolve(new Response(null, { status: 204, headers: OPEN }));

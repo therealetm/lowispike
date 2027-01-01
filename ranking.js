@@ -62,7 +62,7 @@
         iOne1: ['Your XP adds up for as long as you play. It never starts again', 'Deine XP zählen immer weiter. Sie beginnen nie neu', 'Tus XP se suman siempre. Nunca se reinician'],
         iOne2: ['Whoever is #1 on the last day of a month wins that month', 'Wer am letzten Tag eines Monats auf Platz 1 steht, gewinnt den Monat', 'Quien sea n.º 1 el último día del mes gana ese mes'],
         iOne3: ['XP also makes your companion level up', 'Mit XP steigt auch dein Begleiter im Level', 'Con XP tu compañero también sube de nivel'],
-        iGame: ['The game: every 100 light is 1 XP, up to 20 XP a game. Play as often as you like', 'Das Spiel: je 100 Licht gibt es 1 XP, bis 20 XP pro Spiel. Spiel so oft du willst', 'El juego: cada 100 de luz es 1 XP, hasta 20 XP por partida. Juega cuanto quieras'],
+        iGame: ['The game: 20 XP for every game you finish, plus 1 XP for every 100 light, up to 60. Play as often as you like', 'Das Spiel: 20 XP für jedes Spiel, das du schaffst, plus 1 XP je 100 Licht, bis 60. Spiel so oft du willst', 'El juego: 20 XP por cada partida que terminas, más 1 XP por cada 100 de luz, hasta 60. Juega cuanto quieras'],
         iBody: ['Play with your head, eyes or hand: XP counts twice. On the treadmill: three times', 'Spiel mit Kopf, Augen oder Hand: XP zählen doppelt. Auf dem Laufband: dreifach', 'Juega con la cabeza, los ojos o la mano: los XP cuentan doble. En la cinta: triple'],
         /* 27 Dec 2026 (night): "500 XP, the most you can get every day" was read as a limit of 500 XP a day (a player asked for it
            to be removed). There is no limit on XP a day; the sentence now says what it meant, and iNoCap says the rest. */
@@ -368,9 +368,9 @@
        sum, and a tap on it lists every XP you got (Your XP). Every number is read from the code that pays it, so the board cannot
        say another one; where that code is not loaded yet the same number stands here and tests/xp-visible-20261227.test.cjs holds
        the two together. There is no limit on XP a day. ---------- */
-    /* the game's numbers are stream-ride.js payRide's (it exports none): 1 XP per `per` light, lo to hi; with the body x body, on the
+    /* the game's numbers are stream-ride.js payRide's (it exports none): lo for finishing and 1 XP per `per` light, hi at most; with the body x body, on the
        treadmill x tread; a new best up to `best` more, its top three `top` more */
-    const RIDE_XP = { lo: 2, hi: 20, per: 100, body: 2, tread: 3, best: 100, top: 10 };
+    const RIDE_XP = { lo: 20, hi: 60, per: 100, body: 2, tread: 3, best: 100, top: 10 };
     function xpNums() {
         const mf = W.LowiMoveFinishCore, g = W.LowiGroceryCore, vb = W.LowiVitalsBridge, cm = W.LowiCommunity, pf = W.LowiPathfinder;
         const gx = (g && g.XP) || { hintBarcode: 12, hintPhoto: 6, ownBarcode: 5, ownPhoto: 3, find: 4 };

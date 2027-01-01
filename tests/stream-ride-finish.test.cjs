@@ -86,27 +86,27 @@ test('the finish card: a medal (a diamond for all the light and no bump), the st
 /* 27 Dec 2026 (night, Emmanuel: "I actually don't want any cap ... as much as you want throughout the day ... using your eyes ...
    your neck ... your hand ... give more points ... on the treadmill ... even more", and a score that beats your own or lands in the
    top three takes points home). Before: the first three rides of a day only, no multiplier, no bonus. */
-test('some of the points go to the total: every finished game pays 1 XP per 100 light (2 to 20), twice with the body, three times on the treadmill, plus the best and top-three bonus, one eventId each', () => {
+test('some of the points go to the total: every finished game pays 20 XP and 1 XP per 100 light (60 at most), twice with the body, three times on the treadmill, plus the best and top-three bonus, one eventId each', () => {
     const day = (() => { const d = new Date(), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })();
     const S = { xp: 250, ledger: [{ src: 'ride', day: '2000-01-01', amt: 5 }] }, calls = [], G = {};
     const B = { state: () => S, awardWith: (amt, label, src, eventId, extra, quiet) => { if (S.ledger.some(e => e.eventId === eventId)) return 0; calls.push({ amt, src, eventId, quiet, extra }); S.xp += amt; S.ledger.push({ src, day, amt, eventId }); return amt; } };
     const W = { LowiVitalsBridge: B };
     const pay = vm.runInNewContext(body('payRide') + '; payRide', { W, G, clamp, TX: { name: 'Stream ride', best: 'New best' }, Date, Math, Array });
-    assert.deepStrictEqual(plain(pay({ score: 1234, time: 100 })), { xp: 12, before: 250, after: 262 });
-    assert.deepStrictEqual(plain(pay({ score: 50, time: 100 })), { xp: 2, before: 262, after: 264 }, 'at least 2');
-    assert.deepStrictEqual(plain(pay({ score: 9000, time: 100 })), { xp: 20, before: 264, after: 284 }, 'at most 20 with the finger on the glass');
-    assert.deepStrictEqual(plain(pay({ score: 5000, time: 100 })), { xp: 20, before: 284, after: 304 }, 'the fourth game of the day pays too: no limit a day');
-    G.extT = 60; assert.strictEqual(pay({ score: 1000, time: 100 }).xp, 20, 'played with the body for more than half of it: twice');
-    G.extT = 40; assert.strictEqual(pay({ score: 1000, time: 100 }).xp, 10, 'for less than half: once');
-    G.treadT = 80; assert.strictEqual(pay({ score: 1000, time: 100 }).xp, 30, 'on the treadmill: three times');
+    assert.deepStrictEqual(plain(pay({ score: 1234, time: 100 })), { xp: 32, before: 250, after: 282 });
+    assert.deepStrictEqual(plain(pay({ score: 50, time: 100 })), { xp: 21, before: 282, after: 303 }, 'finishing alone is worth 20 (1 Jan 2027; before: at least 2, at most 20)');
+    assert.deepStrictEqual(plain(pay({ score: 9000, time: 100 })), { xp: 60, before: 303, after: 363 }, 'at most 60 with the finger on the glass');
+    assert.deepStrictEqual(plain(pay({ score: 5000, time: 100 })), { xp: 60, before: 363, after: 423 }, 'the fourth game of the day pays too: no limit a day');
+    G.extT = 60; assert.strictEqual(pay({ score: 1000, time: 100 }).xp, 60, 'played with the body for more than half of it: twice');
+    G.extT = 40; assert.strictEqual(pay({ score: 1000, time: 100 }).xp, 30, 'for less than half: once');
+    G.treadT = 80; assert.strictEqual(pay({ score: 1000, time: 100 }).xp, 90, 'on the treadmill: three times');
     G.treadT = G.extT = 0;
-    assert.strictEqual(pay({ score: 2000, time: 100, board: { isBest: true, prev: 1000, rank: 0 } }).xp, 20 + 40, 'a new best: the light you beat it by, 1 XP per 25');
-    assert.strictEqual(pay({ score: 9000, time: 100, board: { isBest: true, prev: 0, rank: 0 } }).xp, 20 + 100, 'at most 100');
-    assert.strictEqual(pay({ score: 1000, time: 100, board: { isBest: false, prev: 9000, rank: 1 } }).xp, 10 + 10, 'in the top three without a best: 10 (the phone\'s list where the shared one is not to be had)');
-    assert.strictEqual(pay({ score: 1000, time: 100, board: { isBest: false, prev: 9000, rank: 4 } }).xp, 10, 'neither: the game only');
+    assert.strictEqual(pay({ score: 2000, time: 100, board: { isBest: true, prev: 1000, rank: 0 } }).xp, 40 + 40, 'a new best: the light you beat it by, 1 XP per 25');
+    assert.strictEqual(pay({ score: 9000, time: 100, board: { isBest: true, prev: 0, rank: 0 } }).xp, 60 + 100, 'at most 100');
+    assert.strictEqual(pay({ score: 1000, time: 100, board: { isBest: false, prev: 9000, rank: 1 } }).xp, 30 + 10, 'in the top three without a best: 10 (the phone\'s list where the shared one is not to be had)');
+    assert.strictEqual(pay({ score: 1000, time: 100, board: { isBest: false, prev: 9000, rank: 4 } }).xp, 30, 'neither: the game only');
     W.LowiRideBoard = { state: () => ({ last: [{ rank: 1, score: 9000 }, { rank: 2, score: 5000 }, { rank: 3, score: 3000 }, { rank: 7, score: 100, me: true }] }) };
-    assert.strictEqual(pay({ score: 2800, time: 100, board: { isBest: false, prev: 9000, rank: 1 } }).xp, 20, 'the shared board decides: not past its third');
-    assert.strictEqual(pay({ score: 3200, time: 100, board: { isBest: false, prev: 9000, rank: 4 } }).xp, 20 + 10, 'past the third of everyone: the top-three bonus');
+    assert.strictEqual(pay({ score: 2800, time: 100, board: { isBest: false, prev: 9000, rank: 1 } }).xp, 48, 'the shared board decides: not past its third');
+    assert.strictEqual(pay({ score: 3200, time: 100, board: { isBest: false, prev: 9000, rank: 4 } }).xp, 52 + 10, 'past the third of everyone: the top-three bonus');
     assert.strictEqual(pay({ score: 0, time: 100 }), null, 'no light, no points');
     assert.strictEqual(new Set(calls.map(c => c.eventId)).size, calls.length, 'one event id each: nothing is paid twice');
     assert.ok(calls.filter(c => c.src === 'ride').every((c, i) => c.eventId === 'ride:' + day + ':' + (i + 1)) && calls.some(c => c.src === 'ride-best' && /^ride-best:/.test(c.eventId)));

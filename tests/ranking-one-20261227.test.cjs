@@ -35,14 +35,14 @@ test('the line says who wins: number one on the month\'s last day', () => {
 test('the game is called the game, with no "+1", and the rules give its real rate', () => {
   const rk = board('en'), h = rk._html(), i = rk._info();
   /* 27 Dec 2026, later the same night (Emmanuel: "you should clearly see how many points you got"; a player's screenshot of
-     the box with no amounts): the box now says the real amount at every row ("+2 to 20"), read from the code's own numbers. What
+     the box with no amounts): the box now says the real amount at every row ("+2 to 20"; since 1 Jan 2027 "+20 to 60"), read from the code's own numbers. What
      must never come back is the bare "+1" that explained nothing. */
   assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+1</);
-  assert.match(h, /<b class="num">\+2 to 20<\/b>/, 'the game row says what a game gives');
-  assert.match(i, /every 100 light is 1 XP, up to 20 XP a game\. Play as often as you like/); assert.match(i, /head, eyes or hand: XP counts twice\. On the treadmill: three times/);
+  assert.match(h, /<b class="num">\+20 to 60<\/b>/, 'the game row says what a game gives');
+  assert.match(i, /20 XP for every game you finish, plus 1 XP for every 100 light, up to 60\. Play as often as you like/); assert.match(i, /head, eyes or hand: XP counts twice\. On the treadmill: three times/);
   /* 29 Dec 2026 (the owner: "if you have 100%, you should be getting ... 500 points ... depending on your percentage, you get the percentage of that 500"): a food photo pays its percent. Before: "Your first picture of the day in the Community: 500 XP. One picture a day counts", "Post a picture" */
   assert.match(i, /Post your food in the Community: 100 % gives 500 XP, 50 % gives 250 XP\. Your best photo of the day counts/ /* 27 Dec 2026 (night): 'the most you can get every day' was read as a 500 XP daily limit */); assert.ok(h.indexOf('Post your food') > 0 && h.indexOf('Post your food') < h.indexOf('Finish a workout'), 'the picture comes first in the box' /* 27 Dec 2026: "Move" is "Finish a workout" */);
-  assert.match(R('stream-ride.js'), /const xp = clamp\(Math\.round\(res\.score \/ 100\), 2, 20\) \* way;/, 'what the rules say is what the game pays');
+  assert.match(R('stream-ride.js'), /const xp = clamp\(20 \+ Math\.round\(res\.score \/ 100\), 20, 60\) \* way;/, 'what the rules say is what the game pays');
   assert.match(i, /Whoever is #1 on the last day of a month wins that month/); assert.doesNotMatch(h + i, /prize|money|\u20ac/i);
 });
 test('a new best or a top-three score in the game takes points home, bounded, in the one ledger; a picture in the Community pays the most', () => {

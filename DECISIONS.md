@@ -6279,3 +6279,11 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 **Decision:** The finished page has "Retry with {assistant}". One tap copies one sentence with the job's own link and opens the assistant. The link tells it to watch the whole finished video beside what was approved, to say in the chat exactly what went wrong and when, what it makes again and how many video seconds that takes, that the person can stay there, and to ask for their yes. Only after that yes it sends the video back itself (`/progress?stage=fix&why=&note=`) and makes it again at once. It finds nothing wrong: it says so (`stage=fine`).
 
 **Consequences:** The finished video stays finished, and can be saved and posted, until that yes. The app says "has opened your video" only after the link was really opened, and never that it told the assistant. Nothing can be sent back without the person's own tap in the last 24 hours. Five times at most, as before. "Keep it as it is" ends it. The page with the boxes is only shown when the server is older than the page. The app cannot check that the assistant really asked: the yes is given in its chat.
+
+## 1 Jan 2027: The game gives three times the points, also without a record
+
+**Status:** Accepted (owner, 1 Jan 2027: "let's give the game more points ... More points accomplishing the game, even when you haven't beaten your past high record".)
+
+**Decision:** Every game played to the end pays 20 XP for finishing and 1 XP for every 100 light, 60 at most (before: 1 per 100 light, 2 to 20). Played with the body twice that, on the treadmill three times. The extra for a new best (up to 100) and for the top three (10) stays. Still no limit a day, one event id per game (`ride:<day>:<n>`); a game left early pays nothing.
+
+**Consequences:** About nine full games with the finger are worth one perfect plate of food (500). XP already paid stays. The Ranking shows "+20 to 60" and says how it adds up.

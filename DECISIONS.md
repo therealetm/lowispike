@@ -6552,3 +6552,12 @@ The owner: "I don't want to do anything manually. I can approve you to do everyt
 - **Words (his):** "Code animation", "AI builds it from code - no video credits used" (with his long dash on the tile), "Set it going, wake up to it." Never a promise of minutes.
 - **The page is one page:** figure, the five worlds or your own sentence, the text, what it takes. The worlds are real pictures of the engine, and the sketch of the figure looks like the engine's figure. There is always a plain figure to begin with; nobody has to choose one first.
 - **A used-up week does not stop it**, and the page behind "Read more" says so.
+
+## 1 Jan 2027, night: the camera is a box too, and the other boxes are cut around it
+
+**Status:** Accepted (the owner, with a screenshot: "still a bento box button, but just in the middle ... cut around it"). Supersedes the round button of the entry above.
+
+- Dual camera is a rounded square in the middle. The four boxes have a real notch that follows it, drawn as one picture behind the words (`<cs-cut>`).
+- **Words first:** every title and line has the whole width of its box, on the side away from the camera; the icon stands in the outer corner beside the notch. Titles of one row stand on one line.
+- The page ends above the menu bar on his phone: the row of videos is a little lower, and the two doors have one short line each.
+- **Camera:** an X at the corner of the text turns it off ("where's the button to turn off the AI text"); "Hide text" and "Show text" in the rail stay. The YouTube window no longer lies over the words: it is shown a little smaller above them, or at its first place. Where he put it is kept.

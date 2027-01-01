@@ -27,7 +27,7 @@ test('a take and a photo are made the way the screen showed them', () => {
 });
 test('the room around the frame shows the same picture, and the YouTube window stays below the buttons at the top', () => {
   assert.match(CAM, /id="cmBack"/); assert.match(CSS, /\.cm-back\{position:absolute;inset:-6px/);
-  assert.match(CAM, /Math\.round\(Math\.max\(low, p\.y \* Math\.max\(0, vh - b\.h\)\)\)/);
+  assert.match(CAM, /ty = Math\.max\(low, p\.y \* Math\.max\(0, vh - b\.h\)\)/ /* 1 Jan 2027, night: and then away from the text (offText) */);
 });
 test('the finished video has the colours that were filmed: the file\'s own colour note reaches the decoder', () => {
   const SP = fs.readFileSync(path.join(R, 'studio/spoken.js'), 'utf8'), a = SP.indexOf('  var CP = {1:'), b = SP.indexOf('  function vDesc(', a); assert.ok(a > 0 && b > a);

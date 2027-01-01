@@ -27,7 +27,7 @@
     work: ['Folders', 'Ordner', 'Carpetas'],
     vid: ['My clips', 'Meine Clips', 'Mis clips'], pho: ['Photos', 'Fotos', 'Fotos'], idea: ['Ideas', 'Ideen', 'Ideas'], sav: ['Saved', 'Gespeichert', 'Guardados'],
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
-    mkQ: ['What do you want to make?', 'Was willst du machen?', '¿Qué quieres hacer?'], mine: ['My things', 'Meine Sachen', 'Mis cosas'], mineS: ['Clips, photos, ideas', 'Clips, Fotos, Ideen', 'Clips, fotos, ideas'], more: ['More', 'Mehr', 'Más'], moreS: ['Photos of you, your AI', 'Fotos von dir, deine KI', 'Fotos tuyas, tu IA'],   /* 31 Dec 2026 */
+    mkQ: ['What do you want to make?', 'Was willst du machen?', '¿Qué quieres hacer?'], mine: ['My things', 'Meine Sachen', 'Mis cosas'], mineS: ['Clips, photos, ideas', 'Clips, Fotos, Ideen', 'Clips, fotos, ideas'], more: ['More', 'Mehr', 'Más'], moreS: ['Photos of you, AI', 'Fotos von dir, deine KI', 'Fotos tuyas, tu IA'],   /* 31 Dec 2026 */
     mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Dual camera', 'Dual-Kamera', 'Cámara dual'], filmS: ['Film once: TikTok\u00a0+\u00a0YouTube', 'Einmal filmen: TikTok\u00a0+\u00a0YouTube', 'Graba una vez: TikTok\u00a0+\u00a0YouTube'],   /* 30 Dec 2026 (Emmanuel: "our camera within the studio is special because it is a dual camera, TikTok and YouTube. You just call it the camera as if it's nothing special") */
     mkText: ['Text video', 'Textvideo', 'Vídeo con texto'], mkTextS: ['AI, nobody talks', 'KI, niemand spricht', 'IA, nadie habla'],
     mkTalk: ['Talking video', 'Sprech-Video', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI voice over your meal', 'KI-Stimme über deinem Essen', 'Voz de IA sobre tu plato'],
@@ -175,12 +175,36 @@
   function doing() {
     var R = W.StudioRemix, A = W.StudioAiMedia, mk = (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '') + (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '');
     /* 1 Jan 2027 (night) (Emmanuel, with the engine: "The Code Animator goes where Dual camera is now ... Dual camera moves into the middle round"): four
-       equal boxes and one round button in the middle, the only round thing in the box */
+       boxes and the camera in the middle. Later that night, with a screenshot ("I don't like how the words now look ... still a bento box button, but
+       just in the middle ... cut around it"): the camera is a rounded square and the four boxes are really cut out around it (<cs-cut>, below) */
     var X = mk && W.StudioAxiom && W.StudioAxiom.on() ? W.StudioAxiom : null;
     var code = X ? '<button type="button" class="bx-t bx-3 cs-mk ax-door bx-k-violet" data-h="axiom"><span class="bx-i cs-mk-i" aria-hidden="true">' + MKI.code + '</span><span class="cs-mk-tx"><b>' + esc(X.title()) + '</b><small>' + esc(X.sub()) + '</small></span></button>' : '';
-    var film = X ? '<button type="button" class="cs-round" data-h="camgo" aria-label="' + esc(t('film') + '. ' + t('filmS')) + '"><span class="cs-rec" aria-hidden="true"><span></span></span><b aria-hidden="true">' + esc(t('film')) + '</b></button>' : '<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red' + (mk ? '' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
-    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks' + (X ? ' is-five' : '') + '">' + mk + code + film + '</div></section>';
+    var film = X ? '<button type="button" class="cs-mid" data-h="camgo" aria-label="' + esc(t('film') + '. ' + t('filmS')) + '"><span class="cs-rec" aria-hidden="true"><span></span></span><b aria-hidden="true">' + esc(t('film')) + '</b></button>' : '<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red' + (mk ? '' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
+    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks' + (X ? ' is-five' : '') + '">' + (X ? '<cs-cut aria-hidden="true"></cs-cut>' : '') + mk + code + film + '</div></section>';
   }
+  /* <cs-cut>: draws the four boxes of the grid it stands in as one picture behind the words, each with a rounded notch that follows the camera in
+     the middle. Drawn again when the size changes. Without it (an old browser) the boxes keep their plain corners. */
+  function cutPath(a, b, k) {   /* the box at the top left, a x b, its inner corner cut back by k */
+    var R = 16, f = 9, q = 20, n = function (v) { return Math.round(v * 100) / 100; };
+    return 'M' + R + ' 0H' + n(a - R) + 'Q' + n(a) + ' 0 ' + n(a) + ' ' + R + 'V' + n(b - k - f) + 'Q' + n(a) + ' ' + n(b - k) + ' ' + n(a - f) + ' ' + n(b - k) + 'H' + n(a - k + q) + 'Q' + n(a - k) + ' ' + n(b - k) + ' ' + n(a - k) + ' ' + n(b - k + q) + 'V' + n(b - f) + 'Q' + n(a - k) + ' ' + n(b) + ' ' + n(a - k - f) + ' ' + n(b) + 'H' + R + 'Q0 ' + n(b) + ' 0 ' + n(b - R) + 'V' + R + 'Q0 0 ' + R + ' 0Z';
+  }
+  (function () {
+    if (!W.customElements || !W.HTMLElement || W.customElements.get('cs-cut')) return;
+    function draw(e) {
+      var g = e.parentNode, m = g && g.querySelector('.cs-mid'), B = g ? [].slice.call(g.querySelectorAll('.cs-mk')) : []; if (!m || B.length !== 4) return;
+      var o = g.getBoundingClientRect(), w = o.width, r0 = B[0].getBoundingClientRect(), r2 = B[2].getBoundingClientRect(); if (!(w > 0) || !(r0.height > 0)) return;
+      var top = r0.height, low = r2.height, a = r0.width, gy = r2.top - r0.bottom, h = top + gy + low, half = 48, sig = [w, top, low, a].join(); if (e.__sig === sig) return; e.__sig = sig;
+      m.style.top = (top + gy / 2) + 'px'; var k = half + 7 - gy / 2;
+      e.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><defs>' + B.map(function (b, i) { var c = W.getComputedStyle(b), x = c.getPropertyValue('--bx-k').trim(); return '<radialGradient id="csf' + i + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="' + a * 1.15 + '"><stop offset="0" stop-color="' + x + '" stop-opacity=".34"/><stop offset="1" stop-color="' + x + '" stop-opacity=".05"/></radialGradient><linearGradient id="css' + i + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + a * .8 + '" y2="' + (i < 2 ? top : low) + '"><stop offset="0" stop-color="' + x + '"/><stop offset="1" stop-color="' + x + '" stop-opacity=".42"/></linearGradient>'; }).join('') + '</defs>' +
+        B.map(function (b, i) { var R = i % 2, D2 = i > 1, d = cutPath(a, D2 ? low : top, k); return '<g transform="translate(' + (R ? w : 0) + ' ' + (D2 ? h : 0) + ') scale(' + (R ? -1 : 1) + ' ' + (D2 ? -1 : 1) + ')"><path d="' + d + '" fill="#101416"/><path d="' + d + '" fill="url(#csf' + i + ')" stroke="url(#css' + i + ')" stroke-width="1.5"/></g>'; }).join('') + '</svg>';
+      g.classList.add('is-cut');
+    }
+    class C extends W.HTMLElement {
+      connectedCallback() { var e = this; draw(e); if (W.ResizeObserver) { e.__ro = new W.ResizeObserver(function () { draw(e); }); e.__ro.observe(e.parentNode); } }
+      disconnectedCallback() { if (this.__ro) this.__ro.disconnect(); }
+    }
+    W.customElements.define('cs-cut', C);
+  })();
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';
     var cn = CN && CN.open ? '<button type="button" class="bx-t bx-low bx-k-grey cs-wl cs-cn" data-h="connect"><span class="bx-i cs-wl-i"><svg ' + SV + '>' + CN.icon() + '</svg></span><span class="cs-wl-tx"><span class="cs-wl-1">' + esc(CN.title()) + '</span></span></button>' : '';

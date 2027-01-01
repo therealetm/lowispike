@@ -1,0 +1,31 @@
+/* The last seven days of clips and the weekly limit (supabase/tx/studio_week_20270101.sql) on a real Postgres in memory. Not part of `node --test`.
+   By hand, like tools/sqltest/studio_seconds_plan.mjs: copy it to a folder with @electric-sql/pglite and run REPO=<repo> node studio_week.mjs */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+import { createRequire } from 'module';
+const REPO = (process.env.REPO || process.cwd()).replace(/\/$/, ''), C = createRequire(import.meta.url)(REPO + '/studio/connect-core.js');
+const db = new PGlite(), x = s => db.exec(s), one = async (s, p) => (await db.query('select ' + s + ' r', p)).rows[0].r;
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+await x(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create schema auth; create table auth.users (id uuid primary key);
+create table public.studio_video_room (uid uuid primary key, more boolean not null default false, at timestamptz not null default now());
+create table public.studio_video_seconds (uid uuid, job uuid, turn integer default 0, sec numeric, made boolean default false, pro boolean, at timestamptz default now());
+create table public.studio_assistant_jobs (id uuid primary key, uid uuid, state text default 'approved', reports jsonb default '{}', progress jsonb, seen_at timestamptz, updated_at timestamptz, official_started_at timestamptz);`);
+const U = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0'), ago = h => new Date(Date.now() - h * 36e5).toISOString();
+await x(`insert into auth.users values ('${U(1)}'), ('${U(2)}'); insert into public.studio_video_room(uid, more) values ('${U(1)}', true);
+insert into public.studio_assistant_jobs(id, uid, reports) values ('${U(11)}', '${U(1)}', '${JSON.stringify({ clips: { 1: { name: 'clip-1.mp4', sec: 12, at: ago(100) }, 2: { name: 'clip-2.mp4', sec: 8, at: ago(200) } } })}'), ('${U(12)}', '${U(2)}', '{}')`);
+const sql = fs.readFileSync(REPO + '/supabase/tx/studio_week_20270101.sql', 'utf8'), last = (await x(sql)).pop().rows[0].done; ok(/written down 1, closed to people true/.test(last), last);
+const plan = async (u, more) => C.planOf(await one('public.studio_video_plan($1,$2)', [U(u), more === undefined ? null : more]), Date.now()), clip = (u, j, n, sec) => one('public.studio_job_clip($1,$2,$3,$4,$5,$6)', [U(u), U(j), n, 'clip-' + n + '.mp4', sec, 14]);
+let p = await plan(1); ok(p.seven.n === 1 && p.seven.sec === 12 && p.full === null, 'the clip of the last seven days is there, the older one is not');
+await clip(1, 11, 3, 15); p = await plan(1); ok(p.seven.n === 2 && p.seven.sec === 27, 'a clip arrives: one more, and its seconds'); await clip(1, 11, 3, 15); ok((await plan(1)).seven.n === 2, 'the same one sent twice is one clip');
+await x(`update public.studio_clip_log set at = at - interval '11 minutes'`); await clip(1, 11, 3, 15); ok((await plan(1)).seven.n === 3, 'made once more later: it counts');
+await one('public.studio_clip_seen($1,$2,4,9)', [U(1), U(11)]); ok((await plan(1)).seven.sec === 51, 'a part that did not fit counts too');
+await x(sql); ok((await plan(1)).seven.n === 4, 'run again: nothing is written twice');
+const back = await one('public.studio_week_cap($1)', [U(1)]); p = await plan(1); ok(p.full && Math.abs(p.full.back - (Date.now() + 68 * 36e5 - 66e4)) < 6e4 && new Date(back).getTime() === p.full.back, 'the week is full: room when the oldest clip is seven days old');
+await x(`update public.studio_assistant_jobs set progress = jsonb_build_object('stage','stuck','why','video_daily_budget_exhausted','at',now()) where id = '${U(11)}'`);
+await clip(1, 11, 5, 5); ok(await one(`(select progress->>'stage' from public.studio_assistant_jobs where id = '${U(11)}')`) === 'stuck' && (await plan(1)).full, 'a clip made before the word: the break stays');
+await x(`update public.studio_ai_week set at = now() - interval '1 hour'; update public.studio_assistant_jobs set progress = progress || jsonb_build_object('at', now() - interval '1 hour')`);
+await clip(1, 11, 6, 5); ok(await one(`(select progress->>'stage' from public.studio_assistant_jobs where id = '${U(11)}')`) === 'video' && !(await plan(1)).full, 'a new clip an hour later: there is room again');
+await one('public.studio_week_cap($1)', [U(1)]); p = await plan(1, false); ok(p.full === null && p.seven.n === 0, 'Free never sees the Power week'); p = await plan(1, true); ok(p.full && p.seven.n === 6, 'and Power still knows it');
+await one('public.studio_week_cap($1)', [U(2)]); p = await plan(2); ok(p.full && p.full.back === 0, 'no clip known: nobody knows when');
+await x(`delete from public.studio_assistant_jobs`); ok((await plan(1)).seven.n === 6, 'deleting a video gives no room back'); await x(`delete from auth.users where id = '${U(1)}'`); ok(await one(`(select count(*)::int from public.studio_clip_log)`) === 0, 'deleting the account removes it');
+console.log(fails ? fails + ' FAILED' : 'all good'); process.exit(fails ? 1 : 0);

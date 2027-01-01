@@ -6511,3 +6511,13 @@ The owner: "I don't want to do anything manually. I can approve you to do everyt
 - **The helper he works with sends the meals, his assistant brings the videos.** The page "Fill their Kitchen" stays for when he wants it, but it is not the way he is asked to use.
 - **Two keys, stored only as hashes** (`supabase/tx/kitchen_helper_20270101.sql`): `fill` (two days) sends meals and makes a `bring` key; `bring` (a week) takes the video, and the meals where it says so, for the people named in it. Neither reads anything about anybody. A new errand gets a new key; the key itself never goes into the repo, and neither do names or meals.
 - **One note per person,** together with the video when one is coming.
+
+## 1 Jan 2027: The week has a limit too
+
+**Status:** Accepted (the owner's measured report, 1 Jan 2027: "the app must never present an unmeasured number as a fact", "never start a job silently into a known wall").
+
+- **Measured, not official:** 6 clips in one request, 10 in a rolling hour, and a limit for 7 days whose size nobody publishes. 43 clips and 432 seconds went through before the first refusal, so the app says "more than 40 clips have gone through in one week" and never a size. The 45 seconds of Free are called our own estimate.
+- **Every clip that arrives is written down** (`studio_clip_log`: time, seconds, plan), also a part of a talking video that did not fit. It stays counted when the video is deleted or the clip is made once more. Clips that never reach the app are not known here; the page behind the box says so.
+- **A refused week is a pause:** "Paused: weekly video limit reached", with the earliest moment room can come back (the oldest known clip turns seven days old), or the plain sentence that nobody knows. No spinner, no bar that moves. One message goes out. Ten minutes after that moment without a word the button to tell the assistant is there. A clip that arrives more than ten minutes after the refusal ends the pause.
+- **Before the yes:** how many of this hour's clips are used, how many still go through first, when it goes on, the rounds of six, and a full week. Only for Power; Free keeps its seconds. While clips are made, the round of six has its own bar.
+- Open: whether the week counts clips or seconds. If that is measured one day, `WEEKS` and the words `vsP`, `wkP` in `studio/connect-core.js` change together.

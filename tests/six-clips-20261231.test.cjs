@@ -17,7 +17,9 @@ const clip = async (db, get, P, job, n) => { db.web['/c' + n + '.mp4'] = [mp4({ 
 test('the limit is recognised in its own words, and nothing else is', () => {
   for (const w of [WHY, 'Video generation cap of 6 clips reached for now, clips 7 to 14 cannot start yet', 'Es gibt ein Limit von 6 Videos pro Anfrage', 'El límite es de 6 vídeos por petición']) assert.equal(CC.capOf(w), 'six', w);
   for (const w of ['video_hourly_limit_exceeded (403): Your video limit for the last hour has been reached.', 'Das Limit pro Stunde ist erreicht']) assert.equal(CC.capOf(w), 'hour', w);
-  for (const w of ['', 'The clips do not come.', 'I need the photo of the dish', 'Your weekly limit is used up', 'Clip 6 failed']) assert.equal(CC.capOf(w), '', w);
+  /* 1 Jan 2027: the week of the video tool is a limit of its own now (before: '') */
+  for (const w of ['video_daily_budget_exhausted', 'Your video limit for the last 7 days has been reached. Please try again later.', 'Your weekly limit is used up', 'Die Videogrenze pro Woche ist erreicht', 'Se alcanzó el límite de la semana']) assert.equal(CC.capOf(w), 'week', w);
+  for (const w of ['', 'The clips do not come.', 'I need the photo of the dish', 'The week was long', 'Clip 6 failed']) assert.equal(CC.capOf(w), '', w);
 });
 
 test('the plan before the yes: how many pictures, how many rounds, and the best six as the other way', () => {

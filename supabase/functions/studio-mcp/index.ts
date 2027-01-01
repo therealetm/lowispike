@@ -338,17 +338,18 @@ async function lookSet(uid: string, id: string, what: string, redo: Row | null =
 /* 1 Jan 2027: "Edit": the assistant cuts a finished video in its chat and sends the cut back; it stands beside the finished one and never
    takes its place. Only within a day after the person's own tap in the app (reports.edit). */
 async function editSet(uid: string, id: string, what: string, set: Row | null = null): Promise<Row | null> { return await call("studio_job_edit", { p_uid: uid, p_id: id, p_what: what, p_set: set }).catch(() => null) as Row | null; }
-async function editIn(uid: string, job: Row, dir: string, files: Row[], videos: string[], back: Row): Promise<Row> {
+async function editIn(uid: string, job: Row, dir: string, files: Row[], videos: string[], raw: Row): Promise<Row> {
   const was = Number((((job.reports || {}) as Row).official as Row | undefined)?.film) || 0; let f = files.find((x) => x.kind === "video"), sec = 0;
   if (!f && !videos.length) return { error: "which_video", why: "Send the cut video itself: " + CC.EDIT.file + "." };
   if (f) {
     if (String(f.path).split("/").pop() !== CC.EDIT.file) return { error: "wrong_name", why: "Name it " + CC.EDIT.file + ": the finished video stays as it is." };
     const x = await filmIn(String(f.path)), bad = CC.filmGate(job.payload, "edited", x.size, x.film, was) as Row | null; if (bad) return { error: bad.error, why: bad.note, bad }; sec = Number(x.film?.sec) || 0;
+    const no = CC.editGate(raw, sec, was) as Row | null; if (no) return { error: no.error, why: no.note, bad: no };      /* every cut has a reason, watched, seen by the person (1 Jan 2027, evening) */
   } else {
-    const r = await pullIn(videos[0], dir, "edited", "video", CC.EDIT.file, async (all) => { const m = await CC.filmOf(all.length, (at: number, n: number) => Promise.resolve(all.subarray(at, at + n))) as Row; sec = Number(m?.sec) || 0; return CC.filmGate(job.payload, "edited", all.length, m, was) as Row | null; });
+    const r = await pullIn(videos[0], dir, "edited", "video", CC.EDIT.file, async (all) => { const m = await CC.filmOf(all.length, (at: number, n: number) => Promise.resolve(all.subarray(at, at + n))) as Row; sec = Number(m?.sec) || 0; return (CC.filmGate(job.payload, "edited", all.length, m, was) || CC.editGate(raw, sec, was)) as Row | null; });
     if (r.bad) return { error: r.bad.error, why: r.bad.note, bad: r.bad }; if (!r.file) return { error: "video_not_taken", why: r.why }; f = r.file;
   }
-  const r = await editSet(uid, String(job.id), "put", { ...back, file: { path: f.path }, ...(sec ? { sec } : {}) }); if (!r || r.error) return { error: String(r?.error || "try_again"), why: "Send it once more." };
+  const r = await editSet(uid, String(job.id), "put", { ...CC.editBack(raw), file: { path: f.path }, ...(sec ? { sec } : {}) }); if (!r || r.error) return { error: String(r?.error || "try_again"), why: "Send it once more." };
   await toPhones(uid, (l) => ({ t: CC.t("ntEd", l), b: CC.t("ntEdB", l) })).catch(() => 0);
   return { edited: true, state: r.state, now: "The cut is in the app, beside the finished video. They want something changed? Do it and send it again in the same way.", kept: [CC.EDIT.file], say: "It is in LOWiSPIKE, and your first version is still there too. Want something different? Tell me here." };
 }
@@ -907,7 +908,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       if (!clean || !(await objectExists(uid + "/" + job.id + "/" + clean))) return passOut(400, { error: "not_uploaded", note: "No file named " + name.slice(0, 60) + " arrived for this job. Open /put?job=" + job.id + "&name=" + (clean || "still-1.png") + " for its address, PUT the bytes there, then open this address again." });
       files.push({ path: uid + "/" + job.id + "/" + clean, kind: /\.mp4$/i.test(clean) ? "video" : "image", name: clean });
     }
-    const r = await deliver(uid, job, { said, files, videos: vids, images: pics, names: list("name"), checked: arg("checked"), report, part: { made: arg("made"), tool: arg("tool"), sync: arg("sync"), body: arg("body"), saw: arg("saw") }, edit: CC.editBack({ did: arg("did"), song: arg("song"), song_link: arg("song_link") }) as Row });
+    const r = await deliver(uid, job, { said, files, videos: vids, images: pics, names: list("name"), checked: arg("checked"), report, part: { made: arg("made"), tool: arg("tool"), sync: arg("sync"), body: arg("body"), saw: arg("saw") }, edit: { did: arg("did"), song: arg("song"), song_link: arg("song_link"), cuts: arg("cuts"), watched: arg("watched"), shown: arg("shown") } });
     if (r.edited) return passOut(200, { ok: true, ...r });
     if (r.error === "not_approved") return passOut(409, { error: "not_approved_yet", note: "Your person has not approved the preview yet, so the official video is not taken. Ask them to tap Approve in LOWiSPIKE, then open wait_for_ok.", now: CC.nowOf(job) });
     if (r.error === "not_checked") { const g = (r.gate || {}) as Row, open1 = Array.isArray(g.missing) && (g.missing as Row[]).length > 0; return passOut(409, { error: g.words === true && !open1 && Number(g.stills) >= Number(g.needs) ? "words_missing" : "not_checked_yet", note: r.why, ...(g.words === true ? { words_needed: true } : {}), questions: g.missing, pictures_here: g.stills, pictures_needed: g.needs, ...(r.kept ? { kept: r.kept } : {}), now: CC.nowOf(job) }); }

@@ -6383,3 +6383,13 @@ many previews and examples ... and then we add our own bento box style." And: "m
 - **The finished video is never replaced.** The cut is a file of its own (`edited.mp4`, `of: 'edited'`). Two words above the picture, Cut and Original, choose which one is shown, saved and posted. A change asked for in the chat within the day takes the place of the last cut only.
 - The words on the page, the front page and the note come from one place (`editNews` in `studio/connect-core.js`). Retry and Edit end each other: one wish at a time.
 - Not promised: that the assistant can look into Instagram. If it cannot, it has to say so and may not invent a trend.
+
+## 1 Jan 2027, evening: A silence meter is not an editor, and a sound opens in the app it belongs to
+
+**Status:** Accepted (owner, 1 Jan 2027: "There were just random cuts ... that's not how an editor would edit a video" and "I would have rather had it if you had linked me to ... Instagram sounds". Replaces the rule "cut pauses longer than about 0.3 seconds" and the order of the morning's decision about Edit.)
+
+- A cut needs a reason from a closed list (`EDIT.why` in `studio/connect-core.js`): join, tail, slip, repeat, filler, empty (more than about 1 second with nothing in it). A pause is not a reason. Breaths and delivery pauses stay; in doubt the pause stays.
+- Each part of a video is measured against its own speech, never one number for the whole file.
+- The person sees the clean cut first, with the list of cuts, and says yes. Only then come music, captions and text.
+- **The server holds it:** a cut is taken only with `cuts` (second and reason of each, or none), `watched=yes` and `shown=yes`. Many small "empty" trims (less than half a second each) are refused as breaths. It cannot see whether the assistant really watched; it can only ask.
+- Sounds: only links that open in Instagram or TikTok are taken. Without one the app shows the exact words to search for. No other music site is ever given to the person.

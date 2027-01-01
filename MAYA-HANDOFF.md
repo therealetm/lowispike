@@ -3021,3 +3021,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027, evening: all 96 food pictures are in the app, every dish of the Kitchen has its photo (m171).
 - 1 Jan 2027, evening: the Kitchen has a shopping list for the week: whole packs, prices, ticks, and the dish each thing is for (m172).
 - 1 Jan 2027, evening: the owner can fill in somebody's Kitchen, with their video and a note to their phone (m173).
+- 1 Jan 2027, evening: the helper fills in Kitchens with a key that ends by itself, the assistant brings the videos (m174, server only).

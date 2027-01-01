@@ -22,13 +22,16 @@ function world(owner) {
     kitchen_gift_ready: a => { const r = rows[a.p_uid]; if (!r || r.id !== a.p_id || !r.pending) return null; const old = r.video; r.video = r.pending; r.pending = null; return { old }; },
     kitchen_gift_get: a => { const r = rows[a.p_uid]; return r ? { id: r.id, heard: r.heard, video: r.video, at: r.at, taken: r.taken || null, waits: !!r.pending } : null; },
     kitchen_gift_done: a => { const r = rows[a.p_uid]; if (!r || r.id !== a.p_id) return { files: [] }; if (a.p_what === 'foods') { r.heard = null; r.taken = 'x'; return { files: [] }; } delete rows[a.p_uid]; return { files: [r.video, r.pending].filter(Boolean) }; } };
+  const keys = {}; Object.assign(db, { kitchen_key: a => keys[a.p_hash] || null, kitchen_key_bring: a => { keys[a.p_hash] = { kind: 'bring', who: a.p_who, by: OWNER }; return true; }, eat_in_see: () => null,
+    kitchen_gift_meals: a => { const o = db.kitchen_gift_put({ p_uid: a.p_uid, p_heard: a.p_heard, p_video: false, p_note: a.p_note }); return o; }, kitchen_gift_video: a => { const g = rows[a.p_uid] || (rows[a.p_uid] = { id: ID(8), at: 'x' }), old = g.video || null; g.video = a.p_video; g.note = true; return { old: old === a.p_video ? null : old }; } });
   const fetchIt = async (u, o = {}) => { calls.push(u); const say = (b, s) => new Response(JSON.stringify(b), { status: s || 200 }); if (/auth\/v1\/user/.test(u)) { const t = (o.headers.Authorization || '').slice(7); return say({ id: t }, /^0000/.test(t) ? 200 : 401); }
     if (/rpc\/is_app_owner/.test(u)) return say(o.headers.Authorization === 'Bearer ' + OWNER); if (o.method === 'DELETE') { dropped.push(...JSON.parse(o.body).prefixes); return say([]); }
     if (/object\/upload\/sign\//.test(u)) return say({ url: '/object/upload/sign/studio-assistant/' + u.split('studio-assistant/')[1] + '?token=t' }); if (/object\/sign\//.test(u)) { const f = u.split('studio-assistant/')[1]; return files.has(f) ? say({ signedURL: '/object/sign/studio-assistant/' + f + '?token=t' }) : say({ error: 'x' }, 400); }
     return say(db[u.split('/rpc/')[1]](JSON.parse(o.body))); };
   vm.runInNewContext(edgeSource('supabase/functions/eat-in/index.ts'), { Deno: { env: { get: k => (k === 'SUPABASE_URL' ? 'https://x.test' : 'key') }, serve: f => { serve = f; } }, fetch: fetchIt, Response, Request, URL, TextEncoder, crypto: globalThis.crypto, console });
   const as = async (who, b) => { const r = await serve(new Request('https://x.test/eat-in', { method: 'POST', headers: { authorization: 'Bearer ' + who, origin: 'https://lowispike.com' }, body: JSON.stringify(b) })); return Object.assign({ status: r.status }, await r.json()); };
-  return { rows, calls, dropped, files, as };
+  const open = async (p, o) => { const r = await serve(new Request('https://x.test/eat-in' + p, o)); return Object.assign({ status: r.status }, await r.json()); };
+  return { rows, calls, dropped, files, as, keys, open };
 }
 const HEARD = Object.assign({ care: ['insulin'], blood: 'HbA1c 7' }, { meals: [{ name: 'Döner', k: 'doener', slot: 'l', week: 5, kcal: 780, carbs: 75, eur: 7.5, min: 5 }] });
 test('the owner fills it in with a video, the person gets both, the meals are wiped, the video can be deleted', async () => {
@@ -58,4 +61,17 @@ test('the words: three languages, no exclamation mark, no long dash, no tech wor
   const H = R('index.html'); assert.match(H, /eat-shop\.js\?v=[\d-]+"><\/script><script src="eat-gift\.js\?v=/); assert.match(R('sw.js'), /"eat-shop\.js", "eat-gift\.js"/); assert.match(R('owner-admin.js'), /LowiEatGift\.rowHTML\(uid\)/);
   const J = R('eat-kitchen.js'); assert.match(J, /LowiEatGift\.look\(\)/); assert.match(J, /LowiEatGift\.gone\(\)/, 'deleting the Kitchen deletes the gift'); assert.match(J, /fh = young \? '' : filmHTML\(pl\)/, 'nobody under 18 gets the film');
   assert.match(JS, /replaceState/, 'the list leaves the address at once'); assert.ok(!/autoplay/.test(JS)); assert.match(JS, /rowHTML = uid => \(owner\(\)/);
+});
+test('a key of the owner\'s helper sends meals and makes a key for the assistant; that one brings only what it names, for whom it names', async () => {
+  const sha = x => require('crypto').createHash('sha256').update(x).digest('hex'), K1 = 'k'.repeat(43), K2 = 'b'.repeat(43), w = world(), post = b => w.open('', { method: 'POST', body: JSON.stringify(b) }); w.keys[sha(K1)] = { kind: 'fill', who: [], by: OWNER };
+  for (const key of [undefined, 'x', K2]) assert.strictEqual((await post({ action: 'key_meals', key, to: MIA, heard: HEARD })).status, 403); assert.deepStrictEqual(w.rows, {});
+  assert.strictEqual((await post({ action: 'key_meals', key: K1, to: MIA, heard: HEARD, way: 'strict' })).meals, 1); assert.strictEqual(w.rows[MIA].heard.way, 'strict'); assert.ok(!/insulin|HbA1c/.test(JSON.stringify(w.rows)));
+  assert.strictEqual((await post({ action: 'key_bring', key: K1, hash: sha(K2), who: [{ uid: MIA, name: 'Mia', video: true }, { uid: ID(3), name: 'Ana', video: true, meals: true, way: 'slow' }] })).ok, true); assert.strictEqual((await post({ action: 'key_meals', key: K2, to: MIA, heard: HEARD })).status, 403, 'the second key cannot do what the first can');
+  const d = await w.open('/' + K2), again = await w.open('/' + K2); assert.strictEqual(d.people.length, 2); assert.strictEqual(d.people[0].video_put_to, again.people[0].video_put_to, 'opening it twice changes nothing'); assert.ok(!d.people[0].send_meals_to && d.people[1].send_meals_to); assert.match(d.do_this.join(' '), /Make nothing new and spend nothing/); assert.ok(!JSON.stringify(d).includes('heard'));
+  const path = u => u.split('eat-in')[1]; assert.strictEqual((await w.open(path(d.people[0].when_the_video_is_up))).error, 'no_video_yet'); w.files.add(/studio-assistant\/([^?]+)/.exec(d.people[0].video_put_to)[1]); assert.strictEqual((await w.open(path(d.people[0].when_the_video_is_up))).ok, true); assert.ok(w.rows[MIA].video.startsWith(MIA + '/kitchen/')); assert.ok(w.rows[MIA].heard, 'the meals stay');
+  assert.strictEqual((await w.open(path(d.people[1].send_meals_to), { method: 'POST', body: JSON.stringify({ meals: HEARD.meals, blood: 'x' }) })).meals_for, 'Ana'); assert.strictEqual(w.rows[ID(3)].heard.way, 'slow'); assert.strictEqual(w.rows[ID(3)].note, false, 'one note, when the video is there');
+  assert.strictEqual((await w.open('/' + K2 + '/done?meals=Mia&data=' + encodeURIComponent(JSON.stringify(HEARD)))).error, 'nobody'); assert.strictEqual((await w.open('/' + K2 + '/done?video=Tom')).error, 'nobody'); assert.strictEqual((await w.open('/' + K1)).status, 404, 'the helper key opens no page');
+});
+test('keys: only a hash is kept, they end by themselves and open nothing else', () => {
+  const H = R('supabase/tx/kitchen_helper_20270101.sql'); assert.match(H, /k\.expires_at > now\(\) and k\.uses < 200/); assert.match(H, /revoke all on table public\.kitchen_keys from public, anon, authenticated;/); assert.match(H, /expires_at\) select '[0-9a-f]{64}', 'fill', '2027-01-03/); assert.ok(!/grant[^;]*to (anon|authenticated)/.test(H)); assert.ok(!/select[^;]*from public\.(profiles|messages)/.test(H));
 });

@@ -32,7 +32,7 @@
   'use strict';
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages, CN = W.StudioConnect;
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
-  var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', VID = 'handoff-review', GID = 'handoff-style', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
+  var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', GV = 'copied', WID = 'handoff-wrong', VID = 'handoff-review', GID = 'handoff-style', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
   var RV = W.StudioReviewCore || null, VO = 'handoff-voice', RO = 'handoff-rolls';
   var XC = W.StudioTextCore || null, TID = 'handoff-text', TSID = 'handoff-texts', BIG = 'handoff-picture';
   var ST = null, pollT = 0, copyT = 0, sureT = 0, sure2T = 0, tockT = 0;
@@ -120,7 +120,7 @@
   function edit(e) {
     var me = ST, j = job(); if (!j || !canRedo(j)) return e.preventDefault(); me.wish = 'edit';
     if (!me.url) { e.preventDefault(); me.rySoon = true; me.msg = t('txBusy'); paint(true); return address(); }
-    copy(); openApp(e); setTimeout(function () { if (ST !== me) return; me.editAsk = false; editSet(true); me.since = Date.now(); paint(true); tick(); }, 0);
+    give(e, textOf(j), {talk: true, onOpen: function () { if (ST !== me) return; me.editAsk = false; editSet(true); me.since = Date.now(); paint(true); tick(); }});
   }
   /* the tap is written down like the one that sends a preview: when the server did not get it, it is said again with the next look */
   function lookSet(on) { var j = job(), me = ST; if (!j || j.state !== 'official_ready') return; me.lookAt = on ? new Date(now()).toISOString() : ''; lookMark(j); CN.call({action: 'job_look', id: j.id, on: on}).then(function () { if (W.StudioShelf) W.StudioShelf.load(true); }, function (e) { if (ST === me && String(e && e.message) === 'limit') { me.lookAt = ''; lookMark(j); me.msg = t('rdMax'); paint(true); } }); }
@@ -128,7 +128,7 @@
   function retry(e) {
     var me = ST, j = job(); if (!j || !canRedo(j)) return e.preventDefault(); me.wish = 'retry'; if ((redoOld(j).n || 0) >= C.REDO.max) { e.preventDefault(); me.msg = t('rdMax'); return paint(true); }
     if (!me.url) { e.preventDefault(); me.rySoon = true; me.msg = t('txBusy'); paint(true); return address(); }
-    copy(); openApp(e); setTimeout(function () { if (ST !== me) return; lookSet(true); me.since = Date.now(); paint(true); tick(); }, 0);
+    give(e, textOf(j), {talk: true, onOpen: function () { if (ST !== me) return; lookSet(true); me.since = Date.now(); paint(true); tick(); }});
   }
   function redoOld(j) { return C.redoOf(j) || {}; }
   /* 30 Dec 2026 (night): the picture check was retried and the new preview is here: say so plainly, once it really is newer */
@@ -325,12 +325,12 @@
   }
   function makeHTML(j) {
     var b = bar(j) || {}; b.mute = mute(j) || b.phase === 'official' && !!j.parts; /* 31 Dec 2026: the words are spoken inside the clips: no step "Speaking the text" */ if (j.state === 'approved' && b.on && !b.told && AXP(j)) return AXP(j).make(j, b, axParts(j)); if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
-    if (b.told) return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + '</div>' : barHTML(b, j) + lastLine(b)) + (b.silent ? goPart(j) : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + '<details class="ho-more"><summary>' + esc(t('toldNo')) + '</summary>' + goPart(j).replace(msg(), '') + '</details>') + picsHTML(b.phase === 'official' && shots(j).length ? shots(j) : pics(j)) + delBtn();
+    if (b.told) return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + '</div>' : barHTML(b, j) + lastLine(b)) + (b.silent ? goPart(j) : '<p class="ho-next">' + esc(t('pgAway')) + '</p>' + msg() + '<details class="ho-more"><summary>' + esc(t('toldNo')) + '</summary>' + goPart(j).replace(msg(), '') + '</details>') + picsHTML(b.phase === 'official' && shots(j).length ? shots(j) : pics(j)) + delBtn();
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : shots(j).length ? shots(j) : pics(j);      /* 31 Dec 2026: the collage and the source card among them looked like wrong pictures */
     var rd = b.phase === 'official' ? redo(j) : null;      /* what the assistant found and the person said yes to */
     return lead(b.silent ? 'pgNews' : b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (rd && rd.by && rd.note ? '<p class="ho-then">' + esc(t('ryFound', {x: rd.note})) + '</p>' : '') + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + (b.back ? '<p class="ho-then">' + esc(t('pgTill', {t: C.hmOf(b.back, L, now())})) + '</p>' : '') + '</div>' : barHTML(b, j) + roundHTML(j, b)) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
-      (b.silent ? '' : lastLine(b)) + '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + clipsHTML(j) + delBtn();
+      (b.silent ? '' : lastLine(b)) + '<p class="ho-next">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + clipsHTML(j) + delBtn();
   }
 
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
@@ -489,12 +489,20 @@
   }
   var webUntil = 0;
   function go(u) { try { W.top.location.href = u; } catch (e) { W.location.href = u; } }
-  function openApp(e) {
+  function openApp(e, failed) {
     if (!H.app || !homeApp()) return;
     if (Date.now() < webUntil) { webUntil = 0; return; }
     e.preventDefault(); var me = ST, left = D.visibilityState === 'hidden', off = function () { if (D.visibilityState === 'hidden') left = true; };
     D.addEventListener('visibilitychange', off); api._go(H.app);
-    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; if (!me) return S.toast(t('hoNoApp')); if (me.sentAt) toldIt(false); me.msg = t('hoNoApp'); paint(true); }, 2500);
+    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; if (me && me.sentAt) toldIt(false); if (failed) return failed(); if (!me) return S.toast(t('hoNoApp')); me.msg = t('hoNoApp'); paint(true); }, 2500);
+  }
+  /* 1 Jan 2027, night ("they don't actually understand that they have copied something, because [the assistant] opens"): every button that
+     copies something for the assistant comes here. First the page "Copied! Now paste it" (../copied.js), and only its button opens the
+     assistant. o: {talk: true} when the answer over there is a question, onOpen() once it is opened the first time */
+  function give(e, text, o) {
+    if (e && e.preventDefault) e.preventDefault(); o = o || {};
+    return W.LowiCopied.show({text: text + '\n' + C.bigSay(L), n: H.name, lang: L, href: H.open, get: H.get, code: H.code, talk: o.talk === true, copy: S.copy, open: openApp, onOpen: o.onOpen, onSent: o.onSent,
+      put: function (h) { var el = P.get(GV), b = el && el.querySelector('.st-pg-b'); if (b) { b.innerHTML = h; el.scrollTop = 0; } else P.push(GV, {title: '', html: h, tray: true, cls: 'cpd-page', onClose: W.LowiCopied.gone}); }, close: function () { P.close(GV); }});
   }
   function copyCode() {
     var me = ST; S.copy(H.code).then(function (ok) { if (ST !== me) return; me.coded = !!ok; if (ok) me.copied = false; me.msg = ok ? '' : t('hoCopyNo'); paint(true); });
@@ -691,7 +699,7 @@
     if (k === 'rolls') { r.n = +v; r.msg = ''; i = pbody(RO); if (i) i.querySelectorAll('[data-rv="rolls"]').forEach(function (x) { x.setAttribute('aria-checked', String(+x.getAttribute('data-v') === r.n)); }); return askPaint(true); }
     if (k !== 'go') return; if (b.tagName !== 'A') return askSend(false);
     /* the message is on the clipboard before the assistant opens; the job itself is changed while the person is on the way there */
-    ST.went = true; S.copy(C.passSay(L, ST.url, true)); openApp(e); setTimeout(function () { askSend(true); }, 0);
+    give(e, C.passSay(L, ST.url, true), {onOpen: function () { if (!ST) return; ST.went = true; askSend(true); }});
   }
   /* ---------- the saved style: what it holds, and forgetting it ---------- */
   function gbody() { var el = P.get(GID); return el ? el.querySelector('.st-pg-b') : null; }
@@ -727,7 +735,7 @@
     if (k === 'share') return share();
     /* 29 Dec 2026: the invite code goes to the clipboard with the tap that opens the sign-up page, and with its own button */
     if (k === 'get' || k === 'code') { if (H.code) copyCode(); return; }
-    if (k === 'open') { ST.went = true; if (!ST.copied) copy(); openApp(e); setTimeout(function () { if (ST) { toldIt(true); paint(true); } }, 0); return; }      /* the sentence is on the clipboard either way */
+    if (k === 'open') { var mg = ST; give(e, textOf(job()), {onOpen: function () { if (ST !== mg) return; ST.went = true; toldIt(true); paint(true); }}); return; }
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
     if (k === 'edit') return edit(e); if (k === 'noedit') { ST.editAsk = true; ST.msg = ''; editSet(false); return paint(true); } if (k === 'cut' || k === 'orig') { ST.orig = k === 'orig'; paint(true); return keepFile(); }
     if (k === 'retry') return retry(e); if (k === 'keepit') { ST.lookAsk = true; ST.msg = ''; lookSet(false); return paint(true); }
@@ -759,7 +767,7 @@
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return C.reviewOf(j) ? t('nx_retry') : C.editOf(j) ? C.editNews(C.editOf(j), L).head : t(C.editedOf(j) ? 'edReady' : 'ofLead');
     var b = C.barOf(j, Date.now()), x = b && b.on ? C.newsOf(b, L) : null; return x ? x.head + (x.sub ? ' · ' + x.sub : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
   }
-  var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,
+  var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, give: give, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,
     /* the saved content signature, for whoever sends a job (connect.js reads the same store through review-core) */
     sig: function () { return RV ? RV.sigTextStored() : ''; }};
 })();

@@ -407,19 +407,19 @@
      Emmanuel: "Add an always-approve setting: with it on, the whole thing runs autonomously every morning for that human." Off until the
      person turns it on. The same card stands on the preview and on this page. The morning part needs one sentence said to the assistant
      once: it comes by on its own clock, and today's job waits for it here (studio-mcp job_next). */
-  var AL = {on: null, links: 0, busy: false, copied: false, msg: ''}, alT = 0;
-  function alKey() { return [AL.on, AL.links > 0, AL.busy, AL.copied, AL.msg].join(); }
+  var AL = {on: null, links: 0, busy: false, msg: ''};
+  function alKey() { return [AL.on, AL.links > 0, AL.busy, AL.msg].join(); }
   function alHTML() {
     var n = {n: C.HELPER.name}, on = AL.on === true;
     return '<section class="ho-al"><div class="ho-alr"><span><b id="alT">' + esc(t('alT')) + '</b><small id="alS">' + esc(t('alS', n)) + '</small></span><button type="button" class="ml-sw" data-al="sw" role="switch" aria-labelledby="alT" aria-describedby="alS" aria-checked="' + on + '"' + (AL.on === null || AL.busy ? ' disabled' : '') + '><i aria-hidden="true"></i></button></div>' +
       (on ? '<div class="ho-ald"><b>' + esc(t('alDay')) + '</b><small>' + esc(t(AL.links > 0 ? 'alDayS' : 'alDayJ', n)) + '</small>' + (AL.links > 0 ? '<p class="ho-text">' + esc(C.dailySay(L)) + '</p>' : '') +
-        '<button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-al="' + (AL.links > 0 ? 'copy' : 'join') + '"><span>' + esc(t(AL.links > 0 ? (AL.copied ? 'copied' : 'alCopy') : 'alJoin', n)) + '</span></button></div>' : '') +
+        '<button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-al="' + (AL.links > 0 ? 'copy' : 'join') + '"><span>' + esc(t(AL.links > 0 ? 'alCopy' : 'alJoin', n)) + '</span></button></div>' : '') +
       (AL.msg ? '<p class="cx-msg is-on" role="status">' + esc(AL.msg) + '</p>' : '') + '</section>';
   }
   /* draw: paints the page the card stands on; join: opens the page that connects the assistant */
   function alTap(k, draw, join) {
     if (k === 'join') return join();
-    if (k === 'copy') return S.copy(C.dailySay(L)).then(function (ok) { AL.copied = !!ok; AL.msg = ok ? '' : t('copyNo'); draw(); clearTimeout(alT); if (ok) alT = setTimeout(function () { AL.copied = false; draw(); }, 2500); });
+    if (k === 'copy') return W.StudioHandoff.give(null, C.dailySay(L));
     if (k !== 'sw' || AL.busy || AL.on === null) return;
     var want = !AL.on; AL.busy = true; AL.msg = ''; AL.on = want; draw();
     call({action: 'always_set', on: want}).then(function (j) { AL.busy = false; AL.on = j.always === true; draw(); if (AL.on && W.StudioMe) W.StudioMe.ready({quiet: true}); if (AL.on) links(true).then(function (n) { AL.links = n; draw(); }); }, function (e) { AL.busy = false; AL.on = !want; if (!gate(e)) AL.msg = t('fail'); draw(); });

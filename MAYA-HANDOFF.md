@@ -3028,3 +3028,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027 (night): Code animation is live (engine 1.0.1 in `studio/axiom/`), Dual camera is the round button in the middle of the Studio boxes (m178).
 - 1 Jan 2027, night: Studio boxes cut around the camera, X on the camera's text (m179).
 - 2027-01-01 (night): cooking is a swipeable carousel (`cook-slides.js`), every Kitchen meal has its own dish, the shopping list repeats no symbol, pay page with real food photos, `docs/COOK-PICTURES.md` for the picture maker.
+- 2027-01-01 (night): food vlog first in the Kitchen with own face/side/body photos, no profile picture by itself, page "Copied! Now paste it" on every copy for the assistant, the assistant writes big and short (m181).

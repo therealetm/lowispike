@@ -214,8 +214,7 @@
     if (k === 'join') { NOTE = null; paint(); return connect(null, true); }
     if (k === 'wake') {
       if (!WAKE.url) return e.preventDefault(); COPIED = Date.now();
-      if (W.STUDIO && W.STUDIO.copy) W.STUDIO.copy(core().wakeSay(lang(), WAKE.url));
-      if (W.StudioHandoff && W.StudioHandoff.app) W.StudioHandoff.app(e); setTimeout(paint, 50);
+      W.StudioHandoff.give(e, core().wakeSay(lang(), WAKE.url)); setTimeout(paint, 50);
     }
   }
 

@@ -1,0 +1,24 @@
+/* copied.css (1 Jan 2027): the page "Copied! Now paste it" (copied.js), app and Studio. Few words, as big as they fit. */
+.cpd{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:100%;max-width:520px;min-height:min(66vh,560px);margin:0 auto;padding:8px 4px 16px;color:#fff;text-align:center}
+.cpd-ok{display:grid;place-items:center;align-self:center;width:92px;height:92px;border-radius:28px;background:linear-gradient(160deg,#9be38a,#3fb56b);color:#062312;animation:cpd-in .32s cubic-bezier(.2,.9,.3,1.2) both}
+.cpd-ok svg{width:60px;height:60px}
+@keyframes cpd-in{from{transform:scale(.6);opacity:0}}
+.cpd h2{margin:0!important;font-size:clamp(34px,10.5vw,46px)!important;font-weight:800!important;line-height:1.05!important;letter-spacing:-.025em;color:#fff!important;outline:0;overflow-wrap:break-word;text-wrap:balance}
+.cpd .cpd-s{margin:0!important;font-size:clamp(21px,5.8vw,26px)!important;font-weight:650;line-height:1.25!important;color:#e8fff0!important;text-wrap:balance}
+.cpd-how{display:grid;gap:14px;padding:16px;border-radius:24px;background:linear-gradient(160deg,rgba(155,227,138,.22),rgba(94,234,212,.08) 70%),#10201c;box-shadow:inset 0 0 0 1px rgba(155,227,138,.34);text-align:left}
+.cpd-pic{position:relative;display:flex;align-items:center;gap:10px;margin-top:42px;padding:10px 10px 10px 16px;border-radius:18px;background:#fff;color:#5b6670;font-size:18px}
+.cpd-pic span{flex:1;min-width:0}.cpd-pic i{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;background:#12211d;color:#fff}.cpd-pic i svg{width:24px;height:24px}
+.cpd-pic b{position:absolute;left:16px;bottom:calc(100% + 10px);padding:7px 14px;border-radius:11px;background:#9be38a;color:#062312;font-size:18px;line-height:1.1;font-weight:800}
+.cpd-pic b::after{content:"";position:absolute;left:20px;top:100%;border:7px solid transparent;border-top-color:#9be38a;border-bottom:0}
+.cpd ol{margin:0!important;padding:0!important;list-style:none!important;display:grid;gap:10px}
+.cpd li{display:flex;align-items:center;gap:12px;margin:0;font-size:20px;line-height:1.25;font-weight:650;color:#fff}.cpd li span{min-width:0}
+.cpd li b{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:#9be38a;color:#062312;font-size:20px;font-weight:800}
+.cpd .cpd-btn{box-sizing:border-box;display:grid;place-items:center;width:100%;min-height:64px;padding:12px 18px;border:0;border-radius:20px;background:#9be38a;color:#062312!important;font-family:inherit;font-size:23px;font-weight:800;line-height:1.15;text-align:center;text-decoration:none!important;cursor:pointer;touch-action:manipulation}
+.cpd .cpd-btn.is-ghost{background:rgba(255,255,255,.1);color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);font-size:19px}
+.cpd .cpd-btn:active{transform:scale(.98)}.cpd a:focus-visible,.cpd button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cpd-text{box-sizing:border-box;width:100%;padding:14px;border:1px solid rgba(255,255,255,.4);border-radius:16px;background:#0b1513;color:#fff;font-family:inherit;font-size:17px;font-weight:500;line-height:1.4;user-select:text;-webkit-user-select:text;resize:none}
+.cpd-msg{margin:0;font-size:18px;font-weight:700;color:#ffd0d0}.cpd-msg:empty{display:none}
+.cpd-get{display:block;align-self:center;padding:12px 14px;font-size:17px;color:#d7f5e0!important;text-underline-offset:4px}
+.cpd--done{justify-content:center}
+@media (max-width:359px){.cpd{gap:11px}.cpd-ok{width:70px;height:70px;border-radius:22px}.cpd-ok svg{width:46px;height:46px}.cpd li{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.cpd-ok{animation:none}}

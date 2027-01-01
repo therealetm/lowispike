@@ -23,6 +23,8 @@
     const SIGN = {}, SG = { '\u{1F957}': 'wrapchick doenerbeef doenerhome tabb halbox', '\u{1F35C}': 'konjacveg padthai carbonara', '\u{1F364}': 'cfriedp', '\u{1F963}': 'chia crunch cinnyog', '\u{1F33A}': 'hibiscus', '\u{1F9CA}': 'icedlatte', '\u{1F375}': 'chai matcha', '\u{2615}': 'cocoa bonebroth coffee', '\u{1F354}': 'burgerturkey halburger norismash', '\u{1F355}': 'aubpizza pepperpizza', '\u{1F357}': 'strips', '\u{1F41F}': 'fish fishpan', '\u{1F9C0}': 'mac obatzda caulinacho cheeseplate', '\u{1F36B}': 'pudding chiacocoa', '\u{1F952}': 'cucchips', '\u{1F96C}': 'kale buffalo tandoori', '\u{1F353}': 'pops bark', '\u{1F370}': 'cheesecake tira', '\u{1F35D}': 'bolosoy lasagne vegbolo', '\u{1F33F}': 'pesto', '\u{1F363}': 'sushi', '\u{1F356}': 'schnitzel currywurst', '\u{1F969}': 'patties plate', '\u{1F966}': 'steakcauli', '\u{1F344}': 'risotto', '\u{1F32F}': 'burrito falafel', '\u{1FAD1}': 'lahma', '\u{1F32D}': 'hotdog', '\u{1F372}': 'mashstew soup', '\u{1F330}': 'almonds', '\u{1F95A}': 'cheesecubes noriegg', '\u{1F35B}': 'tofucurry', '\u{1F373}': 'eggwok okonomi', '\u{1F95B}': 'shake' }; Object.keys(SG).forEach(k => SG[k].split(' ').forEach(id => { SIGN[id] = k; }));
     const sign = id => SIGN[id] || '';
     const src = id => (HAVE.indexOf(id) >= 0 ? 'fy-img/' + id + '.webp' : '');
+    /* ---- 1 Jan 2027, night: what people eat now, for the "before" of the food vlog: the key of a usual meal in eat-core.js U -> fy-img/usual/<key>.webp */
+    const USUAL = [], usual = k => (USUAL.indexOf(k) >= 0 ? 'fy-img/usual/' + k + '.webp' : '');
     const table = () => { const t = {}; Object.keys(OLD).forEach(k => { const s = src(OLD[k]); if (s) t[k] = s; }); return t; };
     /* ---- 1 Jan 2027, night: a photo for every cooking step (cook-slides.js). STEPS: recipe -> which of its steps have one; a file counts from
        the moment its number stands here. OLD_STEPS: the seven sets of real photos that were in the app before (steps/<recipe>_<n from 0>.webp),
@@ -31,5 +33,5 @@
     const STEPS = {};
     const OLD_STEPS = { rb_cabbage_egg_okonomiyaki: 6, rb_frischkaese_pepper_pizza_boats: 6, rb_konjak_sushi_crunch_bowl: 6, rb_nori_smash_burger_stack: 6, rb_parmesan_pizza_crisps: 5, rb_shirataki_carbonara_pull: 6, rb_zucchini_turkey_burger_melt: 6 };
     const step = (key, i, n) => { const l = STEPS[key]; return l && l.indexOf(i + 1) >= 0 ? 'fy-img/steps/' + key + '-' + (i + 1) + '.webp' : OLD_STEPS[key] === n && i < n ? 'steps/' + key + '_' + i + '.webp' : ''; };
-    return { HAVE, OLD, OWN, STEPS, OLD_STEPS, step, src, sign, own, table };
+    return { HAVE, OLD, OWN, STEPS, OLD_STEPS, USUAL, usual, step, src, sign, own, table };
 });

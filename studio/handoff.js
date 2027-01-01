@@ -102,7 +102,7 @@
     var lk = C.reviewOf(j, now()), ed = lk ? null : C.editOf(j, now()), ry = canRedo(j) && ST.can.look, txt = v && clean(j) && v.of !== 'edited';
     return (lk ? lookHTML(j, lk) : ed ? editHTML(j, ed) : lead(cut ? 'edReady' : off ? 'ofLead' : 'hoReady')) + (cut ? pickHTML(cut) : '') + (v ? video(v) : picsHTML(all)) + (cut && !ST.orig ? songHTML(cut) : '') + (lk || ed ? '' : msg()) +
       (txt ? btn('text', TX('txtOn'), 'ld-btn--primary', '', {off: ST.busy === 'text'}) : '') + btn('save', t(v ? 'hoSave' : 'hoSavePic'), txt ? 'ld-btn--glass' : 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') +
-      (canRedo(j) && ST.can.edit && !lk && !ed ? wishBtn('edit', 'edGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t(mute(j) ? 'edGoM' : 'edGoS')) + '</p>' : '') + (ry ? lk || ed ? '' : wishBtn('retry', 'ryGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('ryGoS')) + '</p>' : canRedo(j) ? '<button type="button" class="st-quiet ho-wrong" data-ho="wrong">' + esc(t('rdGo')) + '</button>' : '') + fromHTML(j) + billHTML(j) +
+      (AXP(j) ? AXP(j).note() : canRedo(j) && ST.can.edit && !lk && !ed ? wishBtn('edit', 'edGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t(mute(j) ? 'edGoM' : 'edGoS')) + '</p>' : '') + (AXP(j) ? '' : ry ? lk || ed ? '' : wishBtn('retry', 'ryGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('ryGoS')) + '</p>' : canRedo(j) ? '<button type="button" class="st-quiet ho-wrong" data-ho="wrong">' + esc(t('rdGo')) + '</button>' : '') + fromHTML(j) + billHTML(j) +
       (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + allBtn(j) + '</details>' : v ? picsHTML(all) + allBtn(j) : '') + delBtn();
   }
   /* 31 Dec 2026 (night, Emmanuel: "a retry button ... and then we do it within [the assistant's] app and not inside of my app ... He looks at the
@@ -138,7 +138,11 @@
     if (!RV || !RV.sigTextStored()) return '';
     return '<p class="ho-fine ho-near">' + TICK + '<span>' + esc(t('rvSig')) + '</span> <button type="button" class="wk-go" data-ho="style">' + esc(t('rvSigSee')) + ' ›</button></p>';
   }
+  /* 1 Jan 2027: the overnight video (studio/axiom.js) has its own words for three pages: a plan, frames, hours */
+  function AXP(j) { var x = W.StudioAxiom; return x && x.is(j) ? x : null; }
+  function axParts(j) { return {btn: btn, msg: msg(), busy: !!ST.busy, del: delBtn(), now: now(), pics: picsHTML(shots(j)), again: canChange(j) && canLook(j), go: goPart(j)}; }
   function prevHTML(j) {
+    if (AXP(j)) return AXP(j).prev(j, axParts(j));
     var v = film(j, 'preview') || film(j); if (!v) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
     /* 30 Dec 2026: what the finished one uses of the week stands beside the OK, always; an older server sends no numbers: as before */
     var ask = PL() && j.sec && ST.can.plan ? PL().cardHTML({sec: j.sec, busy: !!ST.busy, sure: ST.sure2, held: ((j.reports || {}).preview || {}).held === true}) : '';
@@ -315,7 +319,7 @@
       (b.wait ? '<p class="ho-then">' + esc(t('gnHN')) + '</p>' : '<p class="ho-then">' + esc(t(hr ? 'gnHG' : 'gnNext')) + '</p>' + goPart(j)) + clipsHTML(j) + delBtn();
   }
   function makeHTML(j) {
-    var b = bar(j) || {}; b.mute = mute(j) || b.phase === 'official' && !!j.parts; /* 31 Dec 2026: the words are spoken inside the clips: no step "Speaking the text" */ if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
+    var b = bar(j) || {}; b.mute = mute(j) || b.phase === 'official' && !!j.parts; /* 31 Dec 2026: the words are spoken inside the clips: no step "Speaking the text" */ if (j.state === 'approved' && b.on && !b.told && AXP(j)) return AXP(j).make(j, b, axParts(j)); if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
     if (b.told) return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + '</div>' : barHTML(b, j) + lastLine(b)) + (b.silent ? goPart(j) : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + '<details class="ho-more"><summary>' + esc(t('toldNo')) + '</summary>' + goPart(j).replace(msg(), '') + '</details>') + picsHTML(b.phase === 'official' && shots(j).length ? shots(j) : pics(j)) + delBtn();
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : shots(j).length ? shots(j) : pics(j);      /* 31 Dec 2026: the collage and the source card among them looked like wrong pictures */
@@ -545,8 +549,10 @@
       /* the approved set flows into the saved style: these pictures, as they stand, are the ones that were kept */
       if (RV) { RV.sigSave(RV.sigAdd(RV.sigLoad(), shots(j).map(function (f) { return f.name; }), [])); }
       me.since = Date.now(); paint(); address(); tick();
-    }, function (e) { if (ST !== me) return; me.busy = ''; if (e && e.body && e.body.plan && PL()) PL().took(e.body.plan, e.body.now); if (!over(e) && !gate(e)) me.msg = t('hoFail'); paint(true); tick(); });
+    }, function (e) { if (ST !== me) return; me.busy = ''; if (e && e.body && e.body.plan && PL()) PL().took(e.body.plan, e.body.now); if (!over(e) && !gate(e)) me.msg = String(e && e.message) === 'one_render' && AXP(j) ? AXP(j).word('busyT') : t('hoFail'); paint(true); tick(); });
   }
+  /* 1 Jan 2027: the render cannot be finished, the person takes the pictures with a slow zoom */
+  function simple() { var me = ST, j = job(); if (!j || me.busy) return; me.busy = 'yes'; paint(true); CN.call({action: 'job_simple', id: j.id}).then(function () { if (ST !== me) return; me.busy = ''; me.went = me.copied = false; j.payload = Object.assign({}, j.payload, {way: 'zoom'}); j.progress = null; j.official_started_at = null; j.approved_at = new Date(now()).toISOString(); if (j.reports) { delete j.reports.sent; delete j.reports.stuck; } paint(); address(); tick(); }, function (e) { if (ST !== me) return; me.busy = ''; if (!gate(e)) me.msg = t('hoFail'); paint(true); }); }
   /* the server counted more than this page knew (another video was approved meanwhile): the card shows the new numbers, nothing was started */
   function over(e) { return String(e && e.message) === 'over'; }
   /* over the week: only with a second tap */
@@ -711,7 +717,7 @@
     var b = e.target.closest ? e.target.closest('[data-ho]') : null; if (!b || !ST) return; var k = b.getAttribute('data-ho');
     if (k === 'yes' || k === 'loop' || k === 'six' || k === 'all') return yes(k);
     if (k === 'sure' || k === 'sureall') return sure(k);
-    if (k === 'short') return shorter();
+    if (k === 'short') return shorter(); if (k === 'simple') return simple();
     if (k === 'copy') return copy();
     if (k === 'share') return share();
     /* 29 Dec 2026: the invite code goes to the clipboard with the tap that opens the sign-up page, and with its own button */

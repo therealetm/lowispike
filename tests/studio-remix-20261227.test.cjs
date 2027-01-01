@@ -411,7 +411,7 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=23"></script>'));
   assert.ok(at('<script src="ai-media.js?v=25"></script>') < at('<script src="remix.js?v=24"></script>'));
   assert.ok(at('<script src="remix-core.js?v=23"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=24"></script>') && at('<script src="remix.js?v=24"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=30"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=31"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="remix.js?v=24"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=16">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
@@ -432,7 +432,8 @@ test('the entry: an AI group on the You tab and among the Studio\'s rows, Remix 
   /* 29 Dec 2026, later (the Studio's two main rows): the group is the talking video FIRST (Remix, back out of "More AI"), then the
      cooking video, then "More AI" (icon credits), whose page starts with the credits. Before: row('pfood', ...) + row('aimore',
      'remix', ...), and aiMoreRows started with row('remix', ...). */
-  assert.match(door, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
+  /* 1 Jan 2027: the overnight video's row stands after them, only while there is an engine (studio/axiom.js on()) */
+  assert.match(door, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(W\.StudioAxiom && W\.StudioAxiom\.on\(\) \? row\('axiom', 'film', W\.StudioAxiom\.title\(\), W\.StudioAxiom\.sub\(\)\) : ''\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
   assert.ok(door.indexOf("row('remix'") < door.indexOf("row('pfood'") && door.indexOf("row('pfood'") < door.indexOf("row('aimore'"), 'Remix first');
   assert.match(HOME, /if \(k === 'aimore'\) return aiMorePage\(\);/);
   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): nothing here costs credits any more, so there is no row that sells them. Before: row('pcred', 'credits', ...). */ assert.match(ai, /var rows = connectRow\(''\);/); assert.doesNotMatch(ai, /pcred/); assert.doesNotMatch(ai, /row\('remix'/, 'one door to it, not two');

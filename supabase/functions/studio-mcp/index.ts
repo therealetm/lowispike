@@ -183,7 +183,7 @@ async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
     /* the person's own photos and voice: pointed at, never copied, so what they delete is gone from here at once */
     j.me = me;
     /* 31 Dec 2026: with the close pictures of the scan and the character sheet: one request for all of them */
-    if (p.make !== "photo") { const l = CC.meFiles(me, p.me === false) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
+    if (p.make !== "photo" && !(CC.isAx(p) && p.mine !== true)) { const l = CC.meFiles(me, p.me === false) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     /* night: the place it is filmed in, from the person's own photos of it */
     if (p.make !== "photo") { const l = CC.placeFiles(me, p) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     if (out.length) j.inputs = out;
@@ -216,7 +216,7 @@ async function meState(uid: string): Promise<Row> {
   const at = await signedAll(m.photos.concat(m.sample ? [m.sample.name] : [], ...m.places.map((x) => x.photos), CC.scanNames(m) as string[]).map((n) => uid + "/me/" + n)), of = (n: string) => at[uid + "/me/" + n] || "";
   return { photos: m.photos.map((n) => ({ name: n, url: of(n) })).filter((x) => x.url), voice: { who: m.who, type: m.type }, sample: m.sample && of(m.sample.name) ? { name: m.sample.name, sec: m.sample.sec, url: of(m.sample.name) } : null,
     used: m.used ? { name: m.used.name, kind: m.used.kind, chosen: m.used.chosen, url: await heard(uid, m.used.path) } : null, place: m.place,
-    places: m.places.map((x) => ({ id: x.id, kind: x.kind, style: x.style, photos: x.photos.map((n) => ({ name: n, url: of(n) })).filter((f) => f.url) })), offer: await offerFor(uid, m), talk: m.talk || null,
+    places: m.places.map((x) => ({ id: x.id, kind: x.kind, style: x.style, photos: x.photos.map((n) => ({ name: n, url: of(n) })).filter((f) => f.url) })), offer: await offerFor(uid, m), talk: m.talk || null, axiom: (m as Me & { axiom?: Row }).axiom || null,
     scan: m.scan ? { shots: m.scan.shots.map((x) => ({ ...x, url: of(x.name) })).filter((x) => x.url), sheet: m.scan.sheet && of(m.scan.sheet.name) ? { ...m.scan.sheet, url: of(m.scan.sheet.name) } : null, draft: m.scan.draft && of(m.scan.draft.name) ? { ...m.scan.draft, url: of(m.scan.draft.name) } : null } : null };
 }
 type Voice = { name: string; id: string; about: string; path: string };
@@ -274,7 +274,7 @@ function storeOf(uid: string, owner: boolean) {
         if (!path.startsWith(prefix) || path.includes("..") || !(await objectExists(path))) return { error: "gone" };
         files.push({ path, kind, name: String(f?.name || path.split("/").pop() || "").slice(0, 80) });
       }
-      return deliver(uid, job, { said: o.said, files, videos: o.video ? [String(o.video)] : [], images: (o.images as string[] || []).slice(0, CC.PASS.files), names: o.names as string[] || [], checked: o.checked, report: o.report as Row, part: (o.part || {}) as Row, edit: (o.edit || {}) as Row });
+      return deliver(uid, job, { said: o.said, files, videos: o.video ? [String(o.video)] : [], images: (o.images as string[] || []).slice(0, CC.PASS.files), names: o.names as string[] || [], checked: o.checked, report: o.report as Row, part: (o.part || {}) as Row, edit: (o.edit || {}) as Row, plan: o.plan });
     },
   };
 }
@@ -524,12 +524,32 @@ async function clipsIn(uid: string, job: Row, dir: string, ph: string, files: Ro
   }
   return { state: job.state, now: CC.nowOf(job), kept: got.map((f) => f.name), clips_here: n, ...(of ? { clips_needed: of } : {}), say: "Clip kept: your person sees it in LOWiSPIKE. Nothing that is here has to be made again." };
 }
-async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[]; videos: string[]; images: string[]; names?: string[]; checked?: unknown; report: Row; part?: Row; edit?: Row }): Promise<Row> {
+/* 1 Jan 2027: a new overnight video. No engine, no job; the figure and the world are the ones in the person's account, never the ones of the call */
+async function axNew(uid: string, b: Row): Promise<[number, Row]> {
+  if (!CC.AX.pack) return [409, { error: "not_ready" }];
+  const m = await meRow(uid) as Row, payload = CC.axJobOf(b, { look: m.axiom, me: m, more: (await planRow(uid)).more === true }) as Row | null; if (!payload) return [400, { error: "bad_request" }];
+  const made = await call("studio_job_create", { p_uid: uid, p_kind: CC.AX.kind, p_title: payload.title, p_payload: CC.leanOf(payload) }) as Row | null;
+  return !made || made.error ? [429, { error: String(made?.error || "full") }] : [200, { ok: true, id: made.id, waiting: made.waiting, uploads: [] }];
+}
+/* 1 Jan 2027 (DECISIONS.md "The overnight 3D video"): the preview of a video made of code. It is single pictures and a plan with the numbers the
+   assistant's machine measured; connect-core.js axGate says what is missing. Nothing is rendered before the person's tap. */
+async function axIn(uid: string, job: Row, files: Row[], o: { images: string[]; names?: string[]; checked?: unknown; report: Row; plan?: unknown }): Promise<Row> {
+  const dir = uid + "/" + job.id + "/", name = (i: number) => CC.fileNameOf((o.names || [])[i] || "", "image") as string, pics = files.filter((f) => f.kind !== "video");
+  for (const [i, u] of o.images.entries()) { const r = await pullIn(u, dir, "still", "image", name(i)); if (!r.file) return { error: "picture_not_taken", why: r.why }; pics.push(r.file); }
+  const here = (Array.isArray(job.files) ? job.files as Row[] : []).concat(pics).filter((f) => f.kind !== "video").map((f) => String(f.name || String(f.path || "").split("/").pop() || ""));
+  const gate = CC.axGate(job.payload, here, o.checked, o.plan) as Row | null, ph = gate ? "still" : "preview", rep = gate ? {} : { ...(o.report || {}), need: 0, ax: CC.axPlan(o.plan) };
+  const r = await call("studio_job_deliver", { p_uid: uid, p_id: job.id, p_phase: ph, p_files: pics, p_report: rep }) as Row | null; if (!r || r.error) return { error: String(r?.error || "gone") };
+  if (gate) return { error: "not_checked", why: gate.say, gate, kept: pics.map((f) => f.name) };
+  await tellPhones(uid, job, "preview", Number(r.sec) || 0, o.report || {}, false).catch(() => 0);
+  return { state: r.state, now: CC.nowOf({ ...job, state: r.state }), kept: pics.map((f) => f.name), say: "The pictures are in LOWiSPIKE. Open the app and tap Render overnight, then I go on by myself." };
+}
+async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[]; videos: string[]; images: string[]; names?: string[]; checked?: unknown; report: Row; part?: Row; edit?: Row; plan?: unknown }): Promise<Row> {
   const dir = uid + "/" + job.id + "/", ph = CC.phaseOf(job, o.said) as string, files = o.files.slice();
-  if (!files.length && !o.videos.length && !o.images.length) return { error: "nothing" };
+  if (!files.length && !o.videos.length && !o.images.length && !(o.plan && CC.isAx(job.payload) && ph === "preview")) return { error: "nothing" };      /* the plan alone counts: its pictures are here already */
   if (CC.editLive(job)) return await editIn(uid, job, dir, files, o.videos, o.edit || {});      /* whatever it is called: the finished video is never replaced by its cut */
   if (String(o.said || "").toLowerCase() === "edited") return { error: "not_asked", why: "Your person has not tapped Edit on this video in LOWiSPIKE (or it was more than a day ago). Ask them to tap it once more." };
   const cut = await clipsIn(uid, job, dir, ph, files, o.said, o.videos, o.names || [], o.part || {}); if (cut) return cut;
+  if (CC.isAx(job.payload) && ph === "preview" && (o.plan || o.videos.length || files.some((f) => f.kind === "video"))) return await axIn(uid, job, files, o);      /* 1 Jan 2027: pictures and a plan, never a video */
   const film = o.videos.length > 0 || files.some((f) => f.kind === "video"); let long = 0;      /* long: how many seconds the video really has */
   if (film && ph === "official" && job.state !== "approved" && job.state !== "official_ready") return { error: "not_approved" };
   /* 31 Dec 2026: no finished talking video before every part of it has passed its own check */
@@ -887,7 +907,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       const whole = (k: string) => { const v = Math.round(Number(arg(k))); return arg(k) !== "" && Number.isFinite(v) ? v : null; }, left = whole("left_minutes");
       const r = await stepOf(uid, str(job.id), { stage, why: CC.plainOf(arg("why") || arg("reason") || arg("note"), CC.LIMITS.why) as string, left: left == null ? null : left * 60, done: whole("done"), of: whole("of") });
       if (r && stage === CC.STUCK) return passOut(200, { ok: true, stage, state: r.state, shown: CC.capOf(arg("why")) === "hour" ? "The app shows a break and rings nobody. Say when you go on with left_minutes=<minutes>. Come back by yourself then, open this job's address and make what is missing." : "The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Open this address again with your step." });
-      return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app.", heartbeat: "Ping again at every step change and at least every " + CC.FILM.tell + " minutes, with fresh minutes left. After 10 silent minutes (or past the minutes you announced) the app says you have stopped." }) : passOut(409, { error: "finished", note: "This video is finished already." });
+      return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app.", heartbeat: "Ping again at every step change and at least every " + CC.FILM.tell + " minutes, with fresh minutes left. After 10 silent minutes (or past the minutes you announced) the app says you have stopped.", ...(CC.isAx(job.payload) && job.state === "approved" && !CC.axZoom(job) ? { heartbeat: "Say it again at least every " + CC.AX.tell + " minutes, with the frames that are done." } : {}) }) : passOut(409, { error: "finished", note: "This video is finished already." });
     }
     if (act === "put") {
       const names = list("name").map((n) => CC.fileNameOf(n, /\.mp4$/i.test(n) ? "video" : /\.(mp3|wav|m4a)$/i.test(n) ? "audio" : "image") as string).filter(Boolean), put: Row = {};
@@ -899,7 +919,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     /* done: the preview, the official video or stills come back */
     const files: Row[] = [], vids = list("video_url"), pics = list("image_url"), sent = list("uploaded"), said = arg("kind") || arg("phase");
     const rep: Row = {}; for (const k of ["images", "videos", "credits", "money", "currency", "account", "script", "voice", "voice_kind", "voice_id", "words", "stills_used", "fixed", "brolls"]) rep[k] = arg(k); const report = CC.reportOf(rep) as Row;
-    if (!vids.length && !pics.length && !sent.length) {
+    if (!vids.length && !pics.length && !sent.length && !(CC.isAx(job.payload) && (b.plan || arg("plan")))) {
       if (Object.keys(report).length && (await call("studio_job_report", { p_uid: uid, p_id: job.id, p_phase: CC.phaseOf(job.state === "approved" && !said ? { ...job, state: "preview_ready" } : job, said), p_report: report })) === true) return passOut(200, { ok: true, report });
       return passOut(400, { error: "nothing_sent", note: "Add video_url=<https address of the finished MP4> (or image_url=, or uploaded=<file name>) to this address." });
     }
@@ -908,7 +928,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       if (!clean || !(await objectExists(uid + "/" + job.id + "/" + clean))) return passOut(400, { error: "not_uploaded", note: "No file named " + name.slice(0, 60) + " arrived for this job. Open /put?job=" + job.id + "&name=" + (clean || "still-1.png") + " for its address, PUT the bytes there, then open this address again." });
       files.push({ path: uid + "/" + job.id + "/" + clean, kind: /\.mp4$/i.test(clean) ? "video" : "image", name: clean });
     }
-    const r = await deliver(uid, job, { said, files, videos: vids, images: pics, names: list("name"), checked: arg("checked"), report, part: { made: arg("made"), tool: arg("tool"), sync: arg("sync"), body: arg("body"), saw: arg("saw") }, edit: { did: arg("did"), song: arg("song"), song_link: arg("song_link"), cuts: arg("cuts"), watched: arg("watched"), shown: arg("shown") } });
+    const r = await deliver(uid, job, { said, files, videos: vids, images: pics, names: list("name"), checked: arg("checked"), report, part: { made: arg("made"), tool: arg("tool"), sync: arg("sync"), body: arg("body"), saw: arg("saw") }, edit: { did: arg("did"), song: arg("song"), song_link: arg("song_link"), cuts: arg("cuts"), watched: arg("watched"), shown: arg("shown") }, plan: b.plan || arg("plan") || (CC.isAx(job.payload) && arg("minutes") ? { seconds: arg("seconds"), frames: arg("frames"), minutes: arg("minutes"), lines: arg("lines"), way: arg("way"), world: arg("world") } : null) });
     if (r.edited) return passOut(200, { ok: true, ...r });
     if (r.error === "not_approved") return passOut(409, { error: "not_approved_yet", note: "Your person has not approved the preview yet, so the official video is not taken. Ask them to tap Approve in LOWiSPIKE, then open wait_for_ok.", now: CC.nowOf(job) });
     if (r.error === "not_checked") { const g = (r.gate || {}) as Row, open1 = Array.isArray(g.missing) && (g.missing as Row[]).length > 0; return passOut(409, { error: g.words === true && !open1 && Number(g.stills) >= Number(g.needs) ? "words_missing" : "not_checked_yet", note: r.why, ...(g.words === true ? { words_needed: true } : {}), questions: g.missing, pictures_here: g.stills, pictures_needed: g.needs, ...(r.kept ? { kept: r.kept } : {}), now: CC.nowOf(job) }); }
@@ -1007,6 +1027,7 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: ok === true, asks: await call("studio_connect_ask_mine", { p_uid: me.uid }) });
     }
     if (b.action === "job_create") {
+      if (b.kind === CC.AX.kind) return out(req, ...await axNew(me.uid, b));
       /* 29 Dec 2026: two kinds. talk_video (the "Make a video" room) also answers where the person's photos go. */
       const kind = b.kind === "talk_video" ? "talk_video" : "food_video";
       /* 29 Dec 2026 (night): a food video carries the 3 best viral scripts of the swipe file, in full, in the person's language */
@@ -1049,12 +1070,12 @@ async function app(req: Request): Promise<Response> {
            night) the person sees their own words on their own page too: as j.words, not inside the reports */
         const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) delete reps.route; for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x) delete x.sync; if (x && x.words) { if (!j.words) j.words = String(x.words); const y = { ...x }; delete y.words; reps[k] = y; } }
         /* the page needs who said it first, and the whole text of each script: the picker shows it before anything is made */
-        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(CC.isDay(p) ? CC.dayText(p) : p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, CC.isDay(p) ? 2400 : 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
+        j.payload = { ...(CC.isAx(p) ? { workflow: p.workflow, seconds: p.seconds, text: p.text, way: p.way, figure: p.figure, world: p.world } : {}), flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(CC.isDay(p) ? CC.dayText(p) : p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, CC.isDay(p) ? 2400 : 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
       });
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
       const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
-      return out(req, 200, { jobs, offer, line, hour: hour || null, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true, rolls: true, look: true, edit: true }, now: new Date().toISOString() });
+      return out(req, 200, { jobs, offer, line, hour: hour || null, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true, rolls: true, look: true, edit: true, axiom: !!CC.AX.pack }, now: new Date().toISOString() });
     }
     if (b.action === "creator_feed" || b.action === "creator_post" || b.action === "creator_comment" || b.action === "creator_love" || b.action === "creator_remove") {      /* 30 Dec 2026 (night): the Creator Community: members post their own finished videos; the SQL gates it */
       if (b.action !== "creator_feed" && b.action !== "creator_post" && !UUID.test(String(b.post || ""))) return out(req, 400, { error: "bad_post" });
@@ -1088,8 +1109,17 @@ async function app(req: Request): Promise<Response> {
       const j = await jobOf(me.uid, b.id); if (!j) return out(req, 409, { error: "not_there" });
       const lp = b.loop === undefined ? null : Number(b.loop) > CC.PLAN.sec && CC.sixOf(j) ? Number((CC.sixOf(j) as Row).one) : Number(b.loop) > 0 ? CC.PLAN.sec : 0, p = { ...(j.payload || {}) as Row }; if (lp !== null) { if (lp) p.loop = lp; else delete p.loop; }
       const r = await call("studio_job_approve", { p_uid: me.uid, p_id: b.id, p_need: (CC.needOf({ ...j, payload: p }) as Row).need, p_loop: lp, p_sure: typeof b.sure === "boolean" ? b.sure : null }) as Row | null;
+      if (r?.error === "one_render") return out(req, 409, { error: "one_render" });      /* 1 Jan 2027: one render of hours at a time */
+      const ax = CC.isAx(j.payload) ? ((j.reports as Row | null)?.preview as Row | undefined)?.ax as Row | undefined : undefined, w = (j.payload as Row | null)?.world as Row | undefined;
+      if (r && ax?.world && w?.id === "own") {      /* the world they described is theirs from now on, exactly as in the pictures they said yes to */
+        const own = (CC.meOf(await meRow(me.uid)) as Me & { axiom?: { world: Row } }).axiom; if (own && own.world.id === "own" && own.world.say === w.say) await call("studio_me", { p_uid: me.uid, p_patch: { axiom: { ...own, world: { ...own.world, set: ax.world } } } }).catch(() => null);
+      }
       if (r?.error === "over") return out(req, 409, { error: "over", need: r.need, plan: await planRow(me.uid) });
       return r ? out(req, 200, { ok: true, state: r.state, watching: r.watching === true }) : out(req, 409, { error: "not_there" });
+    }
+    if (b.action === "job_simple") {      /* 1 Jan 2027: the render cannot be finished: the same pictures with a slow zoom, because the person wants that */
+      if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
+      const r = await call("studio_job_simple", { p_uid: me.uid, p_id: b.id }) as Row | null; return r ? out(req, 200, { ok: true, state: r.state }) : out(req, 409, { error: "not_there" });
     }
     if (b.action === "job_sent") {      /* 31 Dec 2026: the person tapped the button that opens the assistant with the message (on: false = it did not open) */
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
@@ -1145,7 +1175,7 @@ async function app(req: Request): Promise<Response> {
       const url = await signedUpload(me.uid + "/me/" + name); return url ? out(req, 200, { ok: true, name, url }) : out(req, 503, { error: "try_again" });
     }
     if (b.action === "me_set" || b.action === "me_clear") {
-      const now = new Date().toISOString(), dir = me.uid + "/me/", all = b.action === "me_clear", patch: Row = all ? { photos: [], voice: {}, sample: null, used: null, places: [], place: null, offer: null, scan: null, talk: null } : {}, here = await namesIn(dir);
+      const now = new Date().toISOString(), dir = me.uid + "/me/", all = b.action === "me_clear", patch: Row = all ? { photos: [], voice: {}, sample: null, used: null, places: [], place: null, offer: null, scan: null, talk: null, axiom: null } : {}, here = await namesIn(dir);
       if (!all && Array.isArray(b.photos)) patch.photos = (b.photos as unknown[]).map(String).filter((n, i, l) => CC.PERS.photo.test(n) && here.indexOf(n) >= 0 && l.indexOf(n) === i).slice(0, CC.PERS.photos).map((name) => ({ name, at: now }));
       if (!all && b.voice && typeof b.voice === "object") { const v = CC.meOf({ voice: b.voice }) as Row; patch.voice = { who: v.who, type: v.type }; }
       if (!all && b.sample !== undefined) {
@@ -1169,6 +1199,7 @@ async function app(req: Request): Promise<Response> {
         patch.scan = sc.shots.length || sc.sheet || sc.draft ? sc : null;
       }
       if (!all && b.talk !== undefined) { patch.talk = b.talk === null ? null : CC.talkOf({ text: b.talk }); if (b.talk !== null && !patch.talk) return out(req, 400, { error: "too_short" }); }   /* pasted by hand, or taken away */
+      if (!all && b.axiom !== undefined) { patch.axiom = b.axiom === null ? null : CC.axLook(b.axiom); if (b.axiom !== null && !patch.axiom) return out(req, 400, { error: "bad_request" }); }   /* 1 Jan 2027: their figure and world */
       if (!Object.keys(patch).length) return out(req, 400, { error: "bad_request" });
       const got = CC.meOf(await call("studio_me", { p_uid: me.uid, p_patch: patch })) as Me;
       /* what nothing names any more leaves the store in the same moment */

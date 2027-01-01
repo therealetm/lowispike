@@ -147,6 +147,7 @@
   function lenOf(p) { var n = +p.seconds || 0, c = +p.short || 0; return c > 0 && (!n || c < n) ? c : n; }
   function encodeOf(p) {
     p = obj(p) ? p : {}; var talk = p.workflow === 'talk-like-this', about = talk ? Math.max(FILM.shortest, Math.round(lenOf(p)) || 15) : 0;
+    if (isAx(p)) return {seconds_min: 3, seconds_max: (+p.seconds || AX.more) + 4};      /* the engine of the overnight video encodes by itself */
     if (isDay(p)) return dayEncode(p);
     if (isMute(p)) return {file: 'preview.mp4', format: 'MP4: H.264 and AAC, yuv420p, faststart', width: FILM.w, height: FILM.h, fps: FILM.fps, seconds: 'about ' + about + '. Nobody speaks: it is as long as somebody needs to read the text twice', seconds_min: 3, seconds_max: Math.ceil(about * 1.6) + 5,
       aim_mb: FILM.aimMb, max_mb: FILM.maxMb, encoding_minutes_max: FILM.minutes,
@@ -177,7 +178,7 @@
       return speaks(p) && apart(film) ? no('tracks_differ', 'Its picture is ' + film.seen + ' seconds long and its sound ' + film.heard + ': cut picture and sound at the same place.', {picture_seconds: film.seen, sound_seconds: film.heard}) : null;
     }
     if (film.sec && !(whole > 0) && (film.sec < e.seconds_min || film.sec > e.seconds_max)) return no('wrong_length', 'This video is ' + film.sec + ' seconds long. It has to be ' + (isMute(p) ? '' : 'exactly as long as the voice: ') + 'between ' + e.seconds_min + ' and ' + e.seconds_max + ' seconds for this job.', {seconds: film.sec, seconds_min: e.seconds_min, seconds_max: e.seconds_max});
-    if (ph === 'official' && speaks(p) && !film.sound) return no('without_sound', 'This video has no sound. The person speaks in it.', {});
+    if (ph === 'official' && (speaks(p) || isAx(p)) && !film.sound) return no('without_sound', 'This video has no sound. ' + (isAx(p) ? 'The text is spoken in it.' : 'The person speaks in it.'), {});
     if (ph === 'official' && speaks(p) && apart(film)) return no('tracks_differ', 'Its picture is ' + film.seen + ' seconds long and its sound ' + film.heard + ': one of them was cut or re-timed alone. Join the parts again, picture and sound of each part together.', {picture_seconds: film.seen, sound_seconds: film.heard});
     if (ph === 'official' && whole > 0 && film.sec && Math.abs(film.sec - whole) > PART.join) return no('not_the_parts', 'This video is ' + film.sec + ' seconds long, its checked parts are ' + whole + ' together. Join them whole, one after the other: nothing cut, stretched or squeezed. A part should be shorter? Trim picture and sound of that part together, check it and send it again first.', {seconds: film.sec, parts_seconds: whole});
     if (ph === 'preview' && !film.sound && !isMute(p)) return no('without_sound', 'This video has no sound. The preview is the pictures AND the spoken words.', {});
@@ -225,7 +226,7 @@
   var REPORT_ASK = 'Say what you really used, and only what you know: images=<every picture you generated, sheets too>&fixed=<pictures made again>&videos=<videos you generated>&account=<whose account you used>&script=<id of the viral script you took>&voice=<name of the voice you used>&voice_kind=<own if you copied the person\u2019s own voice, else fitting>&voice_id=<its id, if it has one>&credits=<credits spent>&money=<money spent>. Leave out what you do not know: a 0 says that it was really nothing.';
   /* what is to be done with a job right now, in one sentence */
   function nowOf(j) {
-    if (!flowOf(j)) return OPEN_STATES.indexOf(j.state) >= 0 ? 'Make it and send it back.' : 'Finished. Nothing to do.';
+    if (!flowOf(j)) return OPEN_STATES.indexOf(j.state) >= 0 ? 'Make it and send it back.' : 'Finished. Nothing to do.'; if (isAx(j.payload)) return axNow(j);
     if (j.state === 'preview_ready') return 'The preview is in the app. WAIT for your person\u2019s OK: they tap Approve in LOWiSPIKE and send you nothing. Keep looking by yourself (wait_for_ok or job_status) until it says approved. Do not make the official video before that.';
     if (j.state === 'approved' && redoOf(j)) return 'APPROVED, and the finished video came back for a correction: "fix" says what is wrong. Put exactly that right now, in this chat, keep everything else as it is, and send the whole video back as official.';
     if (j.state === 'approved') { var ap = 'APPROVED. Make the official video now, here in this chat, with your real video generation, and send it back as official. Use the approved pictures' + (isMute(j.payload) ? '' : ', words and voice') + ', nothing new.'; return ap + (isMute(j.payload) ? ' Nobody speaks in it and no voice is laid over it; ' + (j.payload.burn === false ? 'no text in it either.' : 'the same text stands on it as in the preview.') : isTalk(j.payload) ? ' The speech is made inside the video, mouth and voice in one go: no lip-sync and no sound laid over it.' : ''); }
@@ -317,7 +318,7 @@
     /* 30 Dec 2026 (night): while it works, every status answer carries the heartbeat too — the progress address, when the last
        word came, and the rule itself — so an assistant that only ever opens this page still sees that it must keep pinging. */
     if (b && b.wait) o.on_a_break = 'The app shows a break' + (b.back ? ' until about ' + new Date(b.back * 1000).toISOString() : '') + '. Going on? Say your step: open tell_progress with it.';
-    if (b && b.on && !b.stopped) { o.working = {stage: b.stage, last_word_seconds_ago: b.since, next_ping_within_minutes: FILM.tell}; o.tell_progress = u + '/progress?job=' + id + '&stage='; o.heartbeat = HEART; }
+    if (b && b.on && !b.stopped) { o.working = {stage: b.stage, last_word_seconds_ago: b.since, next_ping_within_minutes: b.ax ? AX.tell : FILM.tell}; o.tell_progress = u + '/progress?job=' + id + '&stage='; o.heartbeat = b.ax ? 'Say how many frames are done at least every ' + AX.tell + ' minutes, in the middle of the render too. After 45 minutes without a word the app says when it last heard from you. Cannot go on? stage=stuck&done=<frames>&of=<all>&why=<one plain sentence in their language>.' : HEART; }
     if (j.state === 'preview_ready' && flowOf({payload: p})) o.ask_again = u + '/status?job=' + id + '&wait=' + PASS.hold;
     if (obj(p.voice) && !ok) o.voice = voiceSays(p);
     var ag = againOf({state: j.state, payload: p, reports: j.reports}); if (ag) o.change = ag;
@@ -355,7 +356,7 @@
   /* the finished video of a job: all = how long it is, need = how many of its seconds a video generation has to make. The loop (payload.loop):
      that many seconds move, the other pictures stay the approved ones. A photo and a preview need none. */
   function needOf(j) {
-    var p = obj(j) && obj(j.payload) ? j.payload : {}, pr = obj(j) && obj(j.reports) && obj(j.reports.preview) ? j.reports.preview : {}; if (p.make === 'photo') return {all: 0, need: 0, loop: 0};
+    var p = obj(j) && obj(j.payload) ? j.payload : {}, pr = obj(j) && obj(j.reports) && obj(j.reports.preview) ? j.reports.preview : {}; if (p.make === 'photo' || isAx(p)) return {all: 0, need: 0, loop: 0};
     var food = p.workflow === 'viral-words-over-food', all = Math.ceil((+pr.film || (food ? PLAN.food : lenOf(p)) || PLAN.sec) - .4), lp = (food || isDay(p)) && +p.loop > 0 ? Math.min(+p.loop, all) : 0;
     return {all: all, need: lp || all, loop: lp};
   }
@@ -523,7 +524,7 @@
     if (+x.short > 0) l.push('They want it shorter: about ' + (+x.short) + ' seconds in all, so that it fits their week of video seconds. Keep the first sentence, the point and the ending, leave out whole sentences. The picture stays as it is if nothing else is said.');
     if (w.indexOf('look') >= 0) l.push('The person, the place or the framing is not right: look at payload.check again and make those pictures anew.');
     if (w.indexOf('phone') >= 0) l.push('The phone in the picture looks wrong: make that one picture anew, hand, phone and screen in one go.');
-    if (w.indexOf('pics') >= 0) l.push(ROW + ' Send the ones you made again under their old file names, and say how many: fixed=.');
+    if (w.indexOf('pics') >= 0) l.push((isAx(p) ? 'LOOK AT EVERY PICTURE AGAIN at full size, one after the other, and answer payload.check for each. A picture with one "no" is made again with "stills"; the right ones stay. The plan is sent again too.' : ROW) + ' Send the ones you made again under their old file names, and say how many: fixed=.');
     if (w.indexOf('broll') >= 0) l.push(rollN(p) ? 'THE B-ROLLS ARE CUT ANEW: ' + rollN(p) + ' of them now, the way payload.broll_plan says. A picture that is here already and still fits is used again under its new number; make only the ones that are missing. Send all of them, still-2.png on, and the new list as brolls=. The person, the words and the voice stay exactly as they are.' : 'NO B-ROLLS ANY MORE: the person is in the picture from the first second to the last. Make no new picture; the words and the voice stay exactly as they are.');
     if (w.indexOf('voice') >= 0) {
       var tune = AGAIN.tune.filter(function (k) { return w.indexOf(k) >= 0; }).map(function (k) { return AGAIN.say[k]; }), bf = obj(x.before) ? x.before : {};
@@ -857,6 +858,7 @@
     info = info || {}; var u = passUrl(base, token), jobs = Array.isArray(info.jobs) ? info.jobs : [], more = Array.isArray(info.more) ? info.more : [], one = jobs.length + more.length === 1, f = fnUrl(base);
     if (jobs.length === 1 && reviewOf(jobs[0])) return lookDoc(u, jobs[0]);
     if (jobs.length === 1 && editLive(jobs[0])) return editDoc(u, jobs[0]);
+    if (jobs.length === 1 && isAx(jobs[0].payload)) return axDoc(u, jobs[0]);
     if (jobs.length === 1 && isApproved(jobs[0])) return officialDoc(u, jobs[0], more);      /* 30 Dec 2026: from here on nothing about the preview */
     var o = {
       hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. ' + (jobs.length ? 'They made ' + (one ? 'this job' : 'these jobs') + ' in their own account and gave you this link; it opens ' + (one ? 'this one job' : 'these jobs') + ' and no sign-in is needed for it. ' : 'They gave you this link themselves. ')
@@ -1216,7 +1218,8 @@
           files: {type: 'array', maxItems: LIMITS.files, items: {type: 'object', properties: {path: {type: 'string', minLength: 3, maxLength: 200}, kind: {type: 'string', enum: ['video', 'image']}, name: {type: 'string', maxLength: 80}}, required: ['path', 'kind'], additionalProperties: false}},
           video_url: {type: 'string', maxLength: 2000, description: 'Instead of files: the https address of the finished MP4.'}, image_urls: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 2000}},
           image_names: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 80}, description: 'Names for image_urls in the same order: still-1.png, still-2.png, source-card.png, collage.png.'},
-          checked: {type: 'array', maxItems: 12, items: {type: 'string', enum: ['person', 'hands', 'food', 'order', 'location', 'place', 'framing', 'behaviour', 'clothes', 'no_magic_props', 'real', 'speech', 'words', 'voice', 'text', 'silent', 'phone', 'broll', 'row', 'details', 'pictures', 'whole']}, description: 'The questions you answered with yes after looking: payload.check with a preview, check_official with the official video. Without them it is not taken.'},
+          plan: {type: 'object', description: 'Only for an axiom_video, with its preview of pictures: {seconds, frames, minutes, lines: [{text, sculpture, tone}], way, world}. The job\'s payload.rules say how.'},
+          checked: {type: 'array', maxItems: 12, items: {type: 'string', enum: ['person', 'hands', 'food', 'order', 'location', 'place', 'framing', 'behaviour', 'clothes', 'no_magic_props', 'real', 'speech', 'words', 'voice', 'text', 'silent', 'phone', 'broll', 'row', 'details', 'figure', 'world', 'lines', 'pictures', 'whole']}, description: 'The questions you answered with yes after looking: payload.check with a preview, check_official with the official video. Without them it is not taken.'},
           part_check: {type: 'object', description: 'With one clip-<part>.mp4 of a talking video: what you saw in it. made: together when speech and picture came out of one generation. sync: at least ' + PART.moments + ' moments "second:voice:mouth", e.g. "0.8:open:open,2.1:shut:shut", from the whole part. body: yes when the movement fits the words. saw: one sentence.', properties: {made: {type: 'string', enum: ['together', 'apart']}, tool: {type: 'string', maxLength: 60}, sync: {type: 'string', maxLength: 900}, body: {type: 'string', enum: ['yes', 'no']}, saw: {type: 'string', maxLength: 200}}, additionalProperties: false},
           images: {type: 'integer', minimum: 0, maximum: 999, description: 'Every picture you generated for this, reference sheets too.'}, videos: {type: 'integer', minimum: 0, maximum: 999, description: 'Videos you generated for this.'}, brolls: {type: 'string', maxLength: 900, description: 'Preview of a talking video: its B-rolls in order, as "0:28 subject | 0:44 subject"; [full] after one that does not fit into the scene.'}, fixed: {type: 'integer', minimum: 0, maximum: 99, description: 'Preview: how many pictures you made again after looking at them.'}, stills_used: {type: 'integer', minimum: 0, maximum: 99, description: 'Official video: shots that stayed a still.'},
           credits: {type: 'string', maxLength: 12, description: 'Your own credits spent. Leave it out when you do not know.'}, money: {type: 'string', maxLength: 12, description: 'Money spent. Leave it out when you do not know.'}, currency: {type: 'string', maxLength: 3}, account: {type: 'string', maxLength: 40, description: 'Whose account you used.'},
@@ -1511,6 +1514,7 @@
       inputs: (Array.isArray(row && row.inputs) ? row.inputs : []).filter(function (x) { return x && x.url; }).map(function (x) { return {name: s(x.name), url: s(x.url)}; })};
     var ag = againOf({state: it.state, payload: b, reports: row && row.reports}); if (ag) it.change = ag;
     /* 30 Dec 2026: what was approved, for the official video (approvedOf); the server puts the files that are really there into `approved` */
+    if (isAx(b)) { it.reports = obj(row.reports) ? row.reports : {}; it.progress = obj(row.progress) ? row.progress : null; }
     if (it.state === 'approved' || reviewOf(row) || editLive(row)) { it.reports = obj(row.reports) ? row.reports : {}; it.approved = obj(row.approved) ? row.approved : {}; it.approved_at = s(row.approved_at); it.approved_by = s(row.approved_by); it.only = row.only === true; }
     return it;
   }
@@ -1652,7 +1656,7 @@
     var sc = scanOf(m.scan), out = {photos: ph, who: PERS.who.indexOf(v.who) >= 0 ? v.who : '', type: /^[EI][NS][TF][JP]$/.test(s(v.type)) ? s(v.type) : '',
       sample: sm && PERS.sound.test(s(sm.name)) ? {name: s(sm.name), sec: Math.max(0, Math.round(+sm.sec) || 0)} : null,
       used: u && line(u.name, 60) ? {name: line(u.name, 60), id: idOf(u.id), kind: u.kind === 'own' ? 'own' : 'fitting', chosen: u.chosen === true, path: s(u.path)} : null,
-      places: pl, place: pl.some(function (x) { return x.id === m.place; }) ? m.place : pl.length ? pl[0].id : '', offer: ol.length ? {list: ol, more: of.more === true} : null}; if (sc) out.scan = sc; var tk = talkOf(m.talk); if (tk) out.talk = tk; return out;
+      places: pl, place: pl.some(function (x) { return x.id === m.place; }) ? m.place : pl.length ? pl[0].id : '', offer: ol.length ? {list: ol, more: of.more === true} : null}; if (sc) out.scan = sc; var tk = talkOf(m.talk); if (tk) out.talk = tk; var ax = axLook(m.axiom); if (ax) out.axiom = ax; return out;
   }
   /* what the person's files are called for the assistant -> [{as: 'person-1.jpg', name: 'photo-1a2b3c4d.jpg'}] */
   function meFiles(m, alone) {
@@ -1728,6 +1732,7 @@
   var ROWCHECK = {key: 'row', ask: 'All pictures side by side, looked at as if somebody else had made them: each possible, the same person, following from the one before? Wrong ones made again?'};
   var PROPS = {key: 'no_magic_props', ask: 'Same face, same clothes in every picture of the person, and no glasses, hat or prop that is in one and not in the others? Does every B-roll show what the words are about then, the way broll_mode says?'};
   function checksOf(p, m) {
+    if (isAx(p)) return AXASK;
     p = obj(p) ? p : {}; if (p.flow !== 'preview_first') return []; var dt = detailsOf(m, p.me === false), loc = locationOf(m, p), l1 = loc.photos.length ? loc.photos[0] + (loc.photos.length > 1 ? ' to ' + loc.photos[loc.photos.length - 1] : '') : '';
     if (isDay(p)) return dayChecks(p, m);
     if (p.workflow !== 'viral-words-over-food') {
@@ -1755,6 +1760,7 @@
   /* what is asked before the finished video is taken (29 Dec 2026, night: talking videos). 30 Dec 2026: a food video too: one came back with
      another kitchen and other clothes, and nobody had asked whether it is the approved one */
   function officialChecksOf(p) {
+    if (isAx(p)) return AXLAST;
     p = obj(p) ? p : {}; if (p.flow !== 'preview_first') return []; var lk = obj(p.like) && p.like.link, whole = {key: 'whole', ask: 'Did you watch it at full size and with sound from start to end: every shot there, in the order and about the length of the preview, no black frame, nothing cut off?'};
     if (isDay(p)) return dayDone(p);
     if (!isTalk(p)) return [{key: 'pictures', ask: 'Put it beside the approved stills, shot by shot: does every shot start from its own still, with ' + (p.me === false ? '' : 'the same person, the same clothes, ') + 'the same kitchen, the same plate and the same light?'},
@@ -1789,7 +1795,7 @@
   /* the pictures an assistant may put back under a fixed name: the card, the collage and one for every shot */
   function slotsOf(p) {
     p = obj(p) ? p : {}; if (p.flow !== 'preview_first') return [p.make === 'photo' ? 'photo.png' : 'video.mp4'];
-    var n = Array.isArray(p.shots) && p.shots.length ? p.shots.length : isTalk(p) ? Math.max(3, 1 + rollN(p)) : isDay(p) ? dayRows(p.day).length * 2 : 6, l = ['preview.mp4', 'official.mp4', 'source-card.png', 'collage.png'], i; for (i = 1; i <= n; i++) l.push('still-' + i + '.png'); return l;
+    var n = Array.isArray(p.shots) && p.shots.length ? p.shots.length : isTalk(p) ? Math.max(3, 1 + rollN(p)) : isDay(p) ? dayRows(p.day).length * 2 : 6, l = isAx(p) ? ['official.mp4', 'sample-1.png', 'sample-2.png', 'sample-3.png'] : ['preview.mp4', 'official.mp4', 'source-card.png', 'collage.png'], i; if (isAx(p)) n = AX.most; for (i = 1; i <= n; i++) l.push('still-' + i + '.png'); return l;
   }
   /* in the app the pictures stand in the order of the video, whatever order they came in; the collage and the source card after them */
   function picRank(n) { var m = /^still-(\d{1,2})\./.exec(s(n)); return m ? +m[1] : isStill(n) ? 50 : /^collage/.test(s(n)) ? 80 : /^source-card/.test(s(n)) ? 90 : 60; }
@@ -1925,12 +1931,120 @@
     return {id: j.id, state: s(j.state), key: s(j.payload.key), path: v ? s(v.path) : '', done: j.state === 'official_ready' || j.state === 'posted'};
   }
 
+  /* ---- 1 Jan 2027 (DECISIONS.md "The overnight 3D video"): a figure and a world made of code, rendered for hours on the assistant's own
+     machine. Nothing is generated, so no video seconds. What the person chose (figure, world) lives here, in their account: every job carries
+     it, nothing else knows it. The preview is single pictures and a plan with measured numbers; the finished video reports frames.
+     pack: the version of the engine the app hands out. EMPTY = there is none yet: then nobody sees this and the server takes no such job.
+     free, more: the longest video in seconds; frame: seconds one frame takes until a machine has measured it; quiet: silence that is normal */
+  var AX = {kind: 'axiom_video', pack: '', dir: 'https://lowispike.com/studio/axiom/', free: 15, more: 30, least: 4, fps: 30, frame: 25, stills: 3, most: 4, tell: 30, quiet: 45 * 60, text: 600, own: 160,
+    shape: ['round', 'tall', 'drop', 'bean'], crest: ['leaf', 'flame', 'horns', 'fin', 'none'], eyes: ['calm', 'bright', 'sleepy'], worlds: ['gold-sand', 'deep-ocean', 'snow-night', 'candy', 'neon-roof'], tone: ['normal', 'people', 'done', 'warning']};
+  function isAx(p) { return obj(p) && p.workflow === 'overnight-3d'; }
+  function hexOf(v) { v = s(v).toLowerCase(); return /^#[0-9a-f]{6}$/.test(v) ? v : ''; }
+  function axFigure(f) {
+    if (!obj(f) || AX.shape.indexOf(f.shape) < 0 || AX.crest.indexOf(f.crest) < 0 || AX.eyes.indexOf(f.eyes) < 0 || !hexOf(f.main) || !hexOf(f.second) || !hexOf(f.core)) return null;
+    return {shape: f.shape, crest: f.crest, main: hexOf(f.main), second: hexOf(f.second), core: hexOf(f.core), ring: f.ring === true, eyes: f.eyes, size: Math.max(.8, Math.min(1.2, Math.round((+f.size || 1) * 100) / 100))};
+  }
+  /* the settings of a world somebody described: made by the assistant with the first pictures, kept once the person said yes to them */
+  function axSet(v) { if (!obj(v)) return null; var o = {ground: hexOf(v.ground), sky: hexOf(v.sky), light: hexOf(v.light), dust: hexOf(v.dust), sculpture: s(v.sculpture).toLowerCase().replace(/[^a-z -]/g, '').trim().slice(0, 24)}; return o.ground && o.sky && o.light && o.dust && o.sculpture ? o : null; }
+  function axWorld(w) {
+    if (!obj(w)) return null; if (AX.worlds.indexOf(w.id) >= 0) return {id: w.id}; var say = plainOf(w.say, AX.own), set = axSet(w.set);
+    return w.id === 'own' && say.length >= 5 ? set ? {id: 'own', say: say, set: set} : {id: 'own', say: say} : null;
+  }
+  /* -> {figure, world} or null: only both together are a look */
+  function axLook(v) { var f = obj(v) ? axFigure(v.figure) : null, w = obj(v) ? axWorld(v.world) : null; return f && w ? {figure: f, world: w} : null; }
+  /* three figures out of three short answers, or out of the colours of a photo (hair, skin, clothes): the same answers, the same three */
+  var AXCOL = {warm: ['#f97316', '#fde68a', '#fff1c2'], cool: ['#2563eb', '#a5f3fc', '#e0f2fe'], green: ['#15803d', '#bef264', '#ecfccb'], dark: ['#1b2430', '#5eead4', '#ffd27a'], pink: ['#db2777', '#fbcfe8', '#fff1f7']};
+  function axThree(a) {
+    a = obj(a) ? a : {}; var c = Array.isArray(a.colours) && a.colours.length > 2 && a.colours.every(hexOf) ? a.colours.map(hexOf) : AXCOL[has(AXCOL, s(a.colour)) ? a.colour : 'dark'], cr = AX.crest.indexOf(a.crest) >= 0 ? a.crest : 'leaf', eye = a.mood === 'strong' ? 'calm' : a.mood === 'cosy' ? 'sleepy' : 'bright';
+    return ({strong: ['tall', 'drop', 'round'], cosy: ['round', 'bean', 'drop']}[a.mood] || ['drop', 'round', 'bean']).map(function (sh, i) { return axFigure({shape: sh, crest: cr, main: i === 1 ? c[1] : c[0], second: i === 1 ? c[0] : c[1], core: c[2], ring: i === 2, eyes: eye, size: 1}); });
+  }
+  function axSec(text) { var n = tokens(text).length; return n ? Math.max(AX.least, Math.ceil(n / PICK.perSec) + 1) : 0; }
+  function axMax(more) { return more ? AX.more : AX.free; }
+  /* before a machine has measured anything: what the pipeline took when it was tried. Said as "about" */
+  function axEst(sec) { var f = Math.round(sec * AX.fps); return {seconds: sec, frames: f, minutes: Math.round(f * AX.frame / 60)}; }
+  /* the plan that comes with the pictures: measured on the machine that will render. way 'zoom': it cannot render the video and offers the
+     pictures with a slow zoom instead; the person reads that before they say yes */
+  function axPlan(a) {
+    if (typeof a === 'string') try { a = JSON.parse(a); } catch (e) { a = {}; }      /* out of an address: one line of text */
+    a = obj(a) ? a : {}; if (typeof a.plan === 'string') try { a = Object.assign({}, a, JSON.parse(a.plan)); } catch (e) { } else if (obj(a.plan)) a = Object.assign({}, a, a.plan);
+    var l = a.lines, w; if (typeof l === 'string') try { l = JSON.parse(l); } catch (e) { l = []; }
+    l = (Array.isArray(l) ? l : []).filter(obj).slice(0, 12).map(function (x) { return {text: plainOf(x.text, 160), sculpture: plainOf(x.sculpture, 24), tone: AX.tone.indexOf(x.tone) >= 0 ? x.tone : 'normal'}; }).filter(function (x) { return x.text; });
+    var o = {seconds: Math.round((+a.seconds || 0) * 10) / 10, frames: Math.round(+a.frames || 0), minutes: Math.round(+a.minutes || 0), lines: l}; if (a.way === 'zoom') o.way = 'zoom'; w = a.world; if (typeof w === 'string') try { w = JSON.parse(w); } catch (e) { w = null; } w = axSet(w); if (w) o.world = w;
+    return o;
+  }
+  var AXASK = [{key: 'figure', ask: 'Is it the same figure in every picture, exactly as payload.figure says: shape, crest, every colour, ring and eyes?'},
+    {key: 'world', ask: 'Is it the world of payload.world in every picture, and is every sculpture made of what its ground is made of?'},
+    {key: 'lines', ask: 'Does every line of the plan have a sculpture a child would recognise, and the right colour (people blue, success green, a warning red, everything else gold)?'},
+    {key: 'text', ask: 'Is every letter of the text right, easy to read on a phone, and never on the face of the figure?'}];
+  var AXLAST = [{key: 'figure', ask: 'Is it the figure and the world of the approved pictures, from the first second to the last?'},
+    {key: 'words', ask: 'Does the voice say exactly the approved text, and does every word on the screen stand there while it is spoken?'},
+    {key: 'whole', ask: 'Did you watch it from start to end with its sound: no missing or doubled frames, no jump, nothing cut off?'}];
+  function axText(v) { return tokens(v).join(' '); }
+  /* a preview of pictures: null = taken, or {say, missing, stills, needs} like gateOf */
+  function axGate(p, names, checked, plan) {
+    var said = (Array.isArray(checked) ? checked : s(checked).split(/[\s,;+]+/)).map(function (x) { return s(x).toLowerCase().trim(); }), open = AXASK.filter(function (c) { return said.indexOf(c.key) < 0; }), uniq = {}, have, no = [];
+    (names || []).filter(isStill).forEach(function (n) { uniq[s(n)] = 1; }); have = Object.keys(uniq).length; plan = axPlan(plan); var max = (+p.seconds || AX.free) + 2;
+    if (have < AX.stills) no.push('Send the single pictures first: ' + have + ' of at least ' + AX.stills + ' are here (still-1.png and so on).');
+    if (axText(plan.lines.map(function (x) { return x.text; }).join(' ')) !== axText(p.text)) no.push('The texts of plan.lines, one after the other, have to be payload.text word for word: nothing added, left out or changed.');
+    if (!(plan.minutes > 0 && plan.minutes <= 2880) || !(plan.frames > 0 && plan.frames <= 999) || !(plan.seconds >= 3 && plan.seconds <= max)) no.push('The plan needs the numbers of "run.py plan", measured on your machine: seconds (3 to ' + max + '), frames and minutes.');
+    if (obj(p.world) && p.world.id === 'own' && !p.world.set && !plan.world) no.push('Your person described this world themselves: send plan.world too, the five settings you made from their sentence.');
+    if (!no.length && !open.length) return null;
+    return {missing: open, stills: have, needs: AX.stills, words: false, say: 'Not taken yet. ' + no.join(' ') + (open.length ? (no.length ? ' ' : '') + 'Look at every picture at full size and answer these questions. A "no" means: make that picture again. Then send it with checked=' + AXASK.map(function (c) { return c.key; }).join(',') + '. ' + open.map(function (c) { return c.key + ': ' + c.ask; }).join(' ') : '')};
+  }
+  function axZoom(j) { var x = obj(j) && obj(j.reports) && obj(j.reports.preview) ? j.reports.preview.ax : null; return !!(obj(j) && obj(j.payload) && j.payload.way === 'zoom' || obj(x) && x.way === 'zoom'); }
+  function axJobOf(a, more) {
+    a = obj(a) ? a : {}; more = obj(more) ? more : {}; var look = axLook(more.look), raw = s(a.text).trim(), text = plainOf(raw, AX.text), sec = axSec(text); if (!look || !sec || raw.length > AX.text || sec > axMax(more.more)) return null;
+    var out = {v: 1, workflow: 'overnight-3d', flow: 'preview_first', title: plainOf(s(text).split(/[.!?\n]/)[0], 60) || 'Overnight 3D', lang: langOf(a.lang), text: text, seconds: sec, figure: look.figure, world: look.world, pack: s(more.pack || AX.pack), me: false, inputs: []};
+    if (a.mine === true && meOf(more.me).sample) out.mine = true; return out;
+  }
+  function axFull(p, me) {
+    var o = {}, k, v = meOf(me), f = p.mine && v.sample ? meFiles(v, true).map(function (x) { return x.as; })[0] : ''; for (k in p) if (has(p, k)) o[k] = p[k]; if (f) o.inputs = [f];
+    o.engine = {version: p.pack, get: AX.dir + 'axiom-' + p.pack + '.zip', how: 'Code only. Fetch it once, unpack it into its own folder, run "python3 run.py check" there. You have this version already? Use it. Every command is in its README.'};
+    o.voice = {speak: f ? 'The person\u2019s own voice, copied from inputs/' + f + '. They said yes to that.' : v.used && v.used.chosen ? 'The voice ' + v.used.name + (v.used.id ? ' (' + v.used.id + ')' : '') + '.' : 'Your own voice, the one you always speak with.', text: 'payload.text, word for word.'};
+    o.check = AXASK; o.check_official = AXLAST;
+    o.rules = ['THIS VIDEO IS MADE OF CODE, on your own machine, with the engine of payload.engine. Generate no video and no picture: no video seconds, no credits, no money.',
+      'THE FIGURE is payload.figure, every setting as it stands. It is this person\u2019s own one and the same in every video. Never another figure, never one you know from somewhere else, never a real face.',
+      'THE WORLD is payload.world' + (p.world.id === 'own' ? p.world.set ? ', with the settings in its "set"' : ': the person described it in "say". Make the five settings from that sentence (ground, sky, light, dust as #rrggbb, sculpture as one word for the material) and send them as plan.world' : '') + '. Sculptures are always made of what its ground is made of.',
+      'THE PICTURES come first and are the free preview: cut payload.text into lines, give each line one thing that rises from the ground and a colour (normal gold, people blue, done green, warning red), then run "stills". Three or four pictures, still-1.png to still-4.png.',
+      'THE PLAN goes with them: run "plan", it measures your machine. Send seconds, frames and minutes as it says them, never guessed. It would be too much for your person\u2019s plan or your machine? Say way=zoom: then you make the same pictures with a slow zoom instead, and the app tells them so before they say yes.',
+      'NOTHING IS RENDERED before the yes. After it: one render at a time, in ranges. Everything that is finished stays: stopped in the middle, go on behind the last range, never from the start.'];
+    return o;
+  }
+  /* the page an assistant opens for it: short, in the order of the work */
+  function axDoc(u, j) {
+    var p = j.payload, id = encodeURIComponent(j.id), pr = u + '/progress?job=' + id, done = u + '/done?job=' + id, ok = j.state === 'approved', rep = obj(j.reports) ? j.reports : {}, plan = obj(rep.preview) && obj(rep.preview.ax) ? rep.preview.ax : null, zoom = axZoom(j), pg = obj(j.progress) ? j.progress : {};
+    var o = {hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. They made this job in their own account and gave you this link. No sign-in is needed, and it is good from the first picture to the finished video.',
+      job: {id: j.id, title: j.title, kind: j.kind, state: j.state}, now: j.now, change: j.change, rules: p.rules, payload: {lang: p.lang, text: p.text, seconds: p.seconds, figure: p.figure, world: p.world, voice: p.voice, engine: p.engine}, inputs: j.inputs,
+      files: 'Open ' + u + '/put?job=' + id + '&name=still-1.png&name=still-2.png for one address each, PUT the bytes there (headers Content-Type and x-upsert: true).'};
+    if (!ok) {
+      o.steps = ['1. ' + pr + '&stage=picked_up , then get the engine and run its check.', '2. ' + pr + '&stage=images&done=1&of=4 while you make the pictures, at least every ' + FILM.tell + ' minutes. Cannot go on? stage=stuck&why=<one plain sentence in their language>.',
+        '3. Look at every picture and answer payload.check. Send them and the plan: POST JSON to ' + done + ' : {"kind": "preview", "uploaded": ["still-1.png", "still-2.png", "still-3.png"], "checked": "' + AXASK.map(function (c) { return c.key; }).join(',') + '", "plan": {"seconds": 14.6, "frames": 438, "minutes": 181, "lines": [{"text": "...", "sculpture": "bread", "tone": "normal"}]}}',
+        '4. Then look at ' + u + '/status?job=' + id + '&wait=' + PASS.hold + ' by yourself until it says approved. Tell them once: "The pictures are in LOWiSPIKE. Tap Render overnight there and I go on by myself."'];
+      o.check = p.check;
+    } else {
+      if (plan) o.plan = plan; o.so_far = +pg.of > 0 ? {frames_done: +pg.done || 0, frames: +pg.of} : null;
+      o.steps = (zoom ? ['1. YOUR PERSON SAID YES TO THE SIMPLE VERSION: no render. Speak the text and lay the approved pictures under it with a slow zoom, hard cuts, the text on them as in the pictures.', '2. ' + pr + '&stage=editing while you work.']
+        : ['1. Speak the text, then start the render in the background: "render", with the plan above. Nothing else is rendered meanwhile.',
+          '2. Say how far it is, at the start and then at least every ' + AX.tell + ' minutes: ' + pr + '&stage=rendering&done=<frames finished>&of=<all frames>&left_minutes=<measured>. The person\u2019s bar shows exactly these numbers. After ' + AX.quiet / 60 + ' minutes without a word the app says when it last heard from you.',
+          '3. It stopped? Say so with the frame: stage=stuck&done=<frames finished>&of=<all frames>&why=<one plain sentence in their language>. Then go on behind the last finished range as soon as you can. It can never be finished? Say that in the sentence: the app offers them the simple version.']
+      ).concat([(zoom ? '3' : '4') + '. ' + (zoom ? '' : '"finish" makes official.mp4 and three sample pictures. ') + 'Watch it once from start to end and answer check. PUT official.mp4' + (zoom ? '' : ', sample-1.png, sample-2.png and sample-3.png') + ', then open ' + done + '&kind=official&uploaded=official.mp4' + (zoom ? '' : '&uploaded=sample-1.png&uploaded=sample-2.png&uploaded=sample-3.png') + '&checked=' + AXLAST.map(function (c) { return c.key; }).join(',') + '&voice=<its name>&images=0&videos=0']);
+      o.check = p.check_official;
+    }
+    o.never = ['Never post anything for the person.', 'Never spend their credits or change their account.', 'Never give their figure or their world to anybody else.', 'No health or medical claims and no invented numbers.']; return o;
+  }
+  function axNow(j) {
+    if (j.state === 'preview_ready') return 'The pictures and the plan are in the app. WAIT for your person\u2019s OK: they tap Render overnight in LOWiSPIKE and send you nothing. Render nothing before that.';
+    if (j.state === 'approved') return axZoom(j) ? 'APPROVED as the simple version: the approved pictures with a slow zoom and the voice. Make it now and send it back as official.' : 'APPROVED. Start the render now, in the background, and say how many frames are done at least every ' + AX.tell + ' minutes.';
+    return OPEN_STATES.indexOf(j.state) >= 0 ? 'Make the pictures and the plan now (payload.rules) and send them back together. Render nothing yet.' : 'Finished. Nothing to do.';
+  }
+
   /* what is stored of a job: the facts. The rules, the shots and the person are put in when somebody reads it, so an open job always
      follows today's rules and today's photos, and a photo the person took away is gone from it. */
   function leanOf(p) { if (!obj(p) || (p.workflow !== 'viral-words-over-food' && !isDay(p) && !(isTalk(p) && p.flow === 'preview_first'))) return p; var o = {}, k; for (k in p) if (has(p, k) && ['rules', 'shots', 'look', 'check', 'person', 'location', 'voice', 'source_card', 'encode', 'check_official', 'details', 'how_they_talk', 'broll_plan', 'lines', 'usual', 'friendly'].indexOf(k) < 0) o[k] = p[k]; return o; }
   function fullOf(p, me) {
     if (!obj(p)) return {}; var o, k;
     if (p.workflow === 'viral-words-over-food') return foodJobOf({title: p.title, steps: p.steps, photo: (p.inputs || []).indexOf('food.jpg') >= 0, me: p.me, place: p.place, loop: p.loop, sig: p.signature, pick: p.pick}, {scripts: p.scripts, lang: p.lang, app: obj(p.app) ? p.app.picture : '', me: me}) || p;
+    if (isAx(p)) return axFull(p, me);
     if (isDay(p)) return dayJobOf({day: p.day, me: p.me, loop: p.loop, sig: p.signature, key: p.key}, {lang: p.lang, me: me}) || p;
     if (p.workflow !== 'talk-like-this' || p.make === 'photo') return p;
     /* 29 Dec 2026 (evening): built anew from its facts too, so an open job of yesterday has today's rules, length and reference */
@@ -2061,7 +2175,7 @@
     }
     if (name === 'upload_complete') {
       if (!(a.files && a.files.length) && !a.video_url && !(a.image_urls && a.image_urls.length)) return Promise.resolve({error: 'Name what you send: files (paths from upload_start), or video_url / image_urls.'});
-      return st.deliver(s(a.job_id), {part: a.part_check, said: a.phase, files: a.files || [], video: s(a.video_url), images: a.image_urls || [], names: a.image_names || [], checked: a.checked || [], report: reportOf(a), edit: a}).then(function (r) {
+      return st.deliver(s(a.job_id), {part: a.part_check, said: a.phase, files: a.files || [], video: s(a.video_url), images: a.image_urls || [], names: a.image_names || [], checked: a.checked || [], report: reportOf(a), edit: a, plan: a.plan}).then(function (r) {
         if (!r || r.error) return {error: r && r.error === 'not_approved' ? 'Not taken: the creator has not approved the preview yet. Ask them to tap Approve in LOWiSPIKE, then look with job_status.' : r && r.why ? r.why : 'That job or those files were not found. Upload with upload_start first, then complete with the exact paths.'};
         return {data: {ready: true, job_id: s(a.job_id), state: r.state, now: r.now, message: r.say}};
       });
@@ -2422,7 +2536,8 @@
     hoJ3o: ['Come back here. The finished video lands on this page.', 'Komm hierher zurück. Das fertige Video landet auf dieser Seite.', 'Vuelve aquí. El vídeo definitivo llega a esta página.'],
     hoCO: ['Copy and open {n}', 'Kopieren und {n} öffnen', 'Copiar y abrir {n}'], hoMore: ['More', 'Mehr', 'Más'],
     /* 31 Dec 2026: the one path of every AI video, the same four steps everywhere (stepOf) */
-    nwT: ['Also going on', 'Außerdem in Arbeit', 'También en marcha'], nwOf: ['{d} of {a} done', '{d} von {a} fertig', '{d} de {a} listos'], nwOn: ['goes on at about {t}', 'geht etwa um {t} weiter', 'sigue a las {t} más o menos'], nwLast: ['last word at {t}', 'letzte Nachricht um {t}', 'último mensaje a las {t}'], nwLeft: ['about {t} left', 'noch etwa {t}', 'quedan unos {t}'], nwYou: ['Your turn', 'Du bist dran', 'Te toca'],
+    nwRn: ['Rendering', 'Wird gerendert', 'Renderizando'],
+    nwT: ['Also going on', 'Außerdem in Arbeit', 'También en marcha'], nwOf: ['{d} of {a} done', '{d} von {a} fertig', '{d} de {a} listos'], nwFr: ['{d} of {a} frames', '{d} von {a} Einzelbildern', '{d} de {a} fotogramas'], nwOn: ['goes on at about {t}', 'geht etwa um {t} weiter', 'sigue a las {t} más o menos'], nwLast: ['last word at {t}', 'letzte Nachricht um {t}', 'último mensaje a las {t}'], nwLeft: ['about {t} left', 'noch etwa {t}', 'quedan unos {t}'], nwYou: ['Your turn', 'Du bist dran', 'Te toca'],
     /* 1 Jan 2027 (Emmanuel: "so a normal adult understands it in 5 seconds ... Every number must say what it buys"): his own words, EN and DE */
     usT: ['Your video seconds', 'Deine Video-Sekunden', 'Tus segundos de vídeo'],
     vs1: pl(['Free plan: {w} seconds of AI video per week.', 'Kostenlos: {w} Sekunden KI-Video pro Woche.', 'Plan gratis: {w} segundos de vídeo con IA por semana.']),
@@ -2594,6 +2709,8 @@
     if (!from && told) return told;
     if (!from) return {phase: ph, on: false, stage: '', pct: 0, sec: Math.max(0, Math.round(n - sec(ph === 'official' ? j.approved_at : bornOf(j)))), expect: (expect && +expect[ph]) || EXPECT[ph], late: false, quiet: 0, since: 0, done: 0, of: 0, stopped: false, why: '', opened: false};
     var p = obj(j.progress) ? j.progress : {}, stuck = p.stage === STUCK, st = WORK.indexOf(stuck ? p.was : p.stage) >= 0 ? (stuck ? p.was : p.stage) : 'picked_up', el = Math.max(0, Math.round(n - sec(from))), sh = SHARE[ph][st], ex = (expect && +expect[ph]) || EXPECT[ph];
+    /* 1 Jan 2027: a render of hours. Its time is the plan's, its bar is frames, and three quarters of an hour without a word are normal */
+    var ax = j.kind === AX.kind && ph === 'official' && j.zoom !== true && !axZoom(j), axm = ax ? +j.minutes || (obj(j.reports) && obj(j.reports.preview) && obj(j.reports.preview.ax) ? +j.reports.preview.ax.minutes : 0) : 0, hush = ax ? AX.quiet : QUIET; if (axm > 0) ex = axm * 60;
     /* picked up by opening the page only: the database says so (by), an older row shows it: both times are the same moment */
     if (p.stage === 'picked_up' && (p.by ? p.by === 'open' : sec(p.at) > 0 && sec(p.at) === sec(from)) && el > OPENED) return told || {phase: ph, on: false, stage: '', pct: 0, sec: Math.max(0, Math.round(n - sec(ph === 'official' ? j.approved_at : bornOf(j)))), expect: ex, late: false, quiet: 0, since: 0, done: 0, of: 0, stopped: false, why: '', opened: true};
     if (+p.left > 0 && sec(p.at)) ex = Math.max(60, Math.round(sec(p.at) - sec(from) + +p.left));
@@ -2604,21 +2721,21 @@
        until then, plus two minutes of grace — never less than the ten quiet minutes. */
     /* 31 Dec 2026: the limit of an hour is a break, not a stop: until the time it goes on (its own word, else a good hour) and ten minutes more */
     var hr = stuck && ph === 'official' && capOf(p.why) === 'hour', gap = +p.left > 0 ? +p.left : PAUSE, wait = hr && q < gap + GRACE; if (wait) stuck = false;
-    var horizon = wait ? gap + GRACE : Math.max(QUIET, +p.left > 0 ? +p.left + 120 : 0), quiet = q >= horizon ? q : 0;
+    var horizon = wait ? gap + GRACE : Math.max(hush, +p.left > 0 && !ax ? +p.left + 120 : 0), quiet = q >= horizon ? q : 0;
     /* 31 Dec 2026 ("Silence looks like silence"): silent = ten minutes without a word while work was announced: nothing on the screen may move
        then. back = when it goes on or wanted to be done; none where its own sentence names a time already. last = its last word */
-    return {phase: ph, on: true, stage: st, pct: Math.round(+p.of > 0 ? lo : Math.max(lo, Math.min(sh[1], el / ex * 100))), sec: el, expect: ex, late: el > ex * 1.15, quiet: quiet, since: Math.max(0, q), done: +p.done || 0, of: +p.of || 0, stopped: stuck || quiet > 0, why: stuck || wait ? s(p.why) : '', opened: false, wait: wait,
-      silent: !stuck && !wait && !quiet && q >= QUIET, last: last, back: +p.left > 0 ? last + +p.left : wait && !/\d{1,2}[:.]\d{2}/.test(s(p.why)) ? last + PAUSE : 0};
+    return {phase: ph, on: true, stage: st, pct: ax ? Math.round(part * 100) : Math.round(+p.of > 0 ? lo : Math.max(lo, Math.min(sh[1], el / ex * 100))), sec: el, expect: ex, late: !ax && el > ex * 1.15, ax: ax, from: sec(from), quiet: quiet, since: Math.max(0, q), done: +p.done || 0, of: +p.of || 0, stopped: stuck || quiet > 0, why: stuck || wait ? s(p.why) : '', opened: false, wait: wait,
+      silent: !stuck && !wait && !quiet && q >= hush, last: last, back: +p.left > 0 ? last + +p.left : wait && !/\d{1,2}[:.]\d{2}/.test(s(p.why)) ? last + PAUSE : 0};
   }
   /* what is really going on, in a few words: the same ones on the page, on the line of the four steps, on the tile and on the card */
-  function headOf(b) { return b.told ? (b.silent ? 'pgNews' : 'st_told') : b.wait ? 'gnHT' : b.stopped && b.why ? (b.phase === 'official' && capOf(b.why) === 'six' ? 'gnT' : 'pgStop') : b.stopped && !b.quiet ? 'pgStop' : b.stopped || b.silent ? 'pgNews' : 'st_' + b.stage; }
+  function headOf(b) { return b.told ? (b.silent ? 'pgNews' : 'st_told') : b.wait ? 'gnHT' : b.stopped && b.why ? (b.phase === 'official' && capOf(b.why) === 'six' ? 'gnT' : 'pgStop') : b.stopped && !b.quiet ? 'pgStop' : b.stopped || b.silent ? 'pgNews' : b.ax && b.stage !== 'picked_up' ? 'nwRn' : 'st_' + b.stage; }
   /* 31 Dec 2026 (late, Emmanuel: "when you update something, you always have to update everything that's connected to it"): the whole news of
      one video in two short lines, for the front page, the row, the video room and the page of the video: {head, sub} */
   function toldSay(b, lang, now) { return t('toldAt', lang, {t: hmOf(b.last, lang, now), b: hmOf(b.last + b.expect, lang, now)}); }
   function newsOf(b, lang, now) {
     var o = {n: HELPER.name, m: GEN}, at = (+now || Date.now()) / 1000, l = [], left = b.back - at; if (!b.on) return {head: '', sub: ''};
     if (b.told) return {head: t(headOf(b), lang, o), sub: toldSay(b, lang, now)};
-    if (+b.of > 0) l.push(t('nwOf', lang, {d: Math.min(b.done, b.of), a: b.of}));
+    if (+b.of > 0) l.push(t(b.ax ? 'nwFr' : 'nwOf', lang, {d: Math.min(b.done, b.of), a: b.of}));
     if (b.wait) l.push(b.back ? t('nwOn', lang, {t: hmOf(b.back, lang, at * 1000)}) : t('gnHN', lang, o).split('. ')[0]);
     else if (b.silent || b.stopped) l.push(t('nwLast', lang, {t: hmOf(b.last, lang, at * 1000)}));
     else { if (left > 45) l.push(t('nwLeft', lang, {t: timeOf(left, lang, true)})); else if (!(+b.of > 0) && b.sec >= 60 && !b.late && b.expect > 0) l.push(t('nwSoFar', lang, {a: timeOf(b.sec, lang, true), b: timeOf(b.expect, lang, true)})); else if (!(+b.of > 0) && b.sec < 60 && b.expect > 0) l.push(t('pgAbout', lang, {t: timeOf(b.expect, lang, true)})); if (b.since >= 60) l.push(t('pgAgo', lang, {t: timeOf(b.since, lang, true)})); }
@@ -2678,6 +2795,7 @@
     WORKS: WORKS, askItem: askItem, workDoc: workDoc, answerOf: answerOf, lineOf: lineOf, WORK_SAY: WORK_SAY, tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
     SCAN: SCAN, scanOf: scanOf, scanNames: scanNames, scanFiles: scanFiles, notesOf: notesOf, detailsOf: detailsOf, sheetSay: sheetSay, talkOf: talkOf, talkSay: talkSay, TALKS: TALKS, tongueName: tongueName,
     PART: PART, ROUTELESS: ROUTELESS, routeFrom: routeFrom, routeAsk: routeAsk, routeSay: routeSay, routeOf: routeOf, learnt: learnt, wholeCheckOf: wholeCheckOf, whySay: whySay, speaks: speaks, sayParts: sayParts, partsNow: partsNow, partsShort: partsShort, partSum: partSum, partCheckOf: partCheckOf, partAsk: partAsk, partSay: partSay,
+    AX: AX, isAx: isAx, axFigure: axFigure, axWorld: axWorld, axLook: axLook, axThree: axThree, axSec: axSec, axMax: axMax, axEst: axEst, axPlan: axPlan, axGate: axGate, axZoom: axZoom, axJobOf: axJobOf,
     DAY: DAY, isDay: isDay, dayRows: dayRows, daySum: daySum, dayNums: dayNums, dayLines: dayLines, daySec: daySec, dayText: dayText, dayJobOf: dayJobOf, dayFilmOf: dayFilmOf, AGAIN: AGAIN, EDIT: EDIT, editLive: editLive, editOf: editOf, editedOf: editedOf, editBack: editBack, editGate: editGate, editNews: editNews, editSay: editSay, toldSay: toldSay, ROLL: ROLL, rollMax: rollMax, rollTip: rollTip, rollN: rollN, brollPlan: brollPlan, brollList: brollList, subjectOf: subjectOf, find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, lookSay: lookSay, reviewOf: reviewOf, LOOKAT: LOOKAT, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, GEN: GEN, CLIP: CLIP, clipsOf: clipsOf, HOUR: HOUR, sixOf: sixOf, capOf: capOf, headOf: headOf, newsOf: newsOf, usedOf: usedOf, hmOf: hmOf, againOf: againOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, stepOf: stepOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, sayParts: sayParts, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);

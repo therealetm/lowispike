@@ -319,6 +319,17 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .cs-mks{grid-template-rows:none}
 .cs-film.cs-film .cs-rec{width:46px;height:46px;padding:3px;border-width:3px}.cs-mk.cs-mk .bx-i{width:46px;height:46px;border-radius:14px}
 .cs-film.cs-film .cs-mk-tx b,.cs-mk .cs-mk-tx b{font-size:17.5px}.cs-mk .cs-mk-tx small{font-size:14px;line-height:1.3}
+/* 1 Jan 2027, late: the front page on one screen, and the time that ticks */
+lowi-timer{display:flex;gap:6px;font-variant-numeric:tabular-nums}lowi-timer[line]{display:inline;white-space:nowrap}
+lowi-timer>span{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:1px;padding:7px 2px 6px;border-radius:12px;background:#0c0f11;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+lowi-timer>span>b{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.01em;color:#fff}.cs-used lowi-timer>span>small,.ho-tk lowi-timer>span>small{font-size:12.5px;line-height:1.2;color:rgba(255,255,255,.78)}
+.cs-tk{display:grid;gap:7px}.cs-used .cs-tk>small{font-size:15px}.cs-tk.is-week>span>b,.cs-tk.is-hour>span>b{color:#ffd98a}.cs-tk:not(.is-go) lowi-timer>span>b,.ho-tk lowi-timer>span>b{color:#ffd98a}
+.cs-tk.is-go{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.cs-tkgo{font-size:26px;line-height:1.1;font-weight:800;color:var(--nm-acc,#5eead4)}
+.bx-t.cs-tkb{gap:4px;padding:10px 12px;margin-top:0}.cs-tkh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}.cs-tkh strong{font-size:17px}.cs-tkh .cs-plq>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cs-tkh .cs-pls{padding:0}.cs-tkh .cs-pls button{min-width:62px;padding:0 11px;font-size:15px}
+.cs-tkr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-4px 0}.cs-tkr>small,.cs-tkr>div{min-width:0}.cs-used .cs-tkr>small{font-size:15px}.cs-used .cs-tkm{flex:none;width:auto;min-height:44px;margin:0;padding:0 0 0 8px;font-size:14.5px}
+.cs-one .cs-sec{padding-block:0;min-height:36px}.cs-one .cs-mks>.cs-mk.cs-mk.cs-mk{flex-direction:row;align-items:center;gap:9px;min-height:clamp(74px,8.800vh,104px);padding:7px 9px}.cs-one .cs-mk.cs-mk .bx-i,.cs-one .cs-film.cs-film .cs-rec{flex:none;width:38px;height:38px}
+.cs-one .cs-mk .cs-mk-tx b{font-size:16px}.cs-one .cs-mk .cs-mk-tx small{margin-top:2px;font-size:13px;line-height:1.22}
+.cs-one .cs-aish .cs-ait.cs-ait{aspect-ratio:auto;height:clamp(108px,14.200vh,190px)}.cs-one .cs-aish .cs-im{background-position:50% 22%}.cs-one .bx-t.cs-door{min-height:54px;padding:6px 10px}@media (max-width:405px){.cs-one .cs-mk.cs-mk .bx-i,.cs-one .cs-film.cs-film .cs-rec{width:34px;height:34px}.cs-one .cs-mk .cs-mk-tx b{font-size:15px}}@media (max-width:405px){.cs-tkh.cs-tkh strong{font-size:16px}.cs-tkh .cs-pls button{min-width:52px;padding:0 8px;font-size:14px}}@media (max-width:359px){.cs-one .cs-mks>.cs-mk.cs-mk.cs-mk{flex-direction:column;align-items:flex-start;gap:7px}.cs-one .cs-mk .cs-mk-tx small{font-size:12.5px}}
 .cs-im.is-none{background:linear-gradient(160deg,#3d2f7a,#14102b)}
 .cs-aish.n1 .cs-ait{grid-column:1/-1;aspect-ratio:16/10}
 .bx-t.cs-door{display:flex;align-items:center;gap:10px;min-height:68px;padding:10px 12px;text-align:left}.cs-door .bx-i{width:38px;height:38px;border-radius:12px;color:#fff}.cs-door .bx-i svg{width:58%;height:58%}.cs-door .cs-mk-tx b{font-size:16px}.cs-doors{margin-top:12px}

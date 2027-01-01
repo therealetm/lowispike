@@ -199,7 +199,9 @@
   }
   function html() {
     var SH = W.StudioShelf;
-    return '<section class="bx cs">' + (SH && SH.nextHTML ? SH.nextHTML() + (SH.nowHTML ? SH.nowHTML() : '') : '') + doing() + (SH ? SH.html() : '') + '<div class="bx-g cs-doors">' + door('csMine', BOXI, 'mine', 'mineS') + door('csMore', DOTS, 'more', 'moreS') + '</div></section>';
+    /* 1 Jan 2027, late (Emmanuel: "when someone opens the app, they see everything ... without having to scroll down ... more impressive things ...
+       at the top"): what you can make, your videos, the time, the two doors: all on one phone screen. What needs the person, or is being made, comes first */
+    return '<section class="bx cs cs-one">' + (SH && SH.nextHTML ? SH.nextHTML() + (SH.nowHTML ? SH.nowHTML() : '') : '') + doing() + (SH ? SH.html() + (SH.roomHTML ? SH.roomHTML() : '') : '') + '<div class="bx-g cs-doors">' + door('csMine', BOXI, 'mine', 'mineS') + door('csMore', DOTS, 'more', 'moreS') + '</div></section>';
   }
   /* the two doors */
   function mineHTML(a) { a = a || {}; var l = lists(a); return '<div class="bx cs">' + headHTML(a) + '<div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], true); }).join('') + '</div></div>'; }

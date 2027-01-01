@@ -6532,3 +6532,13 @@ The owner: "I don't want to do anything manually. I can approve you to do everyt
 - **The box says where the number comes from:** "{c} of them made in [the assistant] outside this app."
 - **No number of finished videos per week.** "At least 20 videos of a minute" would need 1,200 seconds in a week; only the clips were measured, not that many seconds. It waits until it is known whether the week counts clips or seconds.
 - The owner's own totals were entered once through the same door with a key that can do only this and ends by itself. They stand in no file.
+
+## 1 Jan 2027: One screen, and a timer
+
+**Status:** Accepted (the owner: "This page is overwhelming because of the text ... The focus should be on a timer"; "when someone opens the app, they see everything ... without having to scroll down ... more impressive things ... at the top").
+
+- **The Studio's front page fits on one phone screen:** what you can make, your AI videos, the time, the two doors. A video that needs the person or is being made still comes first, then the page is longer.
+- **The box about video seconds has one big thing:** a clock that ticks every second until new videos are possible (week, hour, or the seconds of Free), or "Ready". Title, one line, Free or Power, "Read more". Every number, sentence and disclaimer stands on the page behind it.
+- **A clock only for a moment that is known.** The week's moment is called "at the earliest". Nobody knows it: a sentence, no clock. At zero the app asks how it stands now; it never claims that there is room.
+- **The same clock wherever the pause stands:** the card on top, the page of the video, the line under "More" (Power had three full bars there beside a used-up week).
+- Supersedes the order and the content of the box in "'Your video seconds', each plan with its own numbers only"; the numbers themselves stay as decided there.

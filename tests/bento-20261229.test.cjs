@@ -62,7 +62,7 @@ test('chapter names without the word module, lengths as a clock', () => {
 /* the other Studio tabs, the same night */
 const HOME = R('studio/home.js'), SPACE = R('studio/space.js'), HUB = R('studio/hub.css'), CR = R('studio/creators.js'), SHELF = R('studio/ai-shelf.js');
 test('every Studio tab is one tray: Studio, Swipe file, Download, menu; none keeps a list or a card of the old look', () => {
-  assert.match(SPACE, /'<section class="bx cs">'/); assert.match(HOME, /SWH\.className = 'bx st-sw st-hubsw'/); assert.match(HOME, /DLH\.className = 'bx st-dl'/); assert.match(HOME, /'<div class="bx st-you">'/);
+  assert.match(SPACE, /'<section class="bx cs cs-one">'/); assert.match(HOME, /SWH\.className = 'bx st-sw st-hubsw'/); assert.match(HOME, /DLH\.className = 'bx st-dl'/); assert.match(HOME, /'<div class="bx st-you">'/);
   const you = HOME.slice(HOME.indexOf('  function youHTML()'), HOME.indexOf('  function youHTML()') + 2600).split('\n  }\n')[0]; assert.doesNotMatch(you, /ld-list|ld-label/); assert.match(you, /bx-k-pink/); assert.match(you, /bx-k-grey/);
   assert.match(HOME, /function row\(k, icon, title, sub, extra\) \{ return '<button type="button" class="bx-t bx-low ld-row st-row"/);
 });

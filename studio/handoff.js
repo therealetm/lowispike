@@ -320,7 +320,7 @@
   }
   function capHTML(j, b) {
     var kind = C.capOf(b.why), wk = kind === 'week', hr = kind === 'hour', own = hr && /\s\S+\s/.test(b.why) && !/_limit/.test(b.why), x = j.sec && j.sec.six, d = (j.clips || []).length, a = x ? x.moves : 0;
-    return lead(wk && !b.wait ? 'gnWL' : hr && !b.wait ? 'gnHL' : C.headOf(b), {m: C.GEN}) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p><div class="ho-quiet ho-stop" role="status"><p class="ho-then">' + (own ? '<small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) : esc(t(wk ? 'gnWS' : hr ? 'gnHS' : 'gnPlan'))) + '</p>' + (b.wait && b.back ? '<p class="ho-then ho-back"><b>' + esc(t(wk ? 'gnWB' : 'gnHB', {t: C.hmOf(b.back, L, now())})) + '</b></p>' : '') + (d ? '<p class="ho-then">' + esc(t('gnHere', {d: d, a: Math.max(a, d, b.of || 0)})) + '</p>' : '') + lastLine(b) + '</div>' +
+    return lead(wk && !b.wait ? 'gnWL' : hr && !b.wait ? 'gnHL' : C.headOf(b), {m: C.GEN}) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p><div class="ho-quiet ho-stop" role="status"><p class="ho-then">' + (own ? '<small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) : esc(t(wk ? 'gnWS' : hr ? 'gnHS' : 'gnPlan'))) + '</p>' + (b.wait && b.back ? '<div class="ho-tk"><small>' + esc(t(wk ? 'tkTill' : 'tkTillH')) + '</small>' + C.timerHTML(b.back) + '</div>' : '') + (d ? '<p class="ho-then">' + esc(t('gnHere', {d: d, a: Math.max(a, d, b.of || 0)})) + '</p>' : '') + lastLine(b) + '</div>' +
       (b.wait ? '<p class="ho-then">' + esc((wk ? t('gnWN') + ' ' : '') + t('gnHN')) + '</p>' : '<p class="ho-then">' + esc(t(hr || wk ? 'gnHG' : 'gnNext')) + '</p>' + goPart(j)) + clipsHTML(j) + delBtn();
   }
   function makeHTML(j) {

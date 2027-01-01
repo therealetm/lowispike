@@ -5,7 +5,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 export async function phone(o = {}) {
   o = { who: 'lena', lang: 'en', vw: 390, vh: 844, ...o };
   const w = await world({ log: !!process.env.LOG, google: o.google, slow: o.slow, extra: async (req, u, buf) => {
-    if (u.pathname === '/functions/v1/member') return [200, { ok: true, member: o.who === 'lena' || o.who === 'tom', owner: o.who === 'owner', open: false, cents: 9900, currency: 'eur' }];
+    if (u.pathname === '/functions/v1/member') { const q = JSON.parse(String(buf || '') || '{}'), M = o.price ||= { cents: 9900, currency: 'eur', list: 0 }; if (q.action === 'price') { M.cents = Math.round(q.amount * 100); M.currency = q.currency; return [200, { ok: true, saved: true, cents: M.cents, currency: M.currency }]; } if (q.action === 'list') { M.list = q.clear ? 0 : Math.round(q.amount * 100); return [200, { ok: true, list: M.list }]; } return [200, { ok: true, member: o.who === 'lena' || o.who === 'tom', owner: o.who === 'owner', open: false, ...M }]; }
     return u.pathname.startsWith('/functions/v1/') ? [200, { ok: false }] : null; } });
   const srv = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(REPO, p); if (!f.startsWith(REPO)) return res.writeHead(403).end();
     fs.readFile(f, (e, b) => { if (e) return res.writeHead(404).end('nf'); res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); }); });

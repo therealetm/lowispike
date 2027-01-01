@@ -3011,3 +3011,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027: the kitchen and the old shop screens are gone (not loaded, files kept); Widgets > Food is one dish, Shuffle, Fakeaway; the tour has seven cards.
 - 1 Jan 2027: "Edit with {assistant}" on a finished video: the cut comes back beside the original; music, captions and text are asked in its chat.
 - 1 Jan 2027, evening: Edit cuts only for a reason and shows the cut before it asks about music; sounds only as Instagram or TikTok links.
+- 1 Jan 2027, evening: The companion talks like a hungry animal about itself; talks left today are visible; the Studio price is set with one button; no credit inside the price.

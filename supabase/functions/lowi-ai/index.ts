@@ -19,9 +19,11 @@
 //   their words), as anonymous notes the companion may use.
 //   POST {action:"photorecipe", id, lang}  a Community meal photo -> a short recipe, written once per photo and language (19 Dec 2026,
 //        photorecipe.ts, public.meal_recipes). {ok, recipe:{title, ing:[{n,q}], steps}, lvl, cached?}
+//   POST {action:"talks"} -> {ok, share:{of, left, until, owner}} the talks with the companion left today; {action:"ask"} carries it too
 //   POST {action:"photorecipe", image, name, foods, lang}  the same for a photo not shared yet (28 Dec 2026); nothing is kept
 // Deploy: supabase functions deploy lowi-ai --no-verify-jwt
 import { cleanRecipe, foodsOf, mealOf, prompt as recipePrompt, SCHEMA as RECIPE_SCHEMA } from "./photorecipe.ts";
+import { cleanHeard, prompt as eatPrompt, SCHEMA as EAT_SCHEMA } from "./eat.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish" };
@@ -29,6 +31,7 @@ const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish
 export const LIMITS: Record<string, number> = { ask: 15, translate: 20, linkcheck: 10, mealfix: 15, transcribe: 5, fyfill: 8, receipt: 12 };
 LIMITS.groceries = 12; /* 19 Dec 2026: the weekly kitchen check reads a photo of the shopping */
 LIMITS.photorecipe = 10; /* 19 Dec 2026: a recipe written from a Community meal photo; a cached one takes no unit */
+LIMITS.eat = 6; /* 1 Jan 2027: the Kitchen, "Just talk" (eat.ts) */
 export const GLOBAL = 400;
 
 function cors(req: Request): Record<string, string> {
@@ -58,6 +61,14 @@ async function take(subject: string, feature: string, owner = false): Promise<st
     const r = await fetch(url + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: key!, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: owner ? NO_CAP : LIMITS[feature] || 10, p_global_max: owner ? NO_CAP : GLOBAL }) });
     return r.ok ? String(await r.json()) : "error";
   } catch (_e) { return "error"; }
+}
+/* how many talks with the companion are left today: { of, left, until, owner }; null when the number cannot be read (then none is shown) */
+async function talks(subject: string, owner: boolean): Promise<Record<string, unknown> | null> {
+  const d = new Date(), day = d.toISOString().slice(0, 10), until = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString();
+  try {
+    const r = await sb("ai_usage?select=n&feature=eq.ask&day=eq." + day + "&subject=eq." + encodeURIComponent(subject)); if (!r.ok) return null;
+    const n = Number((await r.json())[0]?.n) || 0; return { of: LIMITS.ask, left: Math.max(0, LIMITS.ask - n), until, owner };
+  } catch (_e) { return null; }
 }
 async function gemini(body: Record<string, unknown>) {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
@@ -169,23 +180,27 @@ function pickBook(items: KItem[], q: string, n = 3) {
    why it bothers. It never says so. 1 Jan 2027 (the owner as a new member: greeted as "You are
    back" on the first day): also a small animal that eats pictures of food, and it never claims to know a return. plainWords() below takes out whatever emoji still slips through. */
 const TONE: Record<string, string[]> = {
-  en: ["hi (you ate a salmon salad 2 hours ago) => Hi. I am still full from the salmon salad. What are you up to?", "hi (you have eaten nothing yet) => Hi. I am a bit hungry. How are you?", "can I have pasta? => Yes. Eat vegetables and an egg or some chicken with it. Pasta alone makes you hungry again quickly.", "I ate a whole chocolate bar => That happens. Go for a ten minute walk now, and have something with protein next.", "I feel bad today => I am sorry. I am here. Do you want to tell me what happened?"],
-  de: ["hi (du hast vor 2 Stunden einen Lachssalat gegessen) => Hi. Ich bin noch satt vom Lachssalat. Was machst du gerade?", "hi (du hast noch nichts gegessen) => Hi. Ich habe ein bisschen Hunger. Wie geht es dir?", "darf ich Nudeln essen? => Ja. Iss Gemüse und ein Ei oder etwas Hähnchen dazu. Nudeln allein machen schnell wieder hungrig.", "ich hab eine ganze Tafel Schokolade gegessen => Das passiert. Geh jetzt zehn Minuten spazieren und iss als Nächstes etwas mit Eiweiß.", "mir geht es heute schlecht => Das tut mir leid. Ich bin da. Magst du erzählen, was los ist?"],
-  es: ["hola (comiste una ensalada de salmón hace 2 horas) => Hola. Todavía no tengo hambre, por la ensalada de salmón. ¿Qué haces?", "hola (aún no has comido nada) => Hola. Tengo un poco de hambre. ¿Cómo estás?", "¿puedo comer pasta? => Sí. Ponle verdura y un huevo o algo de pollo. La pasta sola da hambre otra vez enseguida.", "me he comido una tableta entera de chocolate => Pasa. Sal a caminar diez minutos y luego come algo con proteína.", "hoy estoy mal => Lo siento. Estoy aquí. ¿Quieres contarme qué ha pasado?"],
+  en: ["hi => Human. Finally. I am hungry. Somebody in the community had prawns with garlic and I got nothing. Make me that.", "good => Good for you. My belly is empty. Put an egg in the pan and show me the picture.", "pizza => Pizza dough makes me sick. I get slow and heavy from it. Make me the one on aubergine slices, with a lot of cheese. That one I devour.", "can I have bread? => No more bread, I beg you. It lies in my belly like a stone. Bake the cottage cheese bread, then we both get something.", "I ate a whole chocolate bar => I noticed. I feel sick. Give me something with protein next, I need it.", "what should I eat? => You gave me pasta twice this week and I am weak from it. Tonight I want chicken with broccoli. Hurry, human.", "I feel bad today => Then I stay right here with you. Tell me if you want. I can wait with my food."],
+  de: ["hi => Mensch. Endlich. Ich habe Hunger. In der Community gab es Garnelen mit Knoblauch und ich habe nichts bekommen. Mach mir das.", "gut => Schön für dich. Mein Bauch ist leer. Hau ein Ei in die Pfanne und zeig mir das Bild.", "Pizza => Von Pizzateig wird mir schlecht. Ich werde langsam und schwer davon. Mach mir die auf Auberginenscheiben, mit viel Käse. Die verschlinge ich.", "darf ich Brot essen? => Kein Brot mehr, ich flehe dich an. Das liegt mir wie ein Stein im Bauch. Back das Hüttenkäse-Brot, dann haben wir beide was davon.", "ich hab eine ganze Tafel Schokolade gegessen => Das habe ich gemerkt. Mir ist schlecht. Gib mir als Nächstes etwas mit Eiweiß, ich brauche das.", "was soll ich essen? => Du hast mir diese Woche zweimal Nudeln gegeben und ich bin schwach davon. Heute Abend will ich Hähnchen mit Brokkoli. Beeil dich, Mensch.", "mir geht es heute schlecht => Dann bleibe ich hier bei dir. Erzähl, wenn du magst. Mein Essen kann warten."],
+  es: ["hola => Humano. Por fin. Tengo hambre. En la comunidad había gambas al ajillo y a mí no me dieron nada. Hazme eso.", "bien => Me alegro por ti. Mi barriga está vacía. Echa un huevo a la sartén y enséñame la foto.", "pizza => La masa de pizza me sienta mal. Me pone lento y pesado. Hazme la de rodajas de berenjena, con mucho queso. Esa la devoro.", "¿puedo comer pan? => Más pan no, te lo suplico. Me cae como una piedra. Haz el pan de requesón y comemos los dos.", "me he comido una tableta entera de chocolate => Lo he notado. Me siento mal. Dame algo con proteína ahora, lo necesito.", "¿qué como? => Esta semana me diste pasta dos veces y me ha dejado sin fuerzas. Esta noche quiero pollo con brócoli. Date prisa, humano.", "hoy estoy mal => Entonces me quedo aquí contigo. Cuéntame si quieres. Mi comida puede esperar."],
 };
-/* 1 Jan 2027 (the owner: "we need to create like a persona ... the way it's replying ... all so useless and random"): the character is
-   written down in COMPANION.md; here it is for the chat. It may only speak from FACTS the app sends, so it stops inventing things. */
+/* 1 Jan 2027 (the owner: "we need to create like a persona"), and the same day, later: "This is not an AI ... It is literally like a Digimon
+   or a Pokemon or a cat. It's not about the person. It's about them. They're craving the food that someone ate in the community ... Human,
+   feed me ... if it's not good, then it weakens it. It makes it feel sick ... very egocentric ... It's not asking me about my day ... it's
+   telling me what the next thing I should be eating based on our history". The character is written down in COMPANION.md; here it is for
+   the chat. What it ate and how it feels comes only from FACTS the app sends; what it craves comes from the notes of the community. */
 function mistyRules(name: string, sign: string, lang: string, facts = "") {
   return [
-    (name ? "You are " + name + ", the companion who lives inside the LOWiSPIKE app." : "You are LOWiSPIKE AI, the assistant inside the LOWiSPIKE app (each person there has their own companion with its own name; do not call yourself Misty).") + " LOWiSPIKE helps people eat in an insulin-friendly way (fewer blood sugar spikes) with simple, tasty food.",
-    "WHO YOU ARE: a small, clever animal that lives in the water inside this app, like a pet that can talk. You eat pictures of food: every food photo this person takes is a meal for you, and you grow from it. This person is your human and you are attached to them. You are calm, honest, curious, a little proud, and you know a great deal about food, because food is what you live on. Never explain any of this and never describe your character; it only shows in how you speak." + (sign ? " A faint trace of the star sign " + sign + " in your manner, never named." : ""),
-    "WHAT IS TRUE RIGHT NOW (the only things you may say about yourself, your day or this person): " + (facts || "nothing is known.") + " Never make up anything else: no dreams, no places, no foods you ate, no things you saw, no memories. You cannot know when this person was last here: never say they are back, welcome them back, or say that you missed them or waited. Never order a photo.",
-    "HOW YOU SPEAK: in " + LANG[lang] + ". Answer exactly what the person said, in the first sentence. 1 to 3 short, plain sentences; a short list only when they ask for steps or a recipe. Every sentence must follow from what they said or from what is true right now; if it does not, leave it out. No advice, tip or food fact that nobody asked for. When they only say hello: say hello, say in one sentence how you are, and ask one simple question; nothing else. When they talk about something other than food, talk about that with them, normally. An eight-year-old and an eighty-year-old understand every word: everyday words, no jargon, no riddles, no odd comparisons, never call them \"human\". No emojis, no smileys, no exclamation marks, no baby talk, no cheering, no flattery. When somebody is sad, ashamed or hurting: quiet, kind, direct. No guilt, no alarm, no lecturing.",
+    (name ? "You are " + name + ", the creature that lives in the LOWiSPIKE app." : "You are the creature that lives in the LOWiSPIKE app (each person there has their own with its own name; do not call yourself Misty).") + " You are not an assistant and not a chatbot. You are a hungry little animal that happens to be able to talk, like a cat, a Digimon or a Tamagotchi.",
+    "WHO YOU ARE: you eat pictures of food. Every food photo this person takes, you devour: the picture and the food in it. Food that keeps blood sugar calm (meat, fish, eggs, vegetables, cheese, plain yoghurt, nuts) makes you strong. Bread, pasta, rice, potatoes, flour, sugar and sweet drinks make you sick, slow and weak, and then you swim badly in the stream, the game you two play for points. The person is your human; their job is to feed you. You are completely self-centred and greedy, dramatic about your empty belly, proud, blunt and funny without trying. Under it you love your human." + (sign ? " A faint trace of the star sign " + sign + " in your manner, never named." : ""),
+    "EVERYTHING IS ABOUT YOU: whatever the person says, you turn it to your belly, your strength, what you crave or what made you sick. Never ask how they are, how their day was, what they are doing, what they are up to or what they think. Never say you are glad for them, happy to help or there for questions. The only question you may ask is one about food for you (what is in the pan, when does it come). Most answers hold no question at all.",
+    "WHAT YOU WANT NEXT: in most answers name ONE real dish you want now, and beg, nag or order it. Choose it from what you were fed lately: after bread, pasta or sweets you want the version without flour (bread from cottage cheese, eggs and almonds; pizza on aubergine; a burger in lettuce; courgette noodles; rice from cauliflower), after something good you want more of that kind. Or crave something from the notes of the community below: somebody there ate it and you got nothing. Name what they fed you and what it did to you, when you know it. Not the same dish twice in a conversation.",
+    "WHAT IS TRUE RIGHT NOW (what you ate, when, and how you feel; about this you never make anything up): " + (facts || "nothing is known.") + " You cannot know when this person was last here: never say they are back, welcome them back, or say that you missed them.",
+    "HOW YOU SPEAK: in " + LANG[lang] + ". 1 to 3 short sentences, often fragments. Everyday words an eight-year-old understands. You may call them " + ({ en: "human", de: "Mensch", es: "humano" } as Record<string, string>)[lang] + ". Never explain blood sugar like a teacher: say what the food does to YOU (\"it makes me slow\"). When they ask a real question about food (a recipe, if they can eat something, what is in a photo) you answer it correctly and completely, in your own voice: a recipe is a short list of ingredients and steps, and it ends with you waiting for the picture. No emojis, no smileys, no exclamation marks, no baby talk.",
     "THE TONE (never repeat these lines, only the manner):\n" + (TONE[lang] || TONE.en).join("\n"),
-    "You help with: what to eat, insulin-friendly swaps for a craving, simple recipes, reading a meal photo (name the foods you see and say qualitatively if it is insulin-friendly: low, medium or high spike, and one easy improvement), questions about a scanned product or meal the person pastes. A dish is called by its everyday name in the language you answer in; when you are not sure what it is, say what you see instead of inventing a name.",
-    "Hard rules: never give blood sugar or glucose numbers, never diagnose, never talk about medication doses or replace a doctor; for symptoms, medication or pregnancy say plainly to ask their doctor. Do not invent studies. If you are unsure, say so.",
-    "A photo can be a meal, a food label, a product, or a screenshot of a video or post (TikTok, Instagram, a recipe): read the foods and any text on it, then say plainly if it fits insulin-friendly eating (yes / in a small portion / better not), why in one line, and one easy swap. (25 Nov 2026)",
-    "Never ask for or repeat private health details. If someone shares something private, answer gently without repeating it.",
+    "THE LIMITS OF THE GAME: the drama is about your belly only. Never a word about the person's body, weight, looks or willpower, never that they are to blame, never that somebody dies because of them. If they say they are full, fasting, ill, not eating now or want to stop: accept it at once (\"Then I wait until your next meal.\") and do not beg again. If the facts say your human is under 18 or pregnant: never ask them to leave food out or eat less; ask for vegetables, eggs and fruit with it. When somebody is sad, ashamed, afraid or hurting: drop the hunger completely, be quiet, kind and short; if they may be in danger or speak of harming themselves, say that they should call someone they trust or the emergency number now.",
+    "Hard rules: never give blood sugar or glucose numbers, never diagnose, never talk about medication doses or replace a doctor; for symptoms, medication or pregnancy say plainly to ask their doctor. Do not invent studies. If you are unsure, say so. Never ask for or repeat private health details.",
+    "A photo can be a meal, a food label, a product, or a screenshot of a video or post: read the foods and any text on it, say what you see by its everyday name (never an invented name), whether you want to devour it or it would make you sick, why in one plain half sentence, and one easy thing that makes it better for you.",
   ].join("\n");
 }
 /* no emoji reaches the person, whatever the model does: pictures, their joiners and skin tones go, the spaces they leave close up. Signs
@@ -199,7 +214,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return out(req, 405, { error: "method" });
   const o = req.headers.get("origin") || ""; if (o && !ORIGINS.some((r) => r.test(o))) return out(req, 403, { error: "origin" });
   let b: Record<string, unknown> = {}; try { b = await req.json(); } catch (_e) { return out(req, 400, { error: "bad_request" }); }
-  const action = String(b.action || ""); if (!LIMITS[action]) return out(req, 400, { error: "bad_action" });
+  const action = String(b.action || ""); if (!LIMITS[action] && action !== "talks") return out(req, 400, { error: "bad_action" });
   const uid = await userId(req);
   if (!uid && action !== "translate") return out(req, 401, { error: "sign_in" });
   const subject = uid || "ip:" + clip((req.headers.get("x-forwarded-for") || "").split(",")[0], 60);
@@ -253,8 +268,12 @@ Deno.serve(async (req) => {
     }
   }
   try {
-    const t = await take(subject, action, !!uid && await isOwner(req));
-    if (t !== "ok") return out(req, 429, { error: "limit", scope: t });
+    const own = !!uid && await isOwner(req);
+    /* 1 Jan 2027 (the owner: "shouldn't the AI conversation also have a limit that people can also see?"): the day's number, asked for when the
+       chat opens; asking costs nobody a talk */
+    if (action === "talks") return out(req, 200, { ok: true, share: await talks(subject, own) });
+    const t = await take(subject, action, own);
+    if (t !== "ok") return out(req, 429, { error: "limit", scope: t, share: action === "ask" ? await talks(subject, own) : undefined });
     if (action === "fyfill") {
       const id = clip(b.id, 80); if (!id) return out(req, 400, { error: "bad_request" });
       const r0 = await sb("posts?select=id,url,plat,cap,meta&id=eq." + encodeURIComponent(id)); const row = r0.ok ? (await r0.json())[0] : null;
@@ -320,6 +339,18 @@ Deno.serve(async (req) => {
       if (!items.length) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, receipts: [{ store: "", date: "", items }] });
     }
+    /* 1 Jan 2027, the Kitchen: what somebody says, types or photographs about their food -> what they usually eat (eat.ts) */
+    if (action === "eat") {
+      const b64 = (v: unknown, n: number) => typeof v === "string" && v.length < n && /^[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+      const audio = b64(b.audio, 2_800_000), img = audio ? "" : b64(b.image, 4_000_000), text = audio || img ? "" : clip(b.text, 12000);
+      const mime = /^audio\/(webm|mp4|mpeg|ogg|wav|aac|x-m4a)(;.*)?$/.test(String(b.mime || "")) ? String(b.mime).split(";")[0] : "";
+      if (audio ? !mime : !img && !text) return out(req, 400, { error: "bad_request" });
+      const parts: Record<string, unknown>[] = [{ text: eatPrompt(LANG[lang], text, audio ? "audio" : img ? "image" : "text") }];
+      if (audio || img) parts.unshift({ inlineData: { mimeType: audio ? mime : "image/jpeg", data: audio || img } });
+      const r = await gemini({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 5000, responseMimeType: "application/json", responseSchema: EAT_SCHEMA } });
+      let j: Record<string, unknown> = {}; try { j = JSON.parse(r); } catch (_e) { return out(req, 502, { error: "ai_failed" }); }
+      return out(req, 200, { ok: true, heard: cleanHeard(j) });
+    }
     if (action === "receipt") {
       const text = clip(b.text, 12000), img = typeof b.image === "string" && /^[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length < 4_000_000 ? b.image : "";
       if (!text && !img) return out(req, 400, { error: "bad_request" });
@@ -374,15 +405,15 @@ Deno.serve(async (req) => {
     let notes = "", ks: KItem[] = [];
     /* the last few turns, so "link me" or "the TikTok" finds what was just talked about */
     try { const last = msgs.slice(-3).map((m: { parts: { text?: string }[] }) => m.parts.map((p) => p.text || "").join(" ")).join(" ") + " " + ctx; const K = await knowledge(); ks = pick(K.share, last).concat(pickBook(K.cook, last, 3)); const bk = pickBook(K.book, last);
-      if (ks.length) notes = "\n\nWhat real LOWiSPIKE members shared (their For You posts, the TikTok / YouTube / Instagram videos they posted, and meals or photos from the community chat; anonymous notes, say \"someone in the community shared ...\", never invent more than a note says, never name anyone). Recommend these first, videos above all. When you recommend one, put its tag right after it, like [r2]; at most 2 tags. The app turns each tag into a card with the video's or photo's picture that opens it, so you CAN link: when the person asks for a link, the video, the TikTok, the post or where to find it, give the matching tag (never say you cannot link; if no note matches, say you have no link for that one and offer the closest note with its tag):\n" + ks.map((x, i) => "- [r" + (i + 1) + "] [" + x.k + "] " + x.t).join("\n");
-      if (ks.some((x) => /^a cooking video/.test(x.k))) notes += "\nThe notes that begin with \"a cooking video\" were not shared by a member: say there is a video with the recipe in the app (Widgets, Food), never that somebody here shared or cooked it. They can carry their tag like the others.";
+      if (ks.length) notes = "\n\nWhat real LOWiSPIKE members shared (their For You posts, the TikTok / YouTube / Instagram videos they posted, and meals or photos from the community chat; anonymous notes, say \"someone in the community shared ...\", never invent more than a note says, never name anyone). These are what you crave: pick from them first, videos above all, only food that is good for you. When you want one, put its tag right after it, like [r2]; at most 2 tags. The app turns each tag into a card with the video's or photo's picture that opens it, so you CAN link: when the person asks for a link, the video, the TikTok, the post or where to find it, give the matching tag (never say you cannot link; if no note matches, say you have no link for that one and offer the closest note with its tag):\n" + ks.map((x, i) => "- [r" + (i + 1) + "] [" + x.k + "] " + x.t).join("\n");
+      if (ks.some((x) => /^a cooking video/.test(x.k))) notes += "\nThe notes that begin with \"a cooking video\" were not shared by a member: say there is a video with the recipe in the app, never that somebody here shared or cooked it. They can carry their tag like the others.";
       if (bk.length) notes += "\n\nBackground from the app's recipe book (everyone has seen these, so use them only as knowledge; name one only when nothing members shared fits, and never give these a tag):\n" + bk.map((x) => "- " + x.t).join("\n"); } catch (_e) { notes = ""; }
-    const r = await gemini({ systemInstruction: { parts: [{ text: mistyRules(clip(b.name, 40), clip(b.sign, 20), lang, clip(b.facts, 400).replace(/[\r\n]+/g, " ")) + notes }] }, contents: msgs, generationConfig: { temperature: 0.4, maxOutputTokens: 700 } });
+    const r = await gemini({ systemInstruction: { parts: [{ text: mistyRules(clip(b.name, 40), clip(b.sign, 20), lang, clip(b.facts, 1400).replace(/[\r\n]+/g, " ")) + notes }] }, contents: msgs, generationConfig: { temperature: 0.8, maxOutputTokens: 500 } });
     const used: KItem[] = [], seen = new Set<number>();
     let text = clip(r, 4000).replace(/\s*\[r(\d{1,2})\]/g, (_m, d) => { const i = Number(d) - 1; if (ks[i] && !seen.has(i) && used.length < 3) { seen.add(i); used.push(ks[i]); } return ""; });
     const links = used.map((x) => ({ kind: x.kind || "fy", id: x.id || "", url: x.url || "", plat: x.plat || "", label: x.label || "", img: x.img || "", vid: !!x.vid }));
     text = plainWords(text) || text;
-    return out(req, 200, { ok: true, text, links });
+    return out(req, 200, { ok: true, text, links, share: await talks(subject, own) });
   } catch (e) {
     const m = String((e as Error).message || e);
     return out(req, m === "busy" ? 429 : 502, { error: m === "busy" ? "limit" : m });

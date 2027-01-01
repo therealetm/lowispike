@@ -64,7 +64,7 @@ test('the sheet: teal glass, what you get, the owner\'s price, one Become a memb
   assert.match(pw, /data-mg="buy"/, 'the existing Stripe checkout (member.js buy)');
   assert.match(pw, /pw-no" data-pw="x">/, 'Not now');
   assert.strictEqual((pw.match(/ld-btn--primary/g) || []).length, 1, 'one main button');
-  assert.match(pw, /\['pen', 'g1'\], \['cam', 'g2'\], \['ask', 'g6'\], \['map', 'g3'\], \['ask', 'g4'\], \['cap', 'g5'\], \['ask', 'g7'\]/); /* 31 Dec 2026: the list goes on (School, own AI videos, Creator Community) and stands under the price and its buttons */ assert.ok(pw.indexOf('priceHTML(s)') > 0 && pw.indexOf('data-mg="buy"') < pw.indexOf('pw-gets'), 'the button is in view before the list');
+  assert.match(pw, /\['pen', 'g1'\], \['cam', 'g2'\], \['ask', 'g6'\], \['map', 'g3'\], \['ask', 'g4'\], \['cap', 'g5'\], \['ask', 'g7'\]/); /* 31 Dec 2026: the list goes on (School, own AI videos, Creator Community) and stands under the price and its buttons */ assert.ok(pw.indexOf('priceHTML(s, day)') > 0 && pw.indexOf('data-mg="buy"') < pw.indexOf('pw-gets'), 'the button is in view before the list');
   assert.match(pw, /m\.id = 'mlock'/); assert.match(pages, /#mlock:not\(\[hidden\]\)/); assert.match(pages, /if \(el\.id === 'mlock'\) \{ el\.hidden = true; return; \}/);
   assert.match(pw, /m\.removeAttribute\('data-ld-door'\)/, 'no door ground over the Studio');
   assert.match(css, /#mlock\.pw\{position:fixed;inset:0;z-index:60;display:flex;background:transparent;/, 'the Studio stays in view behind the veil');
@@ -101,17 +101,17 @@ test('members, the owner and an open Studio: the old gates stay as a second line
   assert.match(m, /function sheet\(kind\) \{ SK = kind === 'ai' \? 'ai' : 'view'; MSG = ''; if \(W\.StudioPaywall\) return W\.StudioPaywall\.show\(SK, \{force: true\}\);/);
   for (const f of ['studio/home.js', 'studio/cam.js', 'studio/creator-style.js']) assert.match(R(f), /function gateOk\(\) \{ if \(W\.StudioMember && W\.StudioMember\.ok && W\.StudioMember\.ok\(\) === false\)/, f);
   assert.match(m, /state: function \(\) \{ return \{signed: SIGNED, member: MEM === true \? true : MEM === false \? false : null, owner: OWN, open: OPEN,/);
-  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=9"></script>') > 0 && h.indexOf('<script src="paywall.js?v=9"></script>') < h.indexOf('<script src="member.js?v=14"></script>') /* member.js v7 the same day: a meal photo is read for everyone signed in. Before: v=6 */, 'paywall.js before member.js'); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
-  assert.match(h, /<link rel="stylesheet" href="paywall\.css\?v=4">/);
+  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=10"></script>') > 0 && h.indexOf('<script src="paywall.js?v=10"></script>') < h.indexOf('<script src="member.js?v=15"></script>') /* member.js v7 the same day: a meal photo is read for everyone signed in. Before: v=6 */, 'paywall.js before member.js'); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.match(h, /<link rel="stylesheet" href="paywall\.css\?v=5">/);
 });
 test('the owner\'s price: one field and the currency in Members, a look at the paywall, euros for an older server', () => {
   const m = R('studio/member.js');
   assert.match(m, /<select id="mlcur" class="ml-cur" aria-label="' \+ esc\(t\('curL'\)\) \+ '">' \+ CURS\.map/);
-  assert.match(m, /call\(\{action: 'price', euros: v, amount: v, currency: cur\}\)/);
-  assert.match(m, /var old = typeof j\.currency !== 'string'; CUR = old \? 'eur' : String\(j\.currency\)\.toLowerCase\(\);/);
-  assert.match(m, /\(old && cur !== 'eur' \? ' ' \+ t\('curWait'\) : ''\)/);
+  assert.match(m, /call\(\{action: 'price', euros: c \/ 100, amount: c \/ 100, currency: cur\}\)/);
+  /* 1 Jan 2027: every server answers with the currency now, so the note for an older one left; a price the server did not keep is an error */
+  assert.match(m, /CUR = String\(j\.currency \|\| 'eur'\)\.toLowerCase\(\);/); assert.match(m, /if \(!j \|\| j\.saved === false \|\| j\.cents !== c\) throw new Error\('price'\);/);
   assert.match(m, /W\.StudioPaywall\.show\('ai', \{preview: true\}\)/);
-  for (const k of ['priceC', 'curL', 'curWait', 'pvBtn']) {
+  for (const k of ['priceC', 'curL', 'pvBtn']) {
     const hit = m.match(new RegExp('(?:\\n    |, )' + k + ": \\[('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*')\\]")); assert.ok(hit, k);
     assert.strictEqual(new Set([hit[1], hit[2], hit[3]]).size, 3, k);
   }

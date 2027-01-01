@@ -297,5 +297,5 @@ test('the server reads a picture of the shopping as "groceries", in the receipt 
   assert.match(fn, /if \(action === "groceries"\) \{\n      const img = /, 'a photo only');
   assert.match(fn, /Only list what is really visible/); assert.match(fn, /price: 0, total: 0, food: true/);
   assert.match(fn, /return out\(req, 200, \{ ok: true, receipts: \[\{ store: "", date: "", items \}\] \}\);/, 'the receipt shape');
-  assert.match(fn, /if \(!LIMITS\[action\]\) return out\(req, 400, \{ error: "bad_action" \}\)/, 'an older server says bad_action, and the client then asks the person to tap what they bought');
+  assert.match(fn, /if \(!LIMITS\[action\] && action !== "talks"\) return out\(req, 400, \{ error: "bad_action" \}\)/, 'an older server says bad_action, and the client then asks the person to tap what they bought');
 });

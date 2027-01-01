@@ -45,6 +45,7 @@ html.rd-p2.rd-typing #rdPanel{max-height:30vh}
 #rdPanel.rd-press{animation:rdPress .7s cubic-bezier(.3,1.4,.5,1)}
 @keyframes rdPress{0%{transform:none}35%{transform:translateY(12px) scaleY(.97)}100%{transform:none}}
 .rd-ph{position:relative;display:flex;align-items:center;justify-content:space-between;padding:6px 6px 0;min-height:36px}
+.rd-talks{margin-left:auto;padding:9px 10px 0 0;white-space:nowrap;font-size:13px;font-weight:650;line-height:1.25;text-align:right;color:#d9e6e2;font-variant-numeric:tabular-nums}.rd-talks.is-zero{color:#ffcf8a}
 .rd-pgrip{position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(255,255,255,.3)}
 .rd-pb{flex:none;width:32px;height:32px;border-radius:16px;border:0;padding:0;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
 .rd-pb svg{width:17px;height:17px}

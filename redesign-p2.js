@@ -66,7 +66,7 @@
        line(); these are her words when she is fine or her-needs.js is not there yet). Gone, she says nothing. */
     /* 1 Jan 2027: no list of its own any more: her-needs.js line() knows what is true now (COMPANION.md). '' = she keeps quiet */
     function greetLine() { try { const N = W.LowiHerNeeds; return N && N.line && !(N.quiet && N.quiet()) ? wnm(N.line()) : ''; } catch (e) { return ''; } }
-    const CHEER = [['Yum. That was good.', 'Lecker. Das war gut.', 'Qué rico. Me ha gustado.'], ['Mmm. Now I am full.', 'Mmm. Jetzt bin ich satt.', 'Mmm. Ya no tengo hambre.'], ['I liked that one.', 'Das hat mir geschmeckt.', 'Esa me gustó.']];   /* the same lines as her-needs-core.js TX.ate */
+    const CHEER = [['Devoured. That was good.', 'Verschlungen. Das war gut.', 'Devorado. Qué rico.'], ['Mmm. Now I am full.', 'Mmm. Jetzt bin ich satt.', 'Mmm. Ya no tengo hambre.'], ['I liked that one. More of it.', 'Das mochte ich. Mehr davon.', 'Esa me gustó. Quiero más.']];   /* the same lines as her-needs-core.js TX.ate */
     const tr = row => row[li()];
 
     /* =================== Phase 2: the chat panel =================== */
@@ -130,12 +130,15 @@
         if (stick || atEnd) list.scrollTop = list.scrollHeight;
         follow();
     }
+    /* 1 Jan 2027: how many talks are left today, at the top right of the panel (lowi-ask.js counts with the server) */
+    function talks() { const s = panel && panel.querySelector('.rd-talks'); if (!s) return; const A = W.LowiAsk, w = A && A.talksSay ? A.talksSay() : ''; if (s.textContent !== w) s.textContent = w; const x = A && A.talks && A.talks(); s.classList.toggle('is-zero', !!x && !x.owner && x.left < 1); }
+    W.addEventListener('lowi:talks', talks);
     function build() {
         const d = dock(); if (panel || !d) return !!panel;
         panel = D.createElement('section'); panel.id = 'rdPanel'; panel.setAttribute('aria-label', wnm('Misty'));
-        panel.innerHTML = '<div class="rd-ph"><button type="button" class="rd-pb" data-rc="down" data-no-bx>' + IC.down + '</button><span class="rd-pgrip" aria-hidden="true"></span></div><div class="rd-pl" aria-live="polite"></div>';
+        panel.innerHTML = '<div class="rd-ph"><button type="button" class="rd-pb" data-rc="down" data-no-bx>' + IC.down + '</button><span class="rd-pgrip" aria-hidden="true"></span><span class="rd-talks" role="status"></span></div><div class="rd-pl" aria-live="polite"></div>';
         d.insertBefore(panel, d.firstChild);
-        list = panel.querySelector('.rd-pl');
+        list = panel.querySelector('.rd-pl'); talks();
         relabel();
         panel.addEventListener('click', e => {
             const b = e.target.closest('[data-rc]'); if (!b) return; const k = b.dataset.rc, i = +b.dataset.i, m = msgs[i];
@@ -169,7 +172,7 @@
     }
     function show(v) {
         if (!build()) return; open = !!v; H.classList.toggle('rd-chat', open);
-        if (open) paint(true); else { hush(); release(true); hist = false; H.classList.remove('rd-tall', 'rd-hist'); follow(); }
+        if (open) { paint(true); try { W.LowiAsk.talksLoad(); } catch (e) { } } else { hush(); release(true); hist = false; H.classList.remove('rd-tall', 'rd-hist'); follow(); }
     }
 
     /* ---------- Misty reacts physically: she leans on the panel, listens, gets pushed up and presses it back ---------- */
@@ -273,7 +276,7 @@
             const j = await W.LowiAsk.call({ action: 'ask', lang: ['en', 'de', 'es'][li()], name: name(), sign: sign(), facts: facts(), context: '', messages: msgs.slice(-12).map(m => ({ role: m.r === 'u' ? 'user' : 'model', text: m.t })) });
             am = { r: 'a', t: String(j.text || '…'), at: Date.now() }; const l = links(j.links); if (l.length) am.l = l;
         } catch (e) {
-            am = { r: 'a', t: e && e.code === 'limit' ? wnm(L('Misty is resting for today. Back tomorrow!', 'Misty ruht sich für heute aus. Morgen wieder!', 'Misty descansa por hoy. ¡Mañana vuelve!')) : e && e.code === 'sign_in' ? wnm(L('Sign in to talk to Misty.', 'Melde dich an, um mit Misty zu reden.', 'Inicia sesión para hablar con Misty.')) : L('I could not answer just now. Check your connection and try again.', 'Ich konnte gerade nicht antworten. Prüf deine Verbindung und versuch es nochmal.', 'No pude responder ahora. Inténtalo de nuevo.'), err: 1, at: Date.now() };
+            am = { r: 'a', t: e && e.code === 'limit' ? wnm(L('No more talking today. A picture of food still works.', 'Für heute ist genug geredet. Ein Essensfoto geht trotzdem.', 'Por hoy basta de hablar. Una foto de comida aún funciona.')) : e && e.code === 'sign_in' ? wnm(L('Sign in to talk to Misty.', 'Melde dich an, um mit Misty zu reden.', 'Inicia sesión para hablar con Misty.')) : L('I could not answer just now. Check your connection and try again.', 'Ich konnte gerade nicht antworten. Prüf deine Verbindung und versuch es nochmal.', 'No pude responder ahora. Inténtalo de nuevo.'), err: 1, at: Date.now() };
         }
         clearInterval(thinkT); busy = false; msgs.push(am); keep(); paint(true);
         /* read from the top: the question (or the voice pill) stays in view and the answer starts under it (Mockup 4) */

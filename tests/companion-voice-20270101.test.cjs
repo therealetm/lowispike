@@ -11,7 +11,7 @@ test('every bubble line: one plain thought, no riddle, no emoji, no exclamation 
     assert.equal(C.TX[l][k].length, C.TX.en[k].length, l + ' ' + k);
     for (const s of C.TX[l][k]) {
       assert.ok(s.replace('{dish}', 'x').split(/\s+/).length <= 9, s); assert.doesNotMatch(s, /[!¡]|\p{Extended_Pictographic}/u, s);
-      assert.doesNotMatch(s, /soup|suppe|sopa|echo|eco\b|bubble|blase|burbuja|dream|träum|soñ|human|mensch|kitchen|küche|cocina|fridge|kühlschrank|nevera|logic|logisch|noted|notiert|anotado/i, s);
+      assert.doesNotMatch(s, /soup|suppe|sopa|echo|eco\b|bubble|blase|burbuja|dream|träum|soñ|kitchen|küche|cocina|fridge|kühlschrank|nevera|logic|logisch|noted|notiert|anotado/i, s);
     }
   }
   for (const l of ['en', 'de', 'es']) for (const s of [T.SAY[l], T.ANSWER[l]].flatMap(o => Object.values(o).flat()).concat(T.PET[l])) assert.doesNotMatch(s, /soup|suppe|sopa|sandwich|acceptable|annehmbar|logic|logisch|lógico|noted|notiert|anotado|efficient|effizient|correct|korrekt|voluntar|freiwillig/i, s);
@@ -45,4 +45,19 @@ test('no handle at the top of Home', () => {
 });
 test('the old recipe robot is switched off and its posts stay', () => {
   const q = R('supabase/tx/robot_off_20270101.sql'); assert.match(q, /cron\.unschedule\(jobid\) from cron\.job where jobname = 'nibblo-meals'/); assert.doesNotMatch(q, /delete |drop |truncate /i);
+});
+/* 1 Jan 2027, later. The owner: "Human, feed me ... I'm weak ... It's asking me, it's telling me what the next thing I should be eating based on
+   our history" and "shouldn't the AI conversation also have a limit that people can also see?" */
+test('hungry, she says so like a cat, in every language', () => {
+  for (const [l, w] of [['en', 'Human, feed me.'], ['de', 'Mensch, füttere mich.'], ['es', 'Humano, dame de comer.']]) assert.ok(C.TX[l].hungry.includes(w));
+  for (const l of ['en', 'de', 'es']) for (const s of [C.TX[l], T.ANSWER[l]].flatMap(o => Object.values(o).flat())) assert.doesNotMatch(s, /how are you|and you\?|your day|geht es dir|und dir|dein tag|cómo estás|¿y tú/i, s);
+});
+test('the chat gets what she was fed in the last seven days, names and days only', () => {
+  const s = R('her-needs.js'); assert.match(s, /What your human gave you in the last 7 days: /); assert.match(s, /out\.length >= 8/); assert.match(s, /Your human is under 18\./);
+  assert.match(R('supabase/functions/lowi-ai/index.ts'), /clip\(b\.facts, 1400\)/);
+});
+test('the talks left today stand in the panel; the number is the server\'s, never a guess', () => {
+  const f = R('supabase/functions/lowi-ai/index.ts'); assert.match(f, /action === "talks"\) return out\(req, 200, \{ ok: true, share: await talks\(subject, own\) \}\)/);
+  assert.ok(f.indexOf('action === "talks") return') < f.indexOf('const t = await take(subject, action, own)'), 'asking costs no talk');
+  const a = R('lowi-ask.js'); assert.match(a, /if \(j\.share\) took\(j\.share\);/); assert.match(a, /if \(!x\) return '';/); assert.match(R('redesign-p2.js'), /class="rd-talks" role="status"/);
 });

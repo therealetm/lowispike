@@ -20,7 +20,7 @@
     const FN = 'https://vnfwmifmsfecascwaody.supabase.co/functions/v1/lowi-ai', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd', KEY = 'lowi.ask.v1';
     const L = () => { let l = ''; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en'; } catch (e) { l = 'en'; } l = String(l).slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; };
     const W3 = { title: ['Talk to {n}', 'Mit {n} reden', 'Habla con {n}'], ph: ['Ask {n}…', 'Frag {n}…', 'Pregunta a {n}…'], back: ['Back', 'Zurück', 'Atrás'],
-        hello: ['I am {n}. I eat pictures of food. Ask me anything about eating: you get the truth and one better idea.', 'Ich bin {n}. Ich fresse Essensfotos. Frag mich alles übers Essen: Du bekommst die Wahrheit und eine bessere Idee.', 'Soy {n}. Como fotos de comida. Pregúntame lo que quieras sobre comer: te digo la verdad y te doy una idea mejor.'],
+        hello: ['I am {n}. I eat pictures of food, and I am hungry. What do I get?', 'Ich bin {n}. Ich fresse Essensfotos, und ich habe Hunger. Was bekomme ich?', 'Soy {n}. Como fotos de comida y tengo hambre. ¿Qué me das?'],
         c1: ['Make it insulin-friendly', 'Mach es insulinfreundlich', 'Hazlo apto para la insulina'], c2: ['Will this spike?', 'Gibt das einen Spike?', '¿Esto da un pico?'], c3: ['Quick recipe idea', 'Schnelle Rezeptidee', 'Idea de receta rápida'],
         analyze: ['Please analyze this for me: is it insulin-friendly, and what is one easy improvement?', 'Bitte analysier das für mich: Ist es insulinfreundlich, und was ist eine einfache Verbesserung?', 'Analízalo por favor: ¿es apto para la insulina y cuál es una mejora fácil?'],
         photo: ['What do you see, and is it insulin-friendly?', 'Was siehst du, und ist es insulinfreundlich?', '¿Qué ves y es apto para la insulina?'],
@@ -83,10 +83,19 @@
         try { const a = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); if (a && a.access_token) return a.access_token; } catch (e) {}
         return '';
     }
+    /* 1 Jan 2027 (the owner: "shouldn't the AI conversation also have a limit that people can also see?"): the talks left today, as the server
+       counted them. Nothing is guessed: not known = nothing is shown. talksSay() is the one wording, in the panel at Home and here */
+    let SH = null, shAt = 0;
+    const TALK = { left: ['{n} of {m} talks left', 'noch {n} von {m} Fragen', 'quedan {n} de {m} charlas'], zero: ['0 talks left, new at {t}', '0 Fragen, neue ab {t}', '0 charlas, más a las {t}'], free: ['Talks: no limit', 'Fragen: ohne Grenze', 'Charlas: sin límite'] };
+    function took(x) { const of = +x.of, left = +x.left; if (!(of > 0) || !(left >= 0)) return; SH = { of, left: Math.min(of, left), until: Date.parse(x.until) || 0, owner: x.owner === true }; shAt = Date.now(); try { W.dispatchEvent(new CustomEvent('lowi:talks', { detail: SH })); } catch (e) { } }
+    const talks = () => (SH && (!SH.until || Date.now() < SH.until) ? SH : null);
+    function talksSay() { const x = talks(); if (!x) return ''; const i = Math.max(0, ['en', 'de', 'es'].indexOf(L())), when = x.until ? new Date(x.until).toLocaleTimeString(['en-GB', 'de-DE', 'es-ES'][i], { hour: '2-digit', minute: '2-digit' }) : ''; return x.owner ? TALK.free[i] : x.left > 0 ? TALK.left[i].replace('{n}', x.left).replace('{m}', x.of) : TALK.zero[i].replace('{t}', when); }
+    function talksLoad() { if (talks() && Date.now() - shAt < 6e5) return; shAt = Date.now(); token().then(tk => (tk ? call({ action: 'talks' }) : null)).catch(() => { }); }
     async function call(body) {
         const tk = await token();
         const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + (tk || PUBKEY) }, body: JSON.stringify(body) });
         let j = {}; try { j = await r.json(); } catch (e) {}
+        if (j.share) took(j.share);
         if (!r.ok || !j.ok) { const e = new Error(j.error || 'fail'); e.code = j.error || (r.status === 401 ? 'sign_in' : 'fail'); throw e; }
         return j;
     }
@@ -367,6 +376,6 @@
         open({ context: c, ask: c ? t('analyze') : '' });
     }, true);
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && el) close(); });
-    W.LowiAsk = { open, close, call, shareUrl, _shareData: shareData };
+    W.LowiAsk = { open, close, call, talks, talksSay, talksLoad, shareUrl, _shareData: shareData };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', () => setTimeout(boot, 600)); else setTimeout(boot, 600);
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

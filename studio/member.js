@@ -83,7 +83,6 @@
     low: ['Below {p} a heavy user costs you more than they pay.', 'Unter {p} kostet dich ein Vielnutzer mehr, als er zahlt.', 'Por debajo de {p}, un usuario intensivo te cuesta más de lo que paga.'],
     price: ['Monthly price in €', 'Monatspreis in €', 'Precio mensual en €'],
     save: ['Save price', 'Preis speichern', 'Guardar precio'],
-    saved: ['Saved: {p} a month.', 'Gespeichert: {p} im Monat.', 'Guardado: {p} al mes.'],
     find: ['Search name or email', 'Name oder E-Mail suchen', 'Buscar nombre o correo'],
     letIn: ['Let in free', 'Gratis freischalten', 'Dar acceso gratis'],
     remove: ['Free access on · remove', 'Gratis frei · entfernen', 'Acceso gratis · quitar'],
@@ -98,7 +97,6 @@
     notNow: ['Not now', 'Jetzt nicht', 'Ahora no'],
     /* 20 Dec 2026: the price with its currency, and a look at the paywall as people see it */
     priceC: ['Monthly price', 'Monatspreis', 'Precio mensual'], curL: ['Currency', 'Währung', 'Moneda'],
-    curWait: ['Saved in euros: the other currencies wait for the server update.', 'In Euro gespeichert: Die anderen Währungen warten auf das Server-Update.', 'Guardado en euros: las otras monedas esperan la actualización del servidor.'],
     pvBtn: ['See what people see', 'Ansehen, was die Leute sehen', 'Ver lo que ve la gente'],
     /* 30 Dec 2026 (the owner: "I should be able to set a monthly subscription, you know, that they then pay ... make it easy for me so I can set it"):
        the page asks for the price first; after saving it one tap makes people pay it */
@@ -115,11 +113,12 @@
     mineGoneH: ['Ended', 'Gekündigt', 'Cancelada'], mineGone: ['You can use everything until {p}. Nothing more is charged.', 'Du kannst alles noch bis zum {p} nutzen. Es wird nichts mehr abgebucht.', 'Puedes usarlo todo hasta el {p}. No se cobra nada más.'],
     mineBack: ['Keep it after all', 'Doch behalten', 'Mantenerla después de todo'], mineNone: ['No membership is running. Nothing is charged.', 'Es läuft keine Mitgliedschaft. Es wird nichts abgebucht.', 'No hay ninguna membresía activa. No se cobra nada.'],
     mineFail: ['That did not work', 'Das hat nicht geklappt', 'No ha funcionado'], mineFailS: ['Your membership is as it was.', 'Deine Mitgliedschaft ist noch wie vorher.', 'Tu membresía sigue como antes.'], again: ['Try again', 'Noch mal versuchen', 'Reintentar'],
-    /* 30 Dec 2026 (night): the list price (struck through on the pay page) and the Muse credit, which is always EUR 21 */
-    listC: ['List price (shown struck through)', 'Listenpreis (wird durchgestrichen gezeigt)', 'Precio de lista (se muestra tachado)'],
-    listSave: ['Save list price', 'Listenpreis speichern', 'Guardar precio de lista'],
-    listWhy: ['People see the list price struck through and pay the monthly price. Nothing is charged at the list price.', 'Die Leute sehen den Listenpreis durchgestrichen und zahlen den Monatspreis. Zum Listenpreis wird nie abgebucht.', 'La gente ve el precio de lista tachado y paga el precio mensual. Nunca se cobra el precio de lista.'],
-    creditL: ['Muse credit inside the price: €21, always. You hand it to each member yourself.', 'Muse-Guthaben im Preis: 21 €, immer. Du gibst es jedem Mitglied selbst.', 'Crédito Muse dentro del precio: 21 €, siempre. Se lo das tú a cada miembro.'],
+    /* 1 Jan 2027 (the owner: "I changed the price, but it didn't change the price on the main page"): each price had its own Save button and only
+       the second one was pressed. One form now: price, crossed-out price, what people will see, one button */
+    listC: ['Crossed-out price (if you like)', 'Durchgestrichener Preis (wenn du magst)', 'Precio tachado (si quieres)'],
+    listLow: ['The crossed-out price has to be higher than {p}. Or leave it empty.', 'Der durchgestrichene Preis muss höher sein als {p}. Oder lass ihn leer.', 'El precio tachado tiene que ser mayor que {p}. O déjalo vacío.'],
+    seeNow: ['People see this now', 'Das sehen die Leute jetzt', 'Esto ve la gente ahora'], seeNew: ['Not saved yet. This is what people will see', 'Noch nicht gespeichert. Das werden die Leute sehen', 'Aún sin guardar. Esto verá la gente'], month: ['a month', 'im Monat', 'al mes'],
+    savedAll: ['Saved. People see it right away. Whoever already pays keeps their old price.', 'Gespeichert. Die Leute sehen es sofort. Wer schon zahlt, behält seinen alten Preis.', 'Guardado. La gente lo ve al momento. Quien ya paga mantiene su precio.'], tooMuch: ['The highest price is {p}.', 'Der höchste Preis ist {p}.', 'El precio máximo es {p}.'],
     already: ['You already have a membership. You find it under You, Your membership.', 'Du hast schon eine Mitgliedschaft. Du findest sie unter Du, Deine Mitgliedschaft.', 'Ya tienes una membresía. La encuentras en Tú, Tu membresía.'],
     pUnset: ['Not set yet', 'Noch nicht festgelegt', 'Aún sin fijar'], pFree: ['{p} · still free for everyone', '{p} · noch gratis für alle', '{p} · aún gratis para todos'],
     pOn: ['People pay {p} a month', 'Die Leute zahlen {p} im Monat', 'Se paga {p} al mes'], pNone: ['On, but no price yet', 'An, aber noch kein Preis', 'Activado, pero sin precio']
@@ -225,10 +224,10 @@
     /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it; 10 Dec 2026: the round Back, the phone's Back and Escape go through studio/pages.js */
     s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header><div class="ml-b bx-pgb">' +
       '<label class="ml-lab" for="mlpr">' + esc(t('priceC')) + '</label><span class="ml-pr"><select id="mlcur" class="ml-cur" aria-label="' + esc(t('curL')) + '">' + CURS.map(function (c) { return '<option value="' + c + '"' + (c === CUR ? ' selected' : '') + '>' + c.toUpperCase() + '</option>'; }).join('') + '</select>' +
-      '<span class="ml-in"><input id="mlpr" type="number" min="1" step="0.5" inputmode="decimal" placeholder="' + F.min + '" value="' + (CENTS ? CENTS / 100 : '') + '"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button type="button" class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span>' +
-      '<p class="ml-msg ml-say" id="mlpm" role="status"></p><p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p>' +
-      '<label class="ml-lab" for="mllp">' + esc(t('listC')) + '</label><span class="ml-pr"><span class="ml-in"><input id="mllp" type="number" min="1" step="1" inputmode="decimal" placeholder="299" value="' + (LIST ? LIST / 100 : '') + '"></span><button type="button" class="ld-btn ld-btn--primary" id="mlls">' + esc(t('listSave')) + '</button></span>' +
-      '<p class="ml-msg ml-say" id="mllm" role="status"></p><p class="ml-msg">' + esc(t('listWhy')) + '</p><p class="ml-msg">' + esc(t('creditL')) + '</p>' +
+      '<span class="ml-in"><input id="mlpr" type="number" min="1" step="0.5" inputmode="decimal" placeholder="' + F.min + '" value="' + (CENTS ? CENTS / 100 : '') + '"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span></span>' +
+      '<label class="ml-lab" for="mllp">' + esc(t('listC')) + '</label><span class="ml-pr"><span class="ml-in"><input id="mllp" type="number" min="1" step="1" inputmode="decimal" value="' + (LIST ? LIST / 100 : '') + '"></span></span>' +
+      '<div class="ml-see" id="mlsee" aria-live="polite"></div>' +
+      '<button type="button" class="ld-btn ld-btn--primary ld-btn--block ml-save" id="mlps">' + esc(t('save')) + '</button><p class="ml-msg ml-say" id="mlpm" role="status"></p><p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
       '<div class="ml-ask" id="mlka" hidden><b id="mlkq"></b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky"></button><button type="button" class="ld-btn ld-btn--glass" id="mlkn"></button></span></div><p class="ml-msg ml-say" id="mlkm" role="status"></p>' +
       '<p class="ml-msg">' + esc(t('money')) + '</p>' +
@@ -247,14 +246,28 @@
     D.getElementById('mlky').onclick = function () { lockSet(want); };
     D.getElementById('mlkn').onclick = function () { ask.hidden = true; try { sw.focus(); } catch (e) {} };
     lockPaint();
-    /* 20 Dec 2026: the amount and its currency; an older server reads only "euros" and answers without a currency: then it is euros */
-    D.getElementById('mlps').onclick = function () { var v = Number(String(D.getElementById('mlpr').value).replace(',', '.')), cur = D.getElementById('mlcur').value, m = D.getElementById('mlpm'); if (!(v >= 1)) { m.textContent = t('needPrice'); try { D.getElementById('mlpr').focus(); } catch (e) {} return; } this.disabled = true; var me = this;
-      call({action: 'price', euros: v, amount: v, currency: cur}).then(function (j) { CENTS = j.cents; var old = typeof j.currency !== 'string'; CUR = old ? 'eur' : String(j.currency).toLowerCase(); if (old) D.getElementById('mlcur').value = 'eur';
-        m.textContent = t('saved', money(j.cents, CUR)) + (j.cents < F.cents ? ' ' + t('low', minP) : '') + (old && cur !== 'eur' ? ' ' + t('curWait') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); pillText(); if (OPEN && HAS) question(false); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
+    /* 20 Dec 2026: the amount and its currency. 1 Jan 2027: both prices with one button, and a picture of what people see while typing. The
+       crossed-out one is display only and never touches Stripe; "saved: false" (the page's price was not kept) counts as not saved */
+    var $p = D.getElementById('mlpr'), $l = D.getElementById('mllp'), $c = D.getElementById('mlcur'), num = function (x) { return Math.round(Number(String(x.value).replace(',', '.')) * 100) || 0; }, MAX = 100000;
+    function see() {
+      var c = num($p) || CENTS, l = num($l), cur = $c.value, same = CENTS > 0 && c === CENTS && cur === CUR && l === LIST;
+      D.getElementById('mlsee').innerHTML = c ? '<small>' + esc(t(same ? 'seeNow' : 'seeNew')) + '</small><span>' + (l > c ? '<s>' + esc(money(l, cur)) + '</s> ' : '') + '<b>' + esc(money(c, cur)) + '</b> ' + esc(t('month')) + '</span>' : '';
+      D.getElementById('mlsee').classList.toggle('is-new', !same);
+    }
+    $p.oninput = $l.oninput = $c.onchange = function () { D.getElementById('mlpm').textContent = ''; see(); }; see();
+    D.getElementById('mlps').onclick = function () {
+      var c = num($p), l = num($l), cur = $c.value, m = D.getElementById('mlpm'), me = this, stop = function (x, w) { m.textContent = w; try { x.focus(); } catch (e) {} };
+      if (c < 100) return stop($p, t('needPrice'));
+      if (c > MAX || l > MAX) return stop(c > MAX ? $p : $l, t('tooMuch', money(MAX, cur)));
+      if (l && l <= c) return stop($l, t('listLow', money(c, cur)));
+      me.disabled = true; m.textContent = '';
+      (c === CENTS && cur === CUR ? Promise.resolve() : call({action: 'price', euros: c / 100, amount: c / 100, currency: cur}).then(function (j) { if (!j || j.saved === false || j.cents !== c) throw new Error('price'); CENTS = j.cents; CUR = String(j.currency || 'eur').toLowerCase(); }))
+        .then(function () { return l === LIST ? null : call(l ? {action: 'list', amount: l / 100} : {action: 'list', clear: true}).then(function (j) { if (!j || !j.ok || (j.list || 0) !== l) throw new Error('list'); LIST = l; }); })
+        .then(function () { m.textContent = t('savedAll') + (CENTS < F.cents ? ' ' + t('low', minP) : ''); if (OPEN && HAS) question(false); })
+        .catch(function () { m.textContent = t('fail'); })
+        .then(function () { me.disabled = false; see(); if (W.StudioPaywall) W.StudioPaywall.redraw(); pillText(); });
+    };
     var pv = D.getElementById('mlpv'); if (pv) pv.onclick = function () { W.StudioPaywall.show('ai', {preview: true}); };
-    /* the list price: display only, so saving it never touches Stripe; it must stand over the member price to be shown */
-    D.getElementById('mlls').onclick = function () { var v = Number(String(D.getElementById('mllp').value).replace(',', '.')), m = D.getElementById('mllm'); if (!(v >= 1)) { m.textContent = t('needPrice'); return; } this.disabled = true; var me = this;
-      call({action: 'list', amount: v}).then(function (j) { LIST = j.list || 0; m.textContent = t('saved', money(LIST, CUR)) + (CENTS && LIST <= CENTS ? ' ' + t('listWhy') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
     function list() { var q = String(D.getElementById('mlf').value || '').toLowerCase();
       D.getElementById('mll').innerHTML = US.filter(function (u) { return !q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (u) {
         return '<div class="ml-u">' + (u.avatar && /^https:\/\//.test(u.avatar) ? '<img class="ml-av" src="' + esc(u.avatar) + '" alt="" loading="lazy">' : '<i class="ml-av">' + esc(String(u.name || u.email || '?').charAt(0).toUpperCase()) + '</i>') + '<span><b>' + esc(u.name || u.email || t('noName')) + '</b><small>' + esc(u.name ? u.email : '') + (u.paid ? ' · ' + esc(t('paid')) : '') + '</small></span>' +

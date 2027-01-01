@@ -30,7 +30,7 @@ test('the companion reads the community: related For You posts and public chat m
   assert.doesNotMatch(kn, /const t = \[[^\n]*body/, 'no message text in a note');
   assert.match(kn, /pic = img\(u\)/);
   assert.match(fn, /never invent more than a note says, never name anyone/); /* changed 25 Nov 2026 (wording) */
-  assert.match(fn, /systemInstruction: \{ parts: \[\{ text: mistyRules\(clip\(b\.name, 40\), clip\(b\.sign, 20\), lang, clip\(b\.facts, 400\)\.replace\(\/\[\\r\\n\]\+\/g, " "\)\) \+ notes \}\] \}/);   /* 1 Jan 2027: with what is true right now */
+  assert.match(fn, /systemInstruction: \{ parts: \[\{ text: mistyRules\(clip\(b\.name, 40\), clip\(b\.sign, 20\), lang, clip\(b\.facts, 1400\)\.replace\(\/\[\\r\\n\]\+\/g, " "\)\) \+ notes \}\] \}/);   /* 1 Jan 2027: with what is true right now; later that day also the last seven days of food */
 });
 /* 25 Nov 2026 (Emmanuel: "uploading a picture in here doesn't work ... I take a picture of a TikTok video and I want to ask my AI ... if I can
    eat it"). Checked in Chromium: pick a photo -> it waits above the text box; "Kann ich das essen?" + send -> one message with the photo
@@ -40,7 +40,7 @@ test('Talk to Misty: the photo picker sits in the page; the photo waits with ✕
   assert.match(a, /i\.style\.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; D\.body\.appendChild\(i\);/);
   assert.match(a, /im\.onerror = \(\) => \{[^\n]*t\('photoFail'\)/); assert.match(a, /function sendNow\(v\) \{ const p = PEND;/);
   assert.match(a, /send\(String\(v \|\| ''\)\.trim\(\) \|\| \(p \? t\('photo2'\) : ''\), p \|\| undefined\)/);
-  assert.match(R('supabase/functions/lowi-ai/index.ts'), /A photo can be a meal, a food label, a product, or a screenshot of a video or post \(TikTok, Instagram, a recipe\)/);
+  assert.match(R('supabase/functions/lowi-ai/index.ts'), /A photo can be a meal, a food label, a product, or a screenshot of a video or post/);
 });
 /* 25 Nov 2026 (Emmanuel: "I want a share button for the chat ... people who aren't signed in yet, they see the chat ... they can type and
    everything. But the moment they send a message ... our app store ... to sign in. The people who already have an account, it will be
@@ -97,8 +97,8 @@ test('Talk to Misty: the note and quick questions show only on a fresh chat, sma
    with two community links shows "▶ Nori Smash Burger Stack · Watch on TikTok" (opens the TikTok) and "✨ … · Open it in For You" (opens the post). */
 test('the companion links what it recommends from the community: the TikTok / YouTube, the For You post or the chat; sharing sends only the link', () => {
   const a = R('lowi-ask.js'), fn = R('supabase/functions/lowi-ai/index.ts'), h = R('index.html');
-  assert.match(fn, /When you recommend one, put its tag right after it, like \[r2\]; at most 2 tags/); /* changed 25 Nov 2026 (wording) */
-  assert.match(fn, /return out\(req, 200, \{ ok: true, text, links \}\);/); assert.match(fn, /kind: "chat", img: pic, id: String\(x\.id \|\| ""\) \}\);/); /* changed 25 Nov 2026: chat shares carry their picture */
+  assert.match(fn, /When you want one, put its tag right after it, like \[r2\]; at most 2 tags/); /* changed 25 Nov 2026 (wording) */
+  assert.match(fn, /return out\(req, 200, \{ ok: true, text, links, share: await talks\(subject, own\) \}\);/); assert.match(fn, /kind: "chat", img: pic, id: String\(x\.id \|\| ""\) \}\);/); /* changed 25 Nov 2026: chat shares carry their picture */
   assert.match(a, /function cardsHTML\(l\)/); /* changed 30 Dec 2026: on the iPhone a TikTok link goes to the TikTok app first (tiktok-open.js), every other link as before */
   assert.match(a, /if \(x\.url\) \{ if \(W\.LowiTikTok && W\.LowiTikTok\.open\(\{ url: x\.url \}, b\)\) return; try \{ W\.open\(x\.url, '_blank', 'noopener'\);/);
   assert.match(a, /else if \(W\.LowiOpenPost\) W\.LowiOpenPost\(x\.id\);/); assert.match(h, /window\.LowiOpenPost = id => openPost\(id\); window\.LowiOpenChat = /);
@@ -130,5 +130,5 @@ test('the chat uses each person\'s own companion name (as the rest of the app sh
   const a = R('lowi-ask.js'), fn = R('supabase/functions/lowi-ai/index.ts');
   assert.match(a, /if \(!signedIn\(\)\) \{[^\n]*return 'LOWiSPIKE AI'; \}/);
   assert.match(a, /if \(!n\) try \{ const tg = W\.LowiHerbTamagotchi, p = tg && tg\.readPrefs && tg\.readPrefs\(\); n = typed\(p && p\.name\); \}/);
-  assert.match(fn, /"You are LOWiSPIKE AI, the assistant inside the LOWiSPIKE app \(each person there has their own companion with its own name; do not call yourself Misty\)\."/);
+  assert.match(fn, /"You are the creature that lives in the LOWiSPIKE app \(each person there has their own with its own name; do not call yourself Misty\)\."/);
 });

@@ -6,7 +6,7 @@
   'use strict';
   /* sold BEFORE a sale -> that sale's share */
   var STEPS = [{at: 0, rate: 10}, {at: 10, rate: 15}, {at: 50, rate: 25}, {at: 150, rate: 45}], WAIVE = 2, REF_MS = 30 * 864e5;
-  var PRODUCT = {cents: 4900, currency: 'usd'}, DOOR = {cents: 27700, list: 29900, currency: 'eur', credit: 21};
+  var PRODUCT = {cents: 4900, currency: 'usd'}, DOOR = {cents: 0, list: 0, currency: 'eur'};
   var MUSE = {code: 'W73XF8', url: 'https://muse.ai/join'};
   function rate(sold) { var r = 10; STEPS.forEach(function (s) { if ((+sold || 0) >= s.at) r = s.rate; }); return r; }
   function ladder(sold) {
@@ -56,7 +56,7 @@
     /* the app, the step after the PDF */
     appH: [['And then:', 'the app.'], ['Und danach:', 'die App.'], ['Y después:', 'la app.']], appS: ['The Creator Studio in LOWiSPIKE.', 'Das Creator Studio in LOWiSPIKE.', 'El Creator Studio en LOWiSPIKE.'],
     app: [['Your own Muse inside the app', 'Pick a viral video', 'Make the text yours', 'See every picture before the video', 'Creator School', 'Creator Community'], ['Dein eigenes Muse in der App', 'Such dir ein virales Video aus', 'Mach den Text zu deinem', 'Schau jedes Bild vor dem Video an', 'Creator School', 'Creator Community'], ['Tu propio Muse en la app', 'Elige un vídeo viral', 'Toma el texto y hazlo tuyo', 'Mira cada imagen antes del vídeo', 'Creator School', 'Creator Community']],
-    month: ['a month', 'im Monat', 'al mes'], credit: ['€{n} Muse credit is inside.', '{n} € Muse-Guthaben sind drin.', 'Incluye {n} € de crédito Muse.'], freeApp: ['The rest of the app is free.', 'Der Rest der App ist gratis.', 'El resto de la app es gratis.'], appGo: ['Look around the Studio', 'Im Studio umschauen', 'Mirar el Studio'],
+    month: ['a month', 'im Monat', 'al mes'], credit: ['A free Muse account is enough to start.', 'Zum Anfangen reicht ein kostenloses Muse-Konto.', 'Para empezar basta una cuenta gratis de Muse.'], freeApp: ['The rest of the app is free.', 'Der Rest der App ist gratis.', 'El resto de la app es gratis.'], appGo: ['Look around the Studio', 'Im Studio umschauen', 'Mirar el Studio'],
     /* selling */
     sellH: [['Sell more.', 'Earn more.'], ['Verkauf mehr.', 'Verdien mehr.'], ['Vende más.', 'Gana más.']], sellS: ['Your performance decides your share.', 'Deine Performance bestimmt deinen Anteil.', 'Tu rendimiento decide tu parte.'],
     sStart: ['Start', 'Start', 'Inicio'], sN: ['{n} sales', '{n} Verkäufe', '{n} ventas'], sFee: ['Monthly fee gone', 'Monatsgebühr weg', 'Sin cuota mensual'], sFeeS: ['2 sales in one month', '2 Verkäufe in einem Monat', '2 ventas en un mes'], ofEach: ['of every sale', 'von jedem Verkauf', 'de cada venta'],

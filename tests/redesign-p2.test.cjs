@@ -15,7 +15,8 @@ test('runs only on top of Phase 1, each phase has its own switch', () => {
     for (const p of ['p2', 'p3', 'p4', 'p5']) assert.ok(JS.includes("'" + p + "'"), p);
     assert.match(JS, /'lowi\.redesign\.' \+ p/);
     assert.match(JS, /'rd' \+ p/);
-    for (const p of ['rd-p2', 'rd-p4', 'rd-p5']) assert.ok(CSS.includes(p), p + ' styled under its class');
+    /* 1 Jan 2027: rd-p4 only styled the pull-down strip at the top of Home; the owner had it removed */
+    for (const p of ['rd-p2', 'rd-p5']) assert.ok(CSS.includes(p), p + ' styled under its class');
     assert.match(JS, /if \(FL\.p3\) initCam\(\)/, 'the camera sheet is only built with its switch on');
 });
 test('reuses the tested paths instead of new ones', () => {

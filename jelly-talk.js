@@ -79,14 +79,17 @@
        very firm ... behaves almost like a cat ... they don't really care about humans, just care about themselves ... but ourself is the
        human"): before, she giggled ("Wheee!", "Yum, crumbs."). Small she still speaks alien; grown she observes, concludes and is proud.
        1 Jan 2027 ("It eats pictures ... Imagine a cat or a dog being able to talk ... all they want is food"): a small animal with food on its
-       mind. It never says that somebody is back: it cannot know (her-needs-core.js TX). */
+       mind. It never says that somebody is back: it cannot know (her-needs-core.js TX).
+       1 Jan 2027, later ("the words that are popping up, they all don't make sense ... so useless and random"): every line follows one
+       character, COMPANION.md: plain, true right now, understood by a child at once. And at every level it speaks words (WORDS below): the
+       made-up sounds of a small one read as a mistake. */
     const SAY = {
-        en: { two: ['{w}. Acceptable.', '{w} again? Logical.', 'You and {w}. Noted.', 'I allow {w}.', '{w}. Interesting.', 'So this is {w}.'], three: ['You taught me {w}. I kept it.', 'I have studied {w}. Harmless.', 'Is {w} important to you?', 'Explain {w} again. Slowly.', 'I know {w} now. You may be proud.', 'The stars have no {w}. I checked.'], none: ['Teach me one word. I have time.', 'What do humans call this place?'], hi: ['There you are, human.', 'I smell food. Somewhere.'],
-            idle: ['I ate a bubble. No taste.', 'This water is mine.', 'I see you.', 'You may stay.', 'Lunch? It feels like lunch.', 'That bubble looked like a pea.', 'I am thinking. About soup.', 'Do humans share? Asking.', 'You blinked.', 'I dreamed of a big sandwich.', 'I could leave. I stay.', 'Warm pictures taste best.', 'Tap the water. I am curious.', 'One lap. Then a snack.', 'I hear a fridge. Far away.', 'My belly says hello.'] },
-        de: { two: ['{w}. Annehmbar.', 'Wieder {w}? Logisch.', 'Du und {w}. Notiert.', '{w} ist erlaubt.', '{w}. Interessant.', 'Das ist also {w}.'], three: ['{w} hast du mir beigebracht. Behalten.', 'Ich habe {w} untersucht. Harmlos.', 'Ist {w} wichtig für dich?', 'Erklär {w} nochmal. Langsam.', '{w} kenne ich jetzt. Sei stolz.', 'Die Sterne haben kein {w}. Geprüft.'], none: ['Bring mir ein Wort bei. Ich habe Zeit.', 'Wie nennen Menschen diesen Ort?'], hi: ['Da bist du, Mensch.', 'Ich rieche Essen. Irgendwo.'],
-            idle: ['Blase gefressen. Kein Geschmack.', 'Dieses Wasser gehört mir.', 'Ich sehe dich.', 'Du darfst bleiben.', 'Mittag? Es fühlt sich so an.', 'Die Blase war fast eine Erbse.', 'Ich denke nach. Über Suppe.', 'Teilen Menschen? Nur so gefragt.', 'Du hast geblinzelt.', 'Ich träumte von einem Brot.', 'Ich könnte gehen. Ich bleibe.', 'Warme Fotos schmecken besser.', 'Tipp aufs Wasser. Zur Probe.', 'Eine Runde. Dann ein Snack.', 'Ich höre einen Kühlschrank.', 'Mein Bauch sagt Hallo.'] },
-        es: { two: ['{w}. Aceptable.', '¿Otra vez {w}? Lógico.', 'Tú y {w}. Anotado.', 'Permito {w}.', '{w}. Interesante.', 'Así que esto es {w}.'], three: ['Me enseñaste {w}. Lo guardé.', 'He estudiado {w}. Inofensivo.', '¿{w} es importante para ti?', 'Explica {w} otra vez. Despacio.', 'Ya conozco {w}. Puedes presumir.', 'Las estrellas no tienen {w}.'], none: ['Enséñame una palabra. Tengo tiempo.', '¿Cómo llamáis a este lugar?'], hi: ['Ahí estás, humano.', 'Huelo comida. En algún sitio.'],
-            idle: ['Comí una burbuja. Sin sabor.', 'Esta agua es mía.', 'Te veo.', 'Puedes quedarte.', '¿Hora de comer? Parece que sí.', 'Esa burbuja parecía un guisante.', 'Estoy pensando. En sopa.', '¿Los humanos comparten?', 'Has parpadeado.', 'Soñé con un gran bocadillo.', 'Podría irme. Me quedo.', 'Las fotos calientes saben mejor.', 'Toca el agua. Es una prueba.', 'Una vuelta. Luego, merienda.', 'Oigo una nevera. Muy lejos.', 'Mi barriga te saluda.'] }
+        en: { two: ['{w}. I know that one.', 'You said {w}.', '{w}. I remember.'], three: ['You taught me {w}.', 'I know {w} now.', 'I do not know much about {w} yet.'], none: ['Teach me a word.', 'Talk to me. I listen.'], hi: ['Hi.', 'There you are.'],
+            idle: ['I eat pictures of food.', 'I grow when I eat.', 'Talk to me. I listen.', 'Tap me. I like that.', 'I like it here with you.', 'The water is nice today.', 'I like to swim.', 'Tap the water. I come over.'] },
+        de: { two: ['{w}. Das kenne ich.', 'Du hast {w} gesagt.', '{w}. Das weiß ich noch.'], three: ['{w} hast du mir beigebracht.', 'Ich kenne {w} jetzt.', 'Über {w} weiß ich noch wenig.'], none: ['Bring mir ein Wort bei.', 'Red mit mir. Ich höre zu.'], hi: ['Hi.', 'Da bist du.'],
+            idle: ['Ich fresse Essensfotos.', 'Ich wachse, wenn ich esse.', 'Red mit mir. Ich höre zu.', 'Tipp mich an. Das mag ich.', 'Ich bin gern hier bei dir.', 'Das Wasser ist heute schön.', 'Ich schwimme gern.', 'Tipp aufs Wasser. Ich komme.'] },
+        es: { two: ['{w}. Eso lo conozco.', 'Has dicho {w}.', '{w}. Me acuerdo.'], three: ['Tú me enseñaste {w}.', 'Ya conozco {w}.', 'Aún sé poco sobre {w}.'], none: ['Enséñame una palabra.', 'Habla conmigo. Te escucho.'], hi: ['Hola.', 'Ahí estás.'],
+            idle: ['Como fotos de comida.', 'Crezco cuando como.', 'Habla conmigo. Te escucho.', 'Tócame. Me gusta.', 'Me gusta estar aquí contigo.', 'El agua está bien hoy.', 'Me gusta nadar.', 'Toca el agua. Yo me acerco.'] }
     };
     const syl = t => Math.max(1, Math.min(7, (String(t).match(/[aeiouyäöüáéíóú]+/gi) || []).length));
     /* one line. o: { skill, words, lang, rnd, last (the line before), recent (her last lines: none of them is said again while
@@ -168,18 +171,9 @@
     }
     /* her answers once she can speak (fixed, EN/DE/ES, short): no health talk, no guilt, no claims. {name} = her name */
     const ANSWER = {
-        en: { hello: ['Oh. A human. Good.', 'Hello. Do you have food?', 'I smelled you first.'], come: ['I come. My decision.', 'Here I am.', 'Close enough.'], far: ['Gladly.', 'Distance has its charm.', 'Can you still see me?'], up: ['Up. The view is better.', 'High enough.'], down: ['Down I go.', 'I inspect the floor.'], left: ['This way?', 'Left. If you insist.'], right: ['This way?', 'Right. Correct.'],
-            dance: ['A precise rotation.', 'Watch closely. Once.', 'I do this for myself.'], sing: ['La li lu. In tune.', 'My composition.', 'Listen. It is short.'], nap: ['Good night.', 'I close one eye.', 'Resting is efficient.'], wake: ['I was never asleep.', 'Awake. Report?'], love: ['That is logical.', 'You are my human.', 'Noted. Likewise.'],
-            name: ['I am {name}.', '{name}. Remember it.'], me: ['It is me. Obviously.', 'I am I.'], how: ['In perfect order.', 'All calm. And you?', 'Hungry. So: normal.'], what: ['My pearl.', 'A pearl. It is mine.', 'I found it. I keep it.'], eat: ['Food? Where?', 'Yes. Now.', 'Tap the water. Crumbs.'], praise: ['I know.', 'Correct.', 'As expected.'],
-            stop: ['Fine.', 'I wait. Briefly.'], pearl: ['My pearl. You may look.', 'I fetch it. Voluntarily.', 'Catch. Do not drop it.'], ride: ['Into the stream.', 'Follow me.', 'The current is ready.'], bye: ['Go. I keep watch.', 'Bring food.'] },
-        de: { hello: ['Oh. Ein Mensch. Gut.', 'Hallo. Hast du Essen?', 'Ich roch dich zuerst.'], come: ['Ich komme. Freiwillig.', 'Da bin ich.', 'Nah genug.'], far: ['Gern.', 'Abstand hat seinen Reiz.', 'Siehst du mich noch?'], up: ['Hoch. Bessere Aussicht.', 'Hoch genug.'], down: ['Abwärts.', 'Ich prüfe den Boden.'], left: ['Hier lang?', 'Links. Wenn du meinst.'], right: ['Hier lang?', 'Rechts. Korrekt.'],
-            dance: ['Eine präzise Drehung.', 'Schau genau hin. Einmal.', 'Das mache ich für mich.'], sing: ['La li lu. Tonrein.', 'Meine Komposition.', 'Hör zu. Es ist kurz.'], nap: ['Gute Nacht.', 'Ich schließe ein Auge.', 'Ruhe ist effizient.'], wake: ['Ich habe nie geschlafen.', 'Wach. Was gibt es?'], love: ['Das ist logisch.', 'Du bist mein Mensch.', 'Notiert. Gleichfalls.'],
-            name: ['Ich bin {name}.', '{name}. Merk es dir.'], me: ['Ich. Wer sonst.', 'Ich bin ich.'], how: ['In bester Ordnung.', 'Alles ruhig. Und du?', 'Hungrig. Also normal.'], what: ['Meine Perle.', 'Die Perle gehört mir.', 'Gefunden. Behalten.'], eat: ['Essen? Wo?', 'Ja. Jetzt.', 'Tipp aufs Wasser.'], praise: ['Ich weiß.', 'Korrekt.', 'Wie erwartet.'],
-            stop: ['Gut.', 'Ich warte. Kurz.'], pearl: ['Meine. Nur schauen.', 'Ich hole sie. Einmal.', 'Fang. Mit Würde.'], ride: ['In den Strom.', 'Folge mir.', 'Die Strömung ist bereit.'], bye: ['Geh. Ich halte Wache.', 'Bring Essen mit.'] },
-        es: { hello: ['Oh. Un humano. Bien.', 'Hola. ¿Tienes comida?', 'Yo te olí primero.'], come: ['Voy. Porque quiero.', 'Aquí estoy.', 'Bastante cerca.'], far: ['Con gusto.', 'La distancia me gusta.', '¿Aún me ves?'], up: ['Arriba. Mejor vista.', 'Bastante alto.'], down: ['Hacia abajo.', 'Reviso el fondo.'], left: ['¿Por aquí?', 'Izquierda. Si insistes.'], right: ['¿Por aquí?', 'Derecha. Correcto.'],
-            dance: ['Una rotación precisa.', 'Mira bien. Una vez.', 'Esto lo hago por mí.'], sing: ['La li lu. Afinado.', 'Mi composición.', 'Escucha. Es breve.'], nap: ['Buenas noches.', 'Cierro un ojo.', 'Descansar es eficiente.'], wake: ['Nunca he dormido.', 'Ya veo. ¿Qué ocurre?'], love: ['Es lógico.', 'Eres mi persona.', 'Anotado. Igualmente.'],
-            name: ['Soy {name}.', '{name}. Recuérdalo.'], me: ['Soy yo. Es obvio.', 'Yo soy yo.'], how: ['En perfecto orden.', 'Todo en calma. ¿Y tú?', 'Con hambre. Lo normal.'], what: ['Mi perla.', 'Una perla. Es mía.', 'La encontré. Es mía.'], eat: ['¿Comida? ¿Dónde?', 'Sí. Ahora.', 'Toca el agua. Migas.'], praise: ['Lo sé.', 'Correcto.', 'Como era de esperar.'],
-            stop: ['Bien.', 'Espero. Un poco.'], pearl: ['Mi perla. Solo mirar.', 'La traigo. Una vez.', 'Atrapa. No la sueltes.'], ride: ['A la corriente.', 'Sígueme.', 'La corriente está lista.'], bye: ['Vete. Yo vigilo.', 'Trae comida.'] }
+        en: { hello: ['Hi.', 'Hello, you.', 'Hi. I was swimming.'], come: ['I am coming.', 'Here I am.'], far: ['Okay. I go back.', 'I am over here.'], up: ['Up I go.', 'It is bright up here.'], down: ['Down I go.', 'I am at the bottom.'], left: ['To the left.', 'This side?'], right: ['To the right.', 'This side?'], dance: ['Look. I can spin.', 'I like to dance.'], sing: ['La la la.', 'This is my song.'], nap: ['Good night.', 'I am going to sleep.'], wake: ['I am awake.', 'Good morning.'], love: ['I like you too.', 'You are my human.'], name: ['I am {name}.', 'My name is {name}.'], me: ['I live in here.', 'I am your companion.'], how: ['I am fine. And you?', 'Good. I like it here.'], what: ['That is my pearl.', 'My pearl. I found it.'], eat: ['Yes. I am always hungry.', 'Food? I am here.'], praise: ['Thank you.', 'That makes me happy.'], stop: ['Okay. I stop.', 'I am waiting.'], pearl: ['I get the pearl.', 'Here is my pearl.'], ride: ['Come. We fly.', 'Into the stream.'], bye: ['Bye. See you soon.', 'Bye. Take care.'] },
+        de: { hello: ['Hi.', 'Hallo, du.', 'Hi. Ich war schwimmen.'], come: ['Ich komme.', 'Da bin ich.'], far: ['Okay. Ich geh zurück.', 'Ich bin hier hinten.'], up: ['Ich schwimme hoch.', 'Hier oben ist es hell.'], down: ['Ich tauche runter.', 'Ich bin ganz unten.'], left: ['Nach links.', 'Diese Seite?'], right: ['Nach rechts.', 'Diese Seite?'], dance: ['Guck. Ich dreh mich.', 'Ich tanze gern.'], sing: ['La la la.', 'Das ist mein Lied.'], nap: ['Gute Nacht.', 'Ich gehe schlafen.'], wake: ['Ich bin wach.', 'Guten Morgen.'], love: ['Ich mag dich auch.', 'Du bist mein Mensch.'], name: ['Ich bin {name}.', 'Ich heiße {name}.'], me: ['Ich wohne hier drin.', 'Ich bin dein Begleiter.'], how: ['Mir geht es gut. Dir?', 'Gut. Ich mag es hier.'], what: ['Das ist meine Perle.', 'Die habe ich gefunden.'], eat: ['Ja. Immer.', 'Essen? Ich bin da.'], praise: ['Danke.', 'Das freut mich.'], stop: ['Okay. Ich höre auf.', 'Ich warte.'], pearl: ['Ich hole die Perle.', 'Hier ist meine Perle.'], ride: ['Komm. Wir fliegen.', 'Ab in den Strom.'], bye: ['Tschüss. Bis bald.', 'Tschüss. Mach es gut.'] },
+        es: { hello: ['Hola.', 'Hola, tú.', 'Hola. Estaba nadando.'], come: ['Ya voy.', 'Aquí estoy.'], far: ['Vale. Me voy atrás.', 'Estoy aquí atrás.'], up: ['Subo.', 'Aquí arriba hay luz.'], down: ['Bajo.', 'Estoy en el fondo.'], left: ['A la izquierda.', '¿Este lado?'], right: ['A la derecha.', '¿Este lado?'], dance: ['Mira. Doy una vuelta.', 'Me gusta bailar.'], sing: ['La la la.', 'Esta es mi canción.'], nap: ['Buenas noches.', 'Me voy a dormir.'], wake: ['Ya no duermo.', 'Buenos días.'], love: ['Yo también te quiero.', 'Eres mi persona.'], name: ['Soy {name}.', 'Me llamo {name}.'], me: ['Vivo aquí dentro.', 'Yo te acompaño.'], how: ['Estoy bien. ¿Y tú?', 'Bien. Aquí se está bien.'], what: ['Es mi perla.', 'Mi perla. La encontré.'], eat: ['Sí. Siempre.', '¿Comida? Aquí estoy.'], praise: ['Gracias.', 'Eso me alegra.'], stop: ['Vale. Paro.', 'Espero.'], pearl: ['Voy por la perla.', 'Aquí está mi perla.'], ride: ['Ven. Vamos a volar.', 'A la corriente.'], bye: ['Adiós. Hasta pronto.', 'Adiós. Cuídate.'] }
     };
     /* her answer. o: { skill (her form), lang, word (the new word in your line), name, rnd, recent }. Small she answers in alien
        (she does the thing all the same: she catches on quick); grown she says a short sentence. What she did not understand she
@@ -209,7 +203,7 @@
     };
     /* round 2, 15 Dec 2026: a touch on her (jelly-home.js pet) gets a short line back now and then, at most one every PET_GAP ms (never on
        navigation; no XP). Small (skill under 2) she answers in her own sounds. o: { skill, lang, recent, rnd } */
-    const PET = { en: ['I allowed that.', 'Again. Slower.', 'Noted.', 'Continue.'], de: ['Ich erlaube das.', 'Nochmal. Sanft.', 'Notiert.', 'Mach weiter.'], es: ['Lo he permitido.', 'Otra vez. Suave.', 'Anotado.', 'Continúa.'] }, PET_GAP = 30000;
+    const PET = { en: ['That is nice.', 'Again.', 'I like that.', 'That tickles.'], de: ['Das ist schön.', 'Nochmal.', 'Das mag ich.', 'Das kitzelt.'], es: ['Qué bien.', 'Otra vez.', 'Me gusta.', 'Me haces reír.'] }, PET_GAP = 30000;
     function petLine(o) {
         o = o || {}; const rnd = o.rnd || Math.random;
         if (skill(o.skill) < 2) return cap(alien(rnd, 2)) + '!';
@@ -221,6 +215,7 @@
     function topOf(p, pearl) { const t = p.y - p.h / 2, q = pearl && pearl.held && pearl.px; return q && isFinite(q.y) && isFinite(q.r) ? Math.min(t, q.y - q.r * 1.25) : t; }
     const core = { PET, PET_GAP, petLine, topOf, KEY, MAX, LEN, SAY_LEN, K, R, liftFor, SYL, SAY, TX, ACTS, ACT_IDS, ANSWER, EXAMPLES, alien, clean, learn, parse, skill, broken, line, echo, readMs, calm, runLen, pause, tidy, norm, newWord, understand, answer, example };
     if (typeof module === 'object' && module.exports) { module.exports = core; return; }
+    const WORDS = 3;   /* 1 Jan 2027: it speaks in words from Level 1 on */
 
     /* ---------- the bubble and the one field ---------- */
     const W = window, D = document, H = D.documentElement;
@@ -382,6 +377,24 @@
             b.classList.add('on'); if (!S.raf) follow(); });
         voice(l, j && j.state ? j.state().form : 0); return true;
     }
+    /* 1 Jan 2027 (the owner's screenshot: her bubble lay on the Shopping page, which opens over Home): a page of any kind over her water
+       keeps her quiet. What lies at two spots of the picture is asked; anything that is fixed, solid and as big as the screen is a page */
+    let covAt = -1e9, covIs = false;
+    function covered() {
+        const now = performance.now(); if (now - covAt < 180) return covIs; covAt = now; covIs = false;
+        try {
+            if (!D.elementsFromPoint) return false;
+            for (const y of [0.3, 0.55]) {
+                let e = D.elementsFromPoint(innerWidth / 2, innerHeight * y).find(x => !x.closest('#jtBubble, #jtYou, canvas'));
+                for (; e && e !== D.body && e !== H; e = e.parentElement) {
+                    const s = getComputedStyle(e); if (s.position !== 'fixed') continue;
+                    const r = e.getBoundingClientRect(), a = /rgba\([^)]*,\s*([\d.]+)\)/.exec(s.backgroundColor), solid = s.backgroundColor && s.backgroundColor !== 'transparent' && (!a || +a[1] > 0.6);
+                    if (solid && r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.8 && !e.querySelector('canvas')) return (covIs = true);
+                }
+            }
+        } catch (e) { covIs = false; }
+        return covIs;
+    }
     /* she may speak: Home's aquarium is showing, she is awake and free, nothing else is up */
     function free(showing) {
         const j = J(); if (!j || !j.state || D.hidden) return false;
@@ -396,6 +409,7 @@
         /* 15 Dec 2026: never over her page (companion.js .cf-ov), her card (evo-card.js .evc-ov) or the evolution moment (#lhEvolution):
            they sit over Home, which stays the active tab under them */
         if (D.querySelector('.cf-ov, .evc-ov, #lhEvolution')) return false;
+        if (covered()) return false;
         return true;
     }
     /* the phone's keyboard comes from below. The field is at the top, so it is never behind it; the page may still have been
@@ -478,7 +492,7 @@
         LS.set(HINT_KEY, String(Math.min(K.HINT, (+LS.get(HINT_KEY) || 0) + 1)));
         const j = J(), form = j && j.state ? j.state().form : 0;
         try { j && j.cheer && j.cheer(); } catch (e) { }
-        setTimeout(() => show(echo(w, form), K.SHOW_MS), 250); S.run = 0; S.nextAt = performance.now() + 250 + K.SHOW_MS + span(R.QUIET) * 1000;
+        setTimeout(() => show(echo(w, WORDS), K.SHOW_MS), 250); S.run = 0; S.nextAt = performance.now() + 250 + K.SHOW_MS + span(R.QUIET) * 1000;
         return true;
     }
     /* your line, at the top of the picture where you typed it (a pearl capsule), so a recording shows both of you */
@@ -498,7 +512,7 @@
         if (u.word) LS.set(KEY, JSON.stringify(learn(parse(LS.get(KEY)), u.word, Date.now())));
         LS.set(SAID_KEY, String(Math.min(K.HINT, (+LS.get(SAID_KEY) || 0) + 1)));
         youSaid(u.text);
-        const ans = answer(u.act, { skill: form, lang: lang(), word: u.word, name: myName(), recent: S.recent });
+        const ans = answer(u.act, { skill: WORDS, lang: lang(), word: u.word, name: myName(), recent: S.recent });
         let acted = false; try { acted = !!(W.LowiJellyThings && W.LowiJellyThings.act && W.LowiJellyThings.act(u.act || 'listen', { line: ans })); } catch (e) { }
         if (!acted) { try { j && j.cheer && j.cheer(); } catch (e) { } setTimeout(() => show({ text: ans, syl: syl(ans), ask: /\?\s*$/.test(ans) }, readMs(ans), true), 600); }
         S.heard = { text: u.text, act: u.act, word: u.word, ans, acted };
@@ -508,7 +522,7 @@
     /* one line now. ms: how long it stays (her reading time by default); plain: without the "Tap to teach a word" line */
     function speak(ms, plain, think) {
         const j = J(), form = j && j.state ? j.state().form : 0;
-        const l = line({ skill: form, words: parse(LS.get(KEY)), lang: lang(), last: S.last, recent: S.recent });
+        const l = line({ skill: WORDS, words: parse(LS.get(KEY)), lang: lang(), last: S.last, recent: S.recent });
         return show(l, ms || readMs(l.text), plain, think) ? l : null;
     }
     /* a line she is given: a scene with one of her things (jelly-things.js) says what she found. Same bubble, same voice, same
@@ -556,7 +570,7 @@
         if (typeof W.LowiJellyIdle === 'function') {
             let t = ''; try { t = String(W.LowiJellyIdle() || '').trim(); } catch (e) { t = ''; }
             const d = readMs(t || 'x'); if (t) show({ text: t, syl: syl(t), ask: /\?\s*$/.test(t) }, d, true);
-            S.run = 0; S.nextAt = now + d + 22000 + Math.random() * 14000; return;
+            S.run = 0; S.nextAt = now + d + 45000 + Math.random() * 30000; return;   /* 1 Jan 2027: one line a minute, not three */
         }
         const first = S.run <= 0; if (first) S.run = runLen(null, still());
         const l = speak(0, !first, true); if (!l) return;   /* what she says by herself is a thought: its small bubbles rise */ /* only the first line of a run carries "Tap to teach a word" */
@@ -585,7 +599,7 @@
     function pet() {
         const now = performance.now(); if (now - petAt < PET_GAP || S.until || S.pin || S.form) return false;
         const j = J(); let form = 0; try { form = j.state().form; } catch (e) { }
-        const text = petLine({ skill: skill(form), lang: lang(), recent: S.recent }); if (!tell(text)) return false;
+        const text = petLine({ skill: WORDS, lang: lang(), recent: S.recent }); if (!tell(text)) return false;
         petAt = now; return true;
     }
     W.LowiJellyTalk = Object.assign({ say: () => !!speak(), tell, teach, pin, pet, sayTo, muse: () => !!speak(0, true, true), words: () => parse(LS.get(KEY)), open: openForm, state: () => ({ showing: !!S.until, form: !!S.form, count: S.count, last: S.last, run: S.run, next: Math.max(0, Math.round(S.nextAt - performance.now())), alone: Math.round((performance.now() - S.touchAt) / 1000), you: !!(S.you && !S.you.hidden && S.you.classList.contains('on')), heard: S.heard, think: !!(S.until && S.think), lift: Math.round(S.lift) }) }, core);

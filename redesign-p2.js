@@ -17,7 +17,7 @@
    Phase 3, camera sheet (section 3): the camera button opens a sheet over the lower 60% with Misty above it: swipeable UPLOAD · PHOTO ·
      BARCODE replace the 6-button Scan chooser; food names are typed in the chat bar. The shutter hands over to the existing scan flows
      (openScanner 'lib' / 'photo' / 'live'), so the analysis, logging and sharing stay the tested ones. Misty celebrates a verdict.
-   Phase 4, widget wardrobe (section 4): swipe down from the grab handle (or tap +) and the wardrobe drops in: Settings row, Feelings,
+   Phase 4, widget wardrobe (section 4): the fourth tab opens the rooms (the pull-down handle at the top of Home went on 1 Jan 2027): Settings row, Feelings,
      Water, Fasting, Sleep, Move, Shopping list, Cookbook, Library, Kitchen, Creator. Each shows its value in place where the data is
      already on the phone, logs in place where an existing call does it (water), and expands into the existing door (water-door.js,
      fast-door.js, sleep-door.js, cycle-door.js, gym, fridge-kitchen.js, recipe-book.js, For You, Studio).
@@ -64,17 +64,9 @@
        them"): her greeting no longer checks on the person's eating. She asks how THEY are, and she is honest about herself: hungry
        without a food picture, wobbly without a Move, weak when the kitchen stays empty, fading when it went quiet (her-needs.js
        line(); these are her words when she is fine or her-needs.js is not there yet). Gone, she says nothing. */
-    const GREET = [['I eat pictures of food. All of them.', 'Ich fresse Essensfotos. Alle.', 'Como fotos de comida. Todas.'],
-        ['Is that food? No. Your finger.', 'Ist das Essen? Nein. Dein Finger.', '¿Es comida? No. Es tu dedo.'],
-        ['I smell something. Is it food?', 'Ich rieche etwas. Ist das Essen?', 'Huelo algo. ¿Es comida?'],
-        ['Humans chew a lot. Interesting.', 'Menschen kauen viel. Interessant.', 'Los humanos mastican mucho. Interesante.'],
-        ['I was asleep. Then I thought of food.', 'Ich habe geschlafen. Dann fiel mir Essen ein.', 'Dormía. Luego pensé en comida.'],
-        ['You have two hands. Both are empty.', 'Du hast zwei Hände. Beide sind leer.', 'Tienes dos manos. Las dos vacías.']];   /* the same lines as her-needs-core.js TX.fine, for the moment before it is loaded */
-    function greetLine() {
-        try { const N = W.LowiHerNeeds; if (N) { if (N.quiet && N.quiet()) return ''; const st = N.state ? N.state() : 'fine'; if (st && st !== 'fine' && N.line) { const s = N.line(); if (s) return s; } } } catch (e) { }
-        return wnm(tr(rot('g', GREET)));
-    }
-    const CHEER = [['Mmm. Picture eaten.', 'Mmm. Foto gefressen.', 'Mmm. Foto comida.'], ['Crunchy. I like crunchy.', 'Knusprig. Mag ich.', 'Crujiente. Me gusta.'], ['That was good. Is there another?', 'Das war gut. Gibt es noch eins?', 'Qué bueno. ¿Hay otra?'], ['I ate it. It was mine.', 'Gefressen. Es war meins.', 'Me la comí. Era mía.']];
+    /* 1 Jan 2027: no list of its own any more: her-needs.js line() knows what is true now (COMPANION.md). '' = she keeps quiet */
+    function greetLine() { try { const N = W.LowiHerNeeds; return N && N.line && !(N.quiet && N.quiet()) ? wnm(N.line()) : ''; } catch (e) { return ''; } }
+    const CHEER = [['Yum. That was good.', 'Lecker. Das war gut.', 'Qué rico. Me ha gustado.'], ['Mmm. Now I am full.', 'Mmm. Jetzt bin ich satt.', 'Mmm. Ya no tengo hambre.'], ['I liked that one.', 'Das hat mir geschmeckt.', 'Esa me gustó.']];   /* the same lines as her-needs-core.js TX.ate */
     const tr = row => row[li()];
 
     /* =================== Phase 2: the chat panel =================== */
@@ -270,6 +262,7 @@
         if (hist) { hist = false; H.classList.remove('rd-hist'); }
         keep(); show(true); release(true); return ask();
     }
+    const facts = () => { try { return W.LowiHerNeeds && W.LowiHerNeeds.facts ? W.LowiHerNeeds.facts() : ''; } catch (e) { return ''; } };
     async function ask() {
         hush(); busy = true; paint(true); mark('?');
         /* her thinking: a "?" over her now and then; 13 Dec 2026 (Emmanuel: "stuff that makes you wait ... should always have a loading
@@ -277,7 +270,7 @@
         clearInterval(thinkT); thinkT = setInterval(() => { if (busy) mark('?'); }, 2600);
         let am;
         try {
-            const j = await W.LowiAsk.call({ action: 'ask', lang: ['en', 'de', 'es'][li()], name: name(), sign: sign(), context: '', messages: msgs.slice(-12).map(m => ({ role: m.r === 'u' ? 'user' : 'model', text: m.t })) });
+            const j = await W.LowiAsk.call({ action: 'ask', lang: ['en', 'de', 'es'][li()], name: name(), sign: sign(), facts: facts(), context: '', messages: msgs.slice(-12).map(m => ({ role: m.r === 'u' ? 'user' : 'model', text: m.t })) });
             am = { r: 'a', t: String(j.text || '…'), at: Date.now() }; const l = links(j.links); if (l.length) am.l = l;
         } catch (e) {
             am = { r: 'a', t: e && e.code === 'limit' ? wnm(L('Misty is resting for today. Back tomorrow!', 'Misty ruht sich für heute aus. Morgen wieder!', 'Misty descansa por hoy. ¡Mañana vuelve!')) : e && e.code === 'sign_in' ? wnm(L('Sign in to talk to Misty.', 'Melde dich an, um mit Misty zu reden.', 'Inicia sesión para hablar con Misty.')) : L('I could not answer just now. Check your connection and try again.', 'Ich konnte gerade nicht antworten. Prüf deine Verbindung und versuch es nochmal.', 'No pude responder ahora. Inténtalo de nuevo.'), err: 1, at: Date.now() };
@@ -491,7 +484,7 @@
     /* greetings at Home and playful lines after an action */
     let wasHome = false, greetAt = 0;
     /* 12 Dec 2026: right after Home opens she may still be arriving (menu pose, the world loading): try again a few times */
-    function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); let n = 0; const go = () => { if (!onHome() || open || H.classList.contains('rd-typing') || rec) return; const gl = greetLine(); if (gl && !say(gl) && ++n < 8) setTimeout(go, 1500); }; setTimeout(go, 1600); } wasHome = h; }
+    function greet() { const h = onHome(); if (h && !wasHome && Date.now() - greetAt > 90000) { greetAt = Date.now(); let n = 0, gl = ''; const go = () => { if (!onHome() || open || H.classList.contains('rd-typing') || rec) return; gl = gl || greetLine(); if (gl && !say(gl) && ++n < 8) setTimeout(go, 1500); }; setTimeout(go, 1600); } wasHome = h; }
     function cheer(list) { try { const j = J(); if (j && j.cheer) j.cheer(); } catch (e) { } setTimeout(() => say(tr(rot('c', list))), 400); }
 
     /* two-finger tap during the ride: Misty goes back to her cave and the bars come back (the ride's own Back stays) */
@@ -565,16 +558,6 @@
     /* 30 Dec 2026: the rooms are redesign-ward.js alone. The older list of cards that stood in for it, and its "Classic buttons" (the old
        Home with its ring of bubbles), are gone (owner: the bubble stuff "shouldn't even be in the code anymore") */
     function wardShow(v) { if (!W.LowiWardV3) return false; if (v) show(false); return W.LowiWardV3.show(v); }
-    function initWard() {
-        /* a touch strip under the grab handle: pull down to open */
-        const pull = D.createElement('div'); pull.id = 'rdPull'; pull.setAttribute('role', 'button'); pull.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets')); D.body.appendChild(pull);
-        let sy = 0, down = false;
-        pull.addEventListener('touchstart', e => { sy = e.touches[0].clientY; down = true; }, { passive: true });
-        pull.addEventListener('touchmove', e => { if (down && e.touches[0].clientY - sy > 40) { down = false; wardShow(true); } }, { passive: true });
-        pull.addEventListener('touchend', () => { down = false; }, { passive: true });
-        pull.addEventListener('click', () => wardShow(true));
-    }
-
     /* =================== Phase 5: Community =================== */
     /* For You lives in the Library widget now: its tab is hidden in Community (CSS html.rd-p5), the Library widget still opens it.
        If Community opens on For You by itself, it moves to the chat. Chat and Feed are NOT merged yet (see the handoff, section 6). */
@@ -595,7 +578,6 @@
         if (FL.p2) W.LowiJellyIdle = () => (onHome() && !open && !H.classList.contains('rd-camon') && !H.classList.contains('rd-wardon')) ? greetLine() : '';
         if (FL.p2) { initChat(); initRide(); let ml = 0; const onMeal = () => { if (Date.now() - ml < 3000) return; ml = Date.now(); if (onHome()) cheer(CHEER); }; D.addEventListener('lowi:meal-logged', onMeal); W.addEventListener('lowi:meal-logged', onMeal); }
         if (FL.p3) initCam();
-        if (FL.p4) initWard();
         if (FL.p5) community();
         W.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (H.classList.contains('rd-wardon')) wardShow(false); else if (cam && cam.classList.contains('on')) camShow(false); else if (rec) micStop(true); else if (H.classList.contains('rd-typing')) cancelField(); else if (open) show(false); });
         new MutationObserver(sync).observe(H, { attributes: true, attributeFilter: ['class'] });

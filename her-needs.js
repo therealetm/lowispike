@@ -77,6 +77,15 @@
         const b = r.body; return (bodyC = b.dim || b.slow || b.low || b.sleepy ? b : null);
     }
 
+    /* the last food picture she was given: its name and when */
+    function lastAte() {
+        const s = app(), l = s && Array.isArray(s.logs) ? s.logs : []; let b = null;
+        for (const x of l) if (x && +x.ts > 0 && +x.ts <= now() && C.logKinds(x).fed && (!b || +x.ts > b.at)) b = { at: +x.ts, name: String(x.t || x.n || x.name || '').replace(/[\u0000-\u001f<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) };
+        return b;
+    }
+    const said = []; let hidAt = 0;   /* what she said in this visit; a new visit (away for half an hour) starts over */
+    D.addEventListener('visibilitychange', () => { if (D.hidden) hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 18e5) said.length = 0; });
+
     /* ---------- time inside the app is never counted against the person ---------- */
     let tickAt = 0;
     function insideTick() {
@@ -108,8 +117,7 @@
     });
     W.addEventListener('lowi:kitchen', () => {
         const n = kitchen().length, s = seen(); if (n <= s.kit) { if (n !== s.kit) { s.kit = n; saveSeen(s); } return; }
-        const before = reading(), was = before ? before.strong.lv : 0;
-        s.kit = n; saveSeen(s); mark('strong'); if (was > 0 && !ST.dead) pending.line = 'stocked';
+        s.kit = n; saveSeen(s); mark('strong');
         compute();
     });
     W.addEventListener('lowi:care', () => { mark(''); compute(); });
@@ -144,7 +152,7 @@
             'html[data-her="dead"]:not(.aq-on) #tab-home,html[data-her="buried"]:not(.aq-on) #tab-home{filter:grayscale(calc(var(--hn-rot,1)*.9)) brightness(calc(1 - var(--hn-rot,1)*.3));transition:filter .9s ease}' +
             '#hnRite{position:fixed;left:0;right:0;top:0;bottom:0;z-index:59;display:none;color:#f1f4fb;font:600 16px/1.35 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overflow:hidden}' +
             'html.hn-rite #hnRite{display:block}' +
-            'html.hn-rite #rdDock .rd-bar,html.hn-rite #herLevel,html.hn-rite #jgBub,html.hn-rite #jtBubble,html.hn-rite .aq-hint,html.hn-rite #rdGrab,html.hn-rite #f3Board{visibility:hidden!important;pointer-events:none!important}' +
+            'html.hn-rite #rdDock .rd-bar,html.hn-rite #herLevel,html.hn-rite #jgBub,html.hn-rite #jtBubble,html.hn-rite .aq-hint,html.hn-rite #f3Board{visibility:hidden!important;pointer-events:none!important}' +
             '#hnRite .hn-top{position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top,0px) + 54px);text-align:center;text-shadow:0 1px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.7);pointer-events:none}' +
             '#hnRite .hn-h{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}#hnRite .hn-s{margin:6px 0 0;font-size:16px;font-weight:500;opacity:.92}' +
             '#hnRite .hn-hint{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);margin:0;text-align:center;font-size:16px;text-shadow:0 1px 12px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.7);pointer-events:none}' +
@@ -421,10 +429,19 @@
         /* one line of hers about how she is ('' when she has nothing to say: she is fine or gone) */
         line: () => {
             if (ST.dead || birthing) return ''; const r = reading(); if (!r) return '';
-            /* every need that is not met gets its turn, the most serious first */
-            const pool = r.life === 'dying' ? ['dying'] : C.KINDS.filter(k => r[k].lv > 0).sort((a, b) => r[b].lv - r[a].lv).map(k => r[k].name);
-            const st = pool.length ? pool[lineN++ % pool.length] : 'fine', s = C.line(st, lang(), { recent });
-            if (s) { recent.push(s); if (recent.length > 4) recent.shift(); } return s;
+            /* 1 Jan 2027: what she says is true now (COMPANION.md): a need that is not met, else what she ate last, the time of day, or that
+               she is well. Everything said once in this visit: she keeps quiet rather than repeat herself */
+            const ate = lastAte(), pool = r.life === 'dying' ? ['dying'] : C.KINDS.filter(k => r[k].lv > 0).sort((a, b) => r[b].lv - r[a].lv).map(k => r[k].name);
+            const kinds = !ate && !seen().fed && level() < 3 && r.life !== 'dying' ? ['fresh'] : pool.length ? pool : C.kindsNow({ now: now(), ate });
+            for (let i = 0; i < kinds.length; i++) { const s = C.line(kinds[(lineN + i) % kinds.length], lang(), { recent: said, ate, once: true }); if (s) { lineN++; said.push(s); return s; } }
+            return '';
+        },
+        /* what is true now, for her answers in the chat (lowi-ai `facts`): the time, what she ate last, how she is. Nothing else leaves the phone */
+        facts: () => {
+            const r = reading(), n = now(), d = new Date(n), hr = d.getHours(), a = lastAte(), h = a ? Math.max(0, Math.floor((n - a.at) / 36e5)) : 0, p2 = v => String(v).padStart(2, '0');
+            return ['It is ' + p2(hr) + ':' + p2(d.getMinutes()) + ' for the person (' + (hr < 5 || hr >= 22 ? 'night' : hr < 11 ? 'morning' : hr < 17 ? 'day' : 'evening') + ').',
+                a ? 'The last food picture you ate' + (a.name ? ': "' + a.name + '"' : '') + ', ' + (h < 1 ? 'less than an hour ago' : h < 24 ? h + (h === 1 ? ' hour ago' : ' hours ago') : h < 48 ? 'yesterday' : Math.floor(h / 24) + ' days ago') + '.' : 'You have not eaten a food picture from this person yet.',
+                !a || (r && r.fed.lv) ? 'You are hungry.' : h < 5 ? 'You are full.' : 'You could eat again.', r && r.well.lv ? 'You have not moved for days and feel stiff.' : ''].filter(Boolean).join(' ');
         },
         quiet: () => !!ST.dead || birthing > 0,
         /* for the one daily reminder (herb-tamagotchi.js): when she was last cared for, and her level */

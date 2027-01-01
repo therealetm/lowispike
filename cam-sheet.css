@@ -1,7 +1,7 @@
 /* LOWiSPIKE redesign B: camera sheet + result card (cam-sheet.js). App design language: dark frosted glass, teal scan corners. */
 #cshWrap{position:fixed;inset:0;z-index:61;display:none;background:rgba(0,0,0,.16)}
 #cshWrap.on{display:block}
-html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,html.csh-on .rd-tabs{display:none!important}
+html.csh-on #rdDock,html.csh-on #rdCam,html.csh-on .rd-tabs{display:none!important}
 .csh-sheet{position:absolute;left:0;right:0;bottom:0;height:60vh;height:60dvh;max-width:560px;margin:0 auto;border-radius:28px 28px 0 0;color:#fff;
   background:rgba(10,18,30,.86);border:1px solid rgba(255,255,255,.12);border-bottom:0;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);
   display:flex;flex-direction:column;align-items:center;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 14px);box-sizing:border-box;

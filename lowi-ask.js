@@ -186,7 +186,7 @@
         const um = { role: 'user', text: text || t('photo') }; if (img) um.img = img.url; msgs.push(um);
         msgs.push({ role: 'model', text: t('thinking'), wait: true }); paint();
         try {
-            const j = await call({ action: 'ask', lang: L(), name: name(), sign: sign(), context: ctx, image: img ? img.b64 : undefined, messages: msgs.filter(m => !m.wait).slice(-12).map(m => ({ role: m.role, text: m.text })) });
+            const j = await call({ action: 'ask', lang: L(), name: name(), sign: sign(), facts: (() => { try { return W.LowiHerNeeds.facts(); } catch (e) { return ''; } })(), context: ctx, image: img ? img.b64 : undefined, messages: msgs.filter(m => !m.wait).slice(-12).map(m => ({ role: m.role, text: m.text })) });
             msgs.pop(); const am = { role: 'model', text: j.text || '…' }; const lk = cleanLinks(j.links); if (lk.length) am.links = lk; msgs.push(am);
         } catch (e) { msgs.pop(); msgs.push({ role: 'model', text: e.code === 'limit' ? t('limit') : e.code === 'sign_in' ? t('signin') : t('fail') }); }
         busy = false; keep(); paint(); if (f) f.querySelectorAll('button,textarea').forEach(x => { x.disabled = false; });

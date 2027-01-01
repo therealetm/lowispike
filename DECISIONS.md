@@ -6343,3 +6343,20 @@ many previews and examples ... and then we add our own bento box style." And: "m
   dishes and the School's teacher.
 - When something moves between free and paid, `a1` to `c5` in `studio/paywall.js` change in the same commit.
 - Who meets the page, the checkout and the price from the server are unchanged.
+
+## 1 Jan 2027: One character for the companion, written down; it only says what is true
+
+**Status:** Accepted (owner, 1 Jan 2027: "I think we need to create like a persona prompt or something ... the words that are popping up, they all don't make sense ... so useless and random". Replaces the logical alien with a cat's manner of 30 Dec 2026 and the soup and sandwich lines of 1 Jan, morning.)
+
+- `COMPANION.md` is the one description: a small, clever animal that lives in the app's water, eats food pictures and is attached to its human. Five rules for every line: true right now; a child understands it; one thought; nothing to say, then quiet; no orders, no guilt.
+- The bubble at Home chooses from what is true (`her-needs-core.js` `kindsNow`): new here, hungry, stiff, what it ate in the last six hours (by name), morning or evening, well. Each line once per visit, about one a minute, then quiet.
+- The chat (`lowi-ai`) gets `facts`: the time, the name and age of the last meal, hungry or full. It may say nothing else about itself and gives no advice nobody asked for. The privacy page says so.
+- It speaks words from Level 1 on; the made-up sounds read as a mistake. It is quiet under any page that lies over Home.
+- An empty kitchen no longer makes it weak: food pictures and moving are its two needs.
+
+## 1 Jan 2027: No handle at the top of Home, and the old recipe robot is off
+
+**Status:** Accepted (owner, 1 Jan 2027: "That's useless. Why is that there? Remove it." and "Why would something be running in the background that isn't even working".)
+
+- The pull-down strip and its handle (Phase 4, 11 Dec 2026) are gone; the tab bar opens every room.
+- The database clock `nibblo-meals` is unscheduled (`supabase/tx/robot_off_20270101.sql`). Its old posts stay. The daily meal idea is a different thing and keeps working.

@@ -9,10 +9,10 @@
    never punishment" and "Stages never regress".
 
    Pure rules, no DOM, an injectable clock (every function takes `now`). her-needs.js applies them.
-   - Three needs, each a function of the time since the last real, completed action of its kind (days = whole 24 h spans):
+   - Two needs, each a function of the time since the last real, completed action of its kind (days = whole 24 h spans):
        fed    a food picture (a meal logged with its photo)                 < 2 fine, from 2 hungry, from 4 starving
        well   movement (a finished Move, steps, a walk)                     < 4 fine, from 4 unwell, from 7 sick
-       strong the kitchen filled (a product or groceries added to it)       < 10 fine, from 10 weak, from 14 very weak
+       (strong, the kitchen filled, was the third one until 1 Jan 2027: the fridge left the app, so nobody can be asked to fill it)
      One real action of that kind sets it back to fine.
    - Life: only from Level 2 on. No real action of ANY kind (a meal, a scan, the kitchen, a Move, anything that completes) for
      7 days: dying. 14 days: dead. Opening the app is not care. A Level 1 companion never dies.
@@ -32,7 +32,7 @@
     const KEY = 'lowispike.her.v1', DAY = 864e5;
     /* days since the last action of that kind: [from this many she feels it, from this many it is serious] */
     const T = { fed: [2, 4], well: [4, 7], strong: [10, 14], dying: 7, dead: 14, fade: 5, minLevel: 2 };
-    const KINDS = ['fed', 'well', 'strong'];
+    const KINDS = ['fed', 'well'];   /* 1 Jan 2027: a filled kitchen is no need any more (the fridge left the app); what was put away before still counts as being cared for (last().any) */
     const GEN_STEP = 7919, PAST_MAX = 12, SIG_MAX = 900;
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const num = v => { v = +v; return isFinite(v) && v > 0 ? v : 0; };
@@ -85,13 +85,14 @@
         o = o || {};
         const L = o.last || {}, now = num(o.now), base = num(o.base), ins = o.inside || {}, lvl = Math.max(1, +o.level | 0 || 1);
         const r = {};
+        r.strong = { lv: 0, days: 0, name: 'fine' };
         KINDS.forEach(k => { const d = daysSince(L[k], now, base, ins[k]), lv = levelOf(d, T[k]); r[k] = { lv, days: d, name: NAMES[k][lv] }; });
         r.days = daysSince(L.any, now, base, ins.any);
         r.level = lvl;
         r.mortal = lvl >= T.minLevel;
         r.life = o.dead ? 'dead' : r.mortal && r.days >= T.dead ? 'dead' : r.mortal && r.days >= T.dying ? 'dying' : 'ok';
         r.fading = r.mortal && r.life !== 'dead' && r.days >= T.fade;
-        /* the need that weighs most: the most serious one; between equals food, then movement, then the kitchen */
+        /* the need that weighs most: the most serious one; between equals food, then movement */
         r.worst = ''; let w = 0; KINDS.forEach(k => { if (r[k].lv > w) { w = r[k].lv; r.worst = k; } });
         r.state = r.life !== 'ok' ? r.life : r.worst ? r[r.worst].name : 'fine';
         r.body = body(r);
@@ -221,17 +222,18 @@
        day that is not true. DECISIONS.md "The companion is an animal that eats pictures". */
     const TX = {
         en: {
-            fine: ['I eat pictures of food. All of them.', 'Is that food? No. Your finger.', 'I smell something. Is it food?', 'Humans chew a lot. Interesting.', 'I was asleep. Then I thought of food.', 'You have two hands. Both are empty.'],
-            hungry: ['My belly made a noise. It said: picture.', 'Food. Any food. I am not picky.', 'I licked a bubble. It was not food.'],
-            starving: ['Very hungry. One food picture and I am fine.', 'I am thinking about soup. Only about soup.'],
-            unwell: ['My tentacles fell asleep. Move with me?', 'One short Move. Then I nap.'],
-            sick: ['I am wobbly. A little Move wakes me up.', 'I want to run. Three steps are enough.'],
-            weak: ['The fridge has an echo. I checked.', 'Something new in the kitchen? I would sniff it.'],
-            veryweak: ['The kitchen is empty. I looked twice.', 'I am tired. One thing in the kitchen wakes me.'],
-            dying: ['It was very quiet here. Are you okay?', 'I am fading. One food picture wakes me.', 'Stay a moment. I like that.'],
-            ate: ['Mmm. Picture eaten.', 'That was good. Is there another?', 'Crunchy. I kept the plate.'],
-            moved: ['We moved. I am awake now.', 'Again. That was fun.'],
-            stocked: ['The kitchen is full. I sniffed everything.', 'New food. I saw it first.'],
+            fresh: ['Hi. I live in here.', 'I eat pictures of food.', 'I grow when I eat.', 'I am hungry.'],
+            fine: ['I feel good today.', 'I like it here with you.', 'Tap me. I like that.', 'Talk to me. I listen.'],
+            taste: ['I still taste it: {dish}.', '{dish}. That was good.'],
+            morning: ['Good morning. I am awake.', 'Good morning. I could eat.'],
+            evening: ['I am getting sleepy.', 'It is late. I will sleep soon.'],
+            hungry: ['I am hungry.', 'My belly is rumbling.', 'I could eat something now.'],
+            starving: ['I am very hungry.', 'I have not eaten for days.'],
+            unwell: ['I feel stiff. Shall we move a bit?', 'I would like to move a little.'],
+            sick: ['I feel weak. Moving would help me.', 'A short workout would do me good.'],
+            dying: ['I have no strength left.', 'One food picture wakes me up.', 'Please stay a moment.'],
+            ate: ['Yum. That was good.', 'Mmm. Now I am full.', 'I liked that one.'],
+            moved: ['That felt good.', 'Now I am wide awake.'],
             gone: '{name} did not make it.', waited: 'She waited for you.',
             bury: 'Touch her to lay her to rest.', buryA: 'Lay {name} to rest', rest: 'Rest well, {name}.',
             clean: 'Wipe her cave clean.', cleanA: 'Wipe this spot clean',
@@ -241,17 +243,18 @@
             fadeN: 'I am fading. Are you okay? Come and see me.', goneN: 'It got very quiet here. Come back when you can.'
         },
         de: {
-            fine: ['Ich fresse Essensfotos. Alle.', 'Ist das Essen? Nein. Dein Finger.', 'Ich rieche etwas. Ist das Essen?', 'Menschen kauen viel. Interessant.', 'Ich habe geschlafen. Dann fiel mir Essen ein.', 'Du hast zwei Hände. Beide sind leer.'],
-            hungry: ['Mein Bauch hat geknurrt. Er sagt: Foto.', 'Essen. Irgendein Essen. Ich nehme alles.', 'Ich habe an einer Blase geleckt. Kein Essen.'],
-            starving: ['Großer Hunger. Ein Essensfoto, und alles ist gut.', 'Ich denke an Suppe. Nur an Suppe.'],
-            unwell: ['Meine Tentakel sind eingeschlafen. Bewegst du dich mit mir?', 'Einmal kurz bewegen. Dann schlafe ich.'],
-            sick: ['Ich bin wackelig. Etwas Bewegung weckt mich.', 'Ich will rennen. Drei Schritte reichen.'],
-            weak: ['Der Kühlschrank hat ein Echo. Geprüft.', 'Etwas Neues in der Küche? Ich würde schnuppern.'],
-            veryweak: ['Die Küche ist leer. Ich habe zweimal geschaut.', 'Ich bin müde. Eine Sache in der Küche weckt mich.'],
-            dying: ['Es war sehr still hier. Geht\u2019s dir gut?', 'Ich verblasse. Ein Essensfoto weckt mich.', 'Bleib kurz. Das mag ich.'],
-            ate: ['Mmm. Foto gefressen.', 'Das war gut. Gibt es noch eins?', 'Knusprig. Den Teller behalte ich.'],
-            moved: ['Wir haben uns bewegt. Jetzt bin ich wach.', 'Nochmal. Das hat Spaß gemacht.'],
-            stocked: ['Die Küche ist voll. Ich habe an allem gerochen.', 'Neues Essen. Ich habe es zuerst gesehen.'],
+            fresh: ['Hi. Ich wohne hier drin.', 'Ich fresse Essensfotos.', 'Ich wachse, wenn ich esse.', 'Ich habe Hunger.'],
+            fine: ['Mir geht es heute gut.', 'Ich bin gern hier bei dir.', 'Tipp mich an. Das mag ich.', 'Red mit mir. Ich höre zu.'],
+            taste: ['Ich schmecke es noch: {dish}.', '{dish}. Das war lecker.'],
+            morning: ['Guten Morgen. Ich bin wach.', 'Guten Morgen. Ich könnte essen.'],
+            evening: ['Ich werde langsam müde.', 'Es ist spät. Ich schlafe bald.'],
+            hungry: ['Ich habe Hunger.', 'Mein Bauch knurrt.', 'Ich könnte jetzt etwas essen.'],
+            starving: ['Ich habe großen Hunger.', 'Ich habe seit Tagen nichts gegessen.'],
+            unwell: ['Ich bin steif. Bewegen wir uns ein bisschen?', 'Ich würde mich gern bewegen.'],
+            sick: ['Ich fühle mich schwach. Bewegung würde mir helfen.', 'Ein kurzes Training täte mir gut.'],
+            dying: ['Ich habe keine Kraft mehr.', 'Ein Essensfoto weckt mich auf.', 'Bleib bitte kurz bei mir.'],
+            ate: ['Lecker. Das war gut.', 'Mmm. Jetzt bin ich satt.', 'Das hat mir geschmeckt.'],
+            moved: ['Das hat gutgetan.', 'Jetzt bin ich richtig wach.'],
             gone: '{name} hat es nicht geschafft.', waited: 'Sie hat auf dich gewartet.',
             bury: 'Ber\u00fchre sie, um sie zur Ruhe zu legen.', buryA: '{name} zur Ruhe legen', rest: 'Ruhe sanft, {name}.',
             clean: 'Wisch ihre H\u00f6hle sauber.', cleanA: 'Diese Stelle sauber wischen',
@@ -261,17 +264,18 @@
             fadeN: 'Ich werde schw\u00e4cher. Geht\u2019s dir gut? Komm mich besuchen.', goneN: 'Hier ist es sehr still geworden. Komm zur\u00fcck, wenn du kannst.'
         },
         es: {
-            fine: ['Como fotos de comida. Todas.', '¿Es comida? No. Es tu dedo.', 'Huelo algo. ¿Es comida?', 'Los humanos mastican mucho. Interesante.', 'Dormía. Luego pensé en comida.', 'Tienes dos manos. Las dos vacías.'],
-            hungry: ['Mi barriga ha hablado. Dice: foto.', 'Comida. Cualquiera. No soy especial.', 'He lamido una burbuja. No era comida.'],
-            starving: ['Mucha hambre. Una foto de comida y listo.', 'Pienso en sopa. Solo en sopa.'],
-            unwell: ['Se me durmieron los tentáculos. ¿Nos movemos?', 'Un movimiento corto. Luego, siesta.'],
-            sick: ['Me tambaleo. Un poco de movimiento me despierta.', 'Quiero correr. Bastan tres pasos.'],
-            weak: ['La nevera tiene eco. Lo comprobé.', '¿Algo nuevo en la cocina? Yo lo olería.'],
-            veryweak: ['La cocina está vacía. Miré dos veces.', 'Tengo sueño. Una cosa en la cocina me despierta.'],
-            dying: ['Aquí hubo mucho silencio. ¿Estás bien?', 'Me apago. Una foto de comida me despierta.', 'Quédate un momento. Me gusta.'],
-            ate: ['Mmm. Foto comida.', 'Qué bueno. ¿Hay otra?', 'Crujiente. Me quedo el plato.'],
-            moved: ['Nos movimos. Ahora sí que vivo.', 'Otra vez. Fue divertido.'],
-            stocked: ['La cocina está llena. Lo olí todo.', 'Comida nueva. La vi yo primero.'],
+            fresh: ['Hola. Vivo aquí dentro.', 'Como fotos de comida.', 'Crezco cuando como.', 'Tengo hambre.'],
+            fine: ['Hoy me siento bien.', 'Me gusta estar aquí contigo.', 'Tócame. Me gusta.', 'Habla conmigo. Te escucho.'],
+            taste: ['Todavía noto el sabor: {dish}.', '{dish}. Qué rico.'],
+            morning: ['Buenos días. Ya no duermo.', 'Buenos días. Comería algo.'],
+            evening: ['Me está entrando sueño.', 'Es tarde. Pronto me duermo.'],
+            hungry: ['Tengo hambre.', 'Me suena la barriga.', 'Ahora comería algo.'],
+            starving: ['Tengo mucha hambre.', 'Llevo días sin comer.'],
+            unwell: ['Noto el cuerpo rígido. ¿Nos movemos un poco?', 'Me gustaría moverme un poco.'],
+            sick: ['Me siento débil. Moverme me ayudaría.', 'Un poco de ejercicio me iría bien.'],
+            dying: ['No me quedan fuerzas.', 'Una foto de comida me despierta.', 'Quédate un momento, por favor.'],
+            ate: ['Qué rico. Me ha gustado.', 'Mmm. Ya no tengo hambre.', 'Esa me gustó.'],
+            moved: ['Qué bien me ha sentado.', 'Ahora sí que no duermo.'],
             gone: '{name} no lo logr\u00f3.', waited: 'Te estuvo esperando.',
             bury: 'T\u00f3cala para darle descanso.', buryA: 'Dar descanso a {name}', rest: 'Descansa, {name}.',
             clean: 'Limpia su cueva.', cleanA: 'Limpiar esta mancha',
@@ -284,11 +288,24 @@
     const LANGS = ['en', 'de', 'es'];
     const langOf = l => { l = String(l || 'en').slice(0, 2).toLowerCase(); return LANGS.indexOf(l) >= 0 ? l : 'en'; };
     function t(key, lang, o) { const L = TX[langOf(lang)], v = L[key] != null ? L[key] : TX.en[key]; return typeof v === 'string' ? v.replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : '')) : v; }
-    /* one line of hers for how she is (state: read().state, or 'ate' / 'moved' / 'stocked'); never one of `recent` while there is another */
+    /* 1 Jan 2027 (COMPANION.md): what she says when nothing is missing comes from what is true now. o: { now, ate: { name, at } (the last
+       food picture), met (false = no food picture was ever taken) } -> the kinds of lines that fit, the first one first */
+    const DISH = 26;
+    function dishOf(a) { const s = txt(a && a.name, 60); return s && Array.from(s).length <= DISH ? s : ''; }
+    function kindsNow(o) {
+        o = o || {}; if (o.met === false) return ['fresh'];
+        const h = new Date(num(o.now) || Date.now()).getHours(), out = [], a = o.ate, age = a && a.at ? num(o.now) - a.at : -1;
+        if (dishOf(a) && age >= 0 && age < 6 * 36e5) out.push('taste');
+        if (h >= 5 && h < 10) out.push('morning'); else if (h >= 21 || h < 5) out.push('evening');
+        return out.concat('fine');
+    }
+    /* one line of hers for how she is (state: read().state, or 'ate' / 'moved' / one of kindsNow); never one of `recent` while there is
+       another; o.once: '' when all of them were said (she would rather be quiet than repeat herself) */
     function line(state, lang, o) {
         o = o || {}; const list = TX[langOf(lang)][state] || TX[langOf(lang)].fine, rnd = o.rnd || Math.random, seen = o.recent || [];
         if (!Array.isArray(list)) return '';
-        const free = list.filter(x => seen.indexOf(x) < 0), from = free.length ? free : list;
+        const dish = dishOf(o.ate), all = list.map(x => x.replace('{dish}', dish)).filter(x => dish || state !== 'taste'), free = all.filter(x => seen.indexOf(x) < 0), from = free.length ? free : o.once ? [] : all;
+        if (!from.length) return '';
         return from[Math.min(from.length - 1, Math.floor(rnd() * from.length))];
     }
     /* the one daily reminder (herb-tamagotchi-core.js reminder): from day 5 she says she is fading; once she is gone it stays kind.
@@ -304,5 +321,5 @@
     function dateText(ms, lang) { if (!num(ms)) return ''; const d = new Date(ms), l = langOf(lang); return d.getDate() + (l === 'de' ? '. ' : ' ') + MON[l][d.getMonth()] + ' ' + d.getFullYear(); }
 
     return { KEY, DAY, T, KINDS, NAMES, GEN_STEP, PAST_MAX, SIG, MARK, TX, LANGS, logKinds, ledgerKinds, last, daysSince, read, body, blank, parse, baseOf, die, deathAt, step, bury, rebirth, dayKey,
-        ledgerSum, marker, xpSince, reconcile, variantSeed, sigPack, sigStrokes, sigLength, sigOk, sigPath, project, t, line, remind, dateText };
+        ledgerSum, marker, xpSince, reconcile, variantSeed, sigPack, sigStrokes, sigLength, sigOk, sigPath, project, t, line, kindsNow, dishOf, remind, dateText };
 });

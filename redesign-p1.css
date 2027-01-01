@@ -2,7 +2,7 @@
    redesign-p1.js (flag lowi.redesign.p1). Hides, never deletes: drop the class and the old Home, orbit, tabs and Circle are back.
    Current look only: navy glass, big radius, one accent. */
 
-/* Home top: no buttons, only a grab handle. The old top bar and bubbles are never shown (30 Dec 2026: "Classic buttons", the one way back to
+/* Home top: nothing at all. The old top bar and bubbles are never shown (30 Dec 2026: "Classic buttons", the one way back to
    them, is gone too). */
 html.rd-p1 #tab-home .sp-top,
 html.rd-p1 #tab-home .sp-heroes>*:not(.bw3-stage),
@@ -29,15 +29,11 @@ html.rd-p1 [data-kg="market"],
 html.rd-p1 [data-kg="challenge"],
 html.rd-p1 #cwkPane{display:none!important}
 
-/* grab handle under the status bar (Phase 2+ will pull things down from it; for now it only marks the top) */
-#rdGrab{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);width:38px;height:5px;margin-left:-19px;border-radius:3px;
-  background:rgba(255,255,255,.38);z-index:40;pointer-events:none;display:none}
-
-/* bottom: the Talk to Misty bar and the two tabs */
+/* 1 Jan 2027: no grab handle at the top any more (the owner: "That's useless. Why is that there? Remove it."); the tab bar opens every room */
 #rdDock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 8px);
   pointer-events:none;font-family:inherit}
 #rdDock>*{pointer-events:auto;max-width:560px;margin-left:auto;margin-right:auto}
-html.rd-p1.rd-home #rdDock,html.rd-p1.rd-home #rdGrab{display:block}
+html.rd-p1.rd-home #rdDock{display:block}
 html.rd-p1.rd-home.lr-on #rdDock{display:none}
 .rd-bar{display:flex;align-items:center;gap:6px;padding:6px;border-radius:28px;background:rgba(14,28,48,.62);
   border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35);
@@ -137,7 +133,7 @@ html.rd-p1.rd-studon.rd-studcam #rdDock{display:none!important}
 @media (display-mode:standalone) and (min-width:700px){:root{--rd-lift:26px}}
 html.rd-p1 body #rdDock{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px + var(--rd-lift,0px))}
 html.rd-p1.rd-studon #rdDock{display:block!important;z-index:60}
-html.rd-p1.rd-studon #rdDock .rd-bar,html.rd-p1.rd-studon #rdGrab{display:none!important}
+html.rd-p1.rd-studon #rdDock .rd-bar{display:none!important}
 html.rd-p1.rd-studon #rdDock .rd-tabs{margin-top:0}
 html.rd-p1.rd-studon #lwBX,html.rd-p1.rd-studon .rdA-back{display:none!important}
 /* iPad and other wide screens (13 Dec 2026, Emmanuel films on his iPad: "on the iPad everything looks wrong"): the chat bar sits

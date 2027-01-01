@@ -95,7 +95,7 @@ html:not(.rd-hist) #rdPanel .rd-o{display:none}
 /* ---------- Phase 3: the camera sheet (lower 60%, Misty stays visible above) ---------- */
 #rdCam{position:fixed;inset:0;z-index:60;display:none;background:rgba(0,0,0,.18)}
 #rdCam.on{display:block}
-html.rd-camon #rdDock,html.rd-camon #rdGrab,html.rd-camon #rdPull{display:none!important}
+html.rd-camon #rdDock{display:none!important}
 .rd-cs{position:absolute;left:0;right:0;bottom:0;height:60vh;max-width:560px;margin:0 auto;border-radius:28px 28px 0 0;color:#fff;
   background:rgba(10,18,30,.86);border:1px solid rgba(255,255,255,.12);border-bottom:0;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);
   display:flex;flex-direction:column;align-items:center;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 14px);animation:rdUp .3s cubic-bezier(.2,.8,.2,1)}
@@ -120,10 +120,7 @@ html.rd-camon #rdDock,html.rd-camon #rdGrab,html.rd-camon #rdPull{display:none!i
 .rd-cn{margin:10px 0 0;font-size:12px;color:rgba(255,255,255,.55)}
 
 /* ---------- Phase 4: the widget wardrobe ---------- */
-#rdPull{position:fixed;left:50%;top:0;width:160px;margin-left:-80px;height:calc(env(safe-area-inset-top,0px) + 30px);z-index:41;display:none;touch-action:none}
-html.rd-p4.rd-home #rdPull{display:block}
-html.rd-p4.rd-home.lr-on #rdPull{display:none}
-html.rd-wardon #rdDock,html.rd-wardon #rdGrab,html.rd-wardon #rdPull{display:none!important}
+html.rd-wardon #rdDock{display:none!important}
 
 /* ---------- Phase 5: For You leaves Community (it lives in the Library widget) ---------- */
 html.rd-p1.rd-p5 .rm-tabs .rm-tab[data-rm="fy"]{display:none!important}

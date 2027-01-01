@@ -11,11 +11,12 @@ test('no line anywhere claims a return or orders a photo', () => {
     const code = R(f).replace(/\/\*[\s\S]*?\*\//g, ''); assert.ok(!BACK.test(code), f + ': ' + (BACK.exec(code) || [''])[0]);
   }
   const ai = R('supabase/functions/lowi-ai/index.ts'), tone = ai.slice(ai.indexOf('const TONE'), ai.indexOf('function mistyRules'));
-  assert.ok(!BACK.test(tone)); assert.match(ai, /never say they are back, welcome them back/); assert.match(ai, /you eat pictures of food/);
+  assert.ok(!BACK.test(tone)); assert.match(ai, /never say they are back, welcome them back/); assert.match(ai, /You eat pictures of food/);
 });
-test('the greeting before her-needs is loaded says the same lines as after', () => {
-  const src = R('redesign-p2.js'), G = new Function('return ' + /const GREET = (\[\[[\s\S]*?\]\]);/.exec(src)[1])();
-  ['en', 'de', 'es'].forEach((l, i) => assert.deepEqual(G.map(r => r[i]), H.TX[l].fine, l));
+/* 1 Jan 2027, later: no second list any more; the page that knows what is true speaks, else she is quiet */
+test('the greeting comes from her-needs.js alone; after a meal both places say the same lines', () => {
+  const src = R('redesign-p2.js'); assert.doesNotMatch(src, /const GREET/); assert.match(src, /function greetLine\(\) \{ try \{ const N = W\.LowiHerNeeds;/);
+  const C = new Function('return ' + /const CHEER = (\[\[[\s\S]*?\]\]);/.exec(src)[1])(); ['en', 'de', 'es'].forEach((l, i) => assert.deepEqual(C.map(r => r[i]), H.TX[l].ate, l));
 });
 test('no water is asked for (water logging is gone)', () => {
   const s = R('world-home.js'), pet = s.slice(s.indexOf('const PET = {'), s.indexOf('function petLine()'));
@@ -23,6 +24,6 @@ test('no water is asked for (water logging is gone)', () => {
 });
 test('her own small thoughts stay short enough for the bubble, in three languages', () => {
   const s = R('jelly-talk.js'); let n = 0;
-  for (const m of s.matchAll(/\n {12}idle: (\[.*\]) \}/g)) { const l = new Function('return ' + m[1])(); n++; assert.equal(l.length, 16); assert.equal(new Set(l).size, 16); l.forEach(x => assert.ok(Array.from(x).length <= 32, x)); }
+  for (const m of s.matchAll(/\n {12}idle: (\[.*\]) \}/g)) { const l = new Function('return ' + m[1])(); n++; assert.equal(l.length, 8); assert.equal(new Set(l).size, 8);   /* 1 Jan 2027, later: fewer, and each one true */ l.forEach(x => assert.ok(Array.from(x).length <= 32, x)); }
   assert.equal(n, 3); assert.ok(J);
 });

@@ -62,7 +62,7 @@ test('with reduced motion she says single lines with longer breaths', () => {
 });
 test('grown she has plenty to say, in three languages, and none of her last four lines again', () => {
     for (const l of ['en', 'de', 'es']) {
-        assert.ok(T.SAY[l].idle.length >= 16 && new Set(T.SAY[l].idle).size === T.SAY[l].idle.length, l);
+        assert.ok(T.SAY[l].idle.length >= 8 && /* 1 Jan 2027: fewer, each one true (COMPANION.md) */ new Set(T.SAY[l].idle).size === T.SAY[l].idle.length, l);
         assert.strictEqual(T.SAY[l].idle.length, T.SAY.en.idle.length, 'the same thoughts in every language');
         for (const t of T.SAY[l].idle) assert.ok(Array.from(t).length <= 32 && !/\{w\}/.test(t), t);
         for (const words of [[], [{ w: 'water' }]]) for (const sk of [2, 3]) {
@@ -71,7 +71,7 @@ test('grown she has plenty to say, in three languages, and none of her last four
                 const x = T.line({ skill: sk, words, lang: l, rnd: r, recent: recent.slice() }).text;
                 assert.ok(recent.indexOf(x) < 0, 'said again too soon: ' + x); seen.add(x); recent.push(x); if (recent.length > T.K.RECENT) recent.shift();
             }
-            assert.ok(seen.size >= 14, l + ' ' + sk + ' ' + seen.size);
+            assert.ok(seen.size >= 10, l + ' ' + sk + ' ' + seen.size);
         }
     }
     /* small she still speaks alien: nothing of this reaches Puffcell */

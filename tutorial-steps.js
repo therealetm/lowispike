@@ -463,7 +463,7 @@
         /* 10 Dec 2026: her aquarium Home (jelly-home.js), taught by the last card where that Home is live */
         G('home-water-tap', 'home', 'tap', ['jelly-home.js'], 'tap the water in her home: a crumb lands there and she swims to it; a tap on her pets her; a tap on the open sky sends her flying out'),
         G('home-water-hold', 'home', 'hold', ['jelly-home.js', 'stream-ride.js'], 'hold the water in her home: she is pulled there and the stream ride starts from where she is'),
-        G('rd-wardrobe', 'home', 'swipe', ['redesign-p2.js', 'redesign-ward.js'], 'redesign Phase 4 (11 Dec 2026): swipe down from the grab handle at the top of Home: the widget wardrobe drops in and works in place (feelings, water, fasting, sleep, move, shopping list, cookbook, videos); swipe up at its end closes it; a two-finger tap during the ride takes Misty home'),
+        G('rd-wardrobe', 'home', 'swipe', ['redesign-p2.js', 'redesign-ward.js'], 'redesign Phase 4 (11 Dec 2026): the fourth tab opens the rooms (until 1 Jan 2027 also by a handle at the top of Home) and works in place (feelings, water, fasting, sleep, move, shopping list, cookbook, videos); swipe up at its end closes it; a two-finger tap during the ride takes Misty home'),
         /* 30 Dec 2026: the bar at the bottom and the row of rooms at the top of Widgets */
         G('rd-widgets', 'home', 'tap', ['redesign-p1.js'], 'tap Widgets in the bar at the bottom: your rooms open (Today, Kitchen, Workout, Cycle, the gear for Settings)'),
         G('rd-room-tab', 'home', 'tap', ['redesign-ward.js'], 'tap a name at the top of Widgets: that room opens'),

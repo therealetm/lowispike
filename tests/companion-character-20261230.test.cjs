@@ -12,16 +12,17 @@ test('no emoji reaches the person, whatever the model wrote; everything that mea
   for (const s of ['1. Eier\n2. Brot, 180 °C\n- ½ TL Salz', '#5 * 3 © ™', 'Mañana, ¿vale?', 'a\n\nb']) assert.strictEqual(plainWords(s), s);
   assert.match(SRC, /text = plainWords\(text\) \|\| text;\s*return out\(req, 200, \{ ok: true, text, links \}\);/);
 });
-test('the rules: logical, firm, proud like a cat, no cheering, no small talk; kind when somebody hurts; the health rules as before', () => {
+/* 1 Jan 2027: the character of COMPANION.md replaces the logical alien (the owner: "so useless and random") */
+test('the rules: a small animal that speaks only from what is true, no cheering, nothing nobody asked for; kind when somebody hurts; the health rules as before', () => {
   for (const l of ['en', 'de', 'es']) {
-    const r = mistyRules('Miso', 'Leo', l); for (const x of ['You are Miso', 'strictly logical being from another world', 'like a cat that has learned to speak', 'No emojis', 'no exclamation marks', 'never ask what they fancy', 'eight-year-old', 'quiet, kind, direct', 'never give blood sugar or glucose numbers', 'never diagnose', 'everyday name', TONE[l][0]]) assert.ok(r.includes(x), l + ': ' + x);
-    assert.doesNotMatch(r, /warm, playful/); assert.strictEqual(TONE[l].length, 3); assert.ok(!PIC.test(TONE[l].join('')) && !/!/.test(TONE[l].join('')));
+    const r = mistyRules('Miso', 'Leo', l); for (const x of ['You are Miso', 'like a pet that can talk', 'You eat pictures of food', 'Never make up anything else: no dreams', 'No advice, tip or food fact that nobody asked for', 'no emojis'.replace('no', 'No'), 'no exclamation marks', 'eight-year-old', 'quiet, kind, direct', 'never give blood sugar or glucose numbers', 'never diagnose', 'everyday name', TONE[l][0]]) assert.ok(r.includes(x), l + ': ' + x);
+    assert.doesNotMatch(r, /warm, playful/); assert.strictEqual(TONE[l].length, 5); assert.ok(!PIC.test(TONE[l].join('')) && !/!/.test(TONE[l].join('')));
   }
   assert.match(mistyRules('', '', 'de'), /You are LOWiSPIKE AI/); assert.doesNotMatch(mistyRules('', '', 'de'), /star sign/);
 });
 test('her own lines at Home speak the same way: no emoji, no giggling, hardly an exclamation mark, the same number in every language', () => {
   for (const l of ['en', 'de', 'es']) {
-    const all = [T.SAY[l], T.ANSWER[l]].flatMap((o) => Object.values(o).flat()).concat(T.PET[l]); assert.ok(all.length > 80);
+    const all = [T.SAY[l], T.ANSWER[l]].flatMap((o) => Object.values(o).flat()).concat(T.PET[l]); assert.ok(all.length > 55);
     for (const t of all) assert.ok(!PIC.test(t) && !/[!¡]/.test(t) && !/\b(wh?ee+|hehe|hihi|jiji|yay|juhu|yuju|yupi|hui)\b/i.test(t), l + ': ' + t);
     for (const k of Object.keys(T.SAY.en)) assert.strictEqual(T.SAY[l][k].length, T.SAY.en[k].length, l + ' ' + k);
   }

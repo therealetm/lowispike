@@ -1,1 +1,1 @@
-supabase/tx/studio_seconds_plan_20270101.sql
+supabase/tx/photo_snack_20270101.sql

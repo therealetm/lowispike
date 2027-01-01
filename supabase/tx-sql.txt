@@ -1,1 +1,1 @@
-supabase/tx/studio_axiom_20270101.sql
+supabase/tx/eat_in_20270101.sql

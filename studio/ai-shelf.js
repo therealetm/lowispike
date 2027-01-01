@@ -227,6 +227,7 @@
     if (USED) { u = C.usedOf(mine, USED.hour, at, p && p.clips); h = u.hour; hr = line(w('usH'), pro ? w('usHn', {d: h.n, a: h.max}) : String(h.wait ? C.usedOf(mine, null, at, p && p.clips).hour.n : h.n), pro ? h.n / h.max * 100 : null, h.wait ? w('usWait', {t: hm(h.back)}) : h.free ? w('usFree', {t: hm(h.free)}) : !pro ? '' : h.back ? w('usNext', {t: hm(h.back)}) : w('usAll'), h.wait ? 'is-full' : h.free ? 'is-free' : ''); }
     /* 1 Jan 2027, later: the last seven days; no bar, because nobody publishes how big that week is */
     var sv = p && p.seven, fl = p && p.full, wk = sv || fl ? line(w('wkH'), !sv ? '' : pro ? w(sv.n === 1 ? 'wkN1' : 'wkN', {c: sv.n, s: sv.sec}) : w('usClips') + ': ' + sv.n, null, !fl ? '' : fl.back ? w('wkFull', {t: hm(fl.back / 1000)}) : w('wkFull0'), fl ? 'is-full' : '') : '';
+    if (sv && sv.out) wk += '<small>' + esc(w('wkOut', {c: sv.out})) + '</small>';      /* 1 Jan 2027, night: reported from other chats */
     if (pro) {
       o = hr + wk;      /* the numbers first, what they mean under them */
       if (u) o += '<span class="cs-usd"><small>' + esc(w('usD')) + '</small><span>' + [['clips', 'usClips'], ['prev', 'usPrev'], ['done', 'usDone'], ['pics', 'usPics']].map(function (k) { return '<span><b>' + u.day[k[0]] + '</b><small>' + esc(w(k[1])) + '</small></span>'; }).join('') + '</span></span>';

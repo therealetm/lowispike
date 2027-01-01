@@ -85,8 +85,9 @@ test('what an assistant is told once: what this is, that saved videos are to lea
 /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): three more (job_next, job_status, job_progress), after the ones that were there. Before: eleven. */
 /* 29 Dec 2026, night (DECISIONS.md "Your place, your voice, and speech made in the video"): and voices_offer. Before: fourteen. */
 /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): studio_work and studio_answer: the small tasks a person waits for in the app. Before: fifteen. */
-test('the same seventeen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
-  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'voices_offer', 'studio_work', 'studio_answer', 'search', 'fetch'];
+/* 1 Jan 2027 (DECISIONS.md "Clips from other chats count too"): and usage_report. Before: seventeen. */
+test('the same eighteen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
+  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'voices_offer', 'studio_work', 'studio_answer', 'usage_report', 'search', 'fetch'];
   for (const v of CC.VERSIONS) {
     const r = await ask(v, 'tools/list', undefined); assert.equal(r.status, 200, v);
     const tools = r.body.result.tools; assert.deepEqual(tools.map(t => t.name), names, v);
@@ -521,7 +522,7 @@ test('the function: a link is made once, kept only as its hash, and found by tha
     const st = await (await x.appCall('session-lena', { action: 'link_state' })).json();
     assert.equal(st.on, true); assert.equal(st.links.length, 1); assert.equal(st.saved, 5); assert.ok(!('url' in st), 'the page can never be shown the link a second time');
     /* the assistant uses it */
-    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 17); /* 30 Dec 2026: and studio_work, studio_answer (15 before) */ /* 29 Dec 2026, night: and voices_offer. Before: 14. */ assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
+    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 18); /* 1 Jan 2027: and usage_report (17 before) */ /* 30 Dec 2026: and studio_work, studio_answer (15 before) */ /* 29 Dec 2026, night: and voices_offer. Before: 14. */ assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
     assert.equal(ok.headers.get('mcp-session-id'), null, 'no session: every request stands alone');
     const use = db.log.filter(l => l.path === '/rest/v1/rpc/studio_connect_use'); assert.equal(use.length, 1); assert.deepEqual(JSON.parse(use[0].body), { p_hash: sha(token), p_max: 8000 });
     /* the link itself never travels on: not to the database, not into a log line */
@@ -901,11 +902,11 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
      its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect-core.js 8, connect.css 9, handoff.js 7. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=38"></script>') && at('<script src="connect-core.js?v=38"></script>') < at('<script src="connect.js?v=14"></script>') && at('<script src="connect.js?v=14"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=39"></script>') && at('<script src="connect-core.js?v=39"></script>') < at('<script src="connect.js?v=14"></script>') && at('<script src="connect.js?v=14"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=14"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=14"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=14"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
   /* 30 Dec 2026, later: plan.js (the week's video seconds) between the two. Before: me.js right after connect.js. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=38"></script>') && at('<script src="connect-core.js?v=38"></script>') < at('<script src="connect.js?v=14"></script>') && at('<script src="connect.js?v=14"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=39"></script>') && at('<script src="connect-core.js?v=39"></script>') < at('<script src="connect.js?v=14"></script>') && at('<script src="connect.js?v=14"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=14"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=14"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=14"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
   /* 30 Dec 2026, later: plan.js (the week's video seconds) between the two. Before: me.js right after connect.js. */

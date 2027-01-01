@@ -1066,3 +1066,4 @@ One number per person and day for everything the app's own AI does at once: a fo
 
 `studio-mcp`: app action `job_look {id, on}`; link `/progress?stage=fix&why=<look,lips,phone,sound,other>&note=` and `/progress?stage=fine`; the tool `job_progress` takes `stage: fix | fine` with `wrong` and `why`; `jobs_pull` answers `can.look: true`. Rules: `connect-core.js` `reviewOf`, `lookPart`, `lookDoc`, `lookSay`.
 - XP ledger (1 Jan 2027): src `ride` is `clamp(20 + round(score / 100), 20, 60)` times 1, 2 (body) or 3 (treadmill); event id unchanged.
+- `studio_video_seconds.pro` (1 Jan 2027, `supabase/tx/studio_seconds_plan_20270101.sql`): the plan chosen when the video was booked, set by trigger `studio_video_pro`. `studio_video_plan` returns `{more, used: [{sec, at, made, pro, job}]}`; `planOf` counts the chosen plan only and returns `others` (jobs of the other plan). Entries without `pro` count as before.

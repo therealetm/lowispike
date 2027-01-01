@@ -29,7 +29,7 @@
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
     mkQ: ['What do you want to make?', 'Was willst du machen?', '¿Qué quieres hacer?'], mine: ['My things', 'Meine Sachen', 'Mis cosas'], mineS: ['Clips, photos, ideas', 'Clips, Fotos, Ideen', 'Clips, fotos, ideas'], more: ['More', 'Mehr', 'Más'], moreS: ['Photos of you, your AI', 'Fotos von dir, deine KI', 'Fotos tuyas, tu IA'],   /* 31 Dec 2026 */
     mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Dual camera', 'Dual-Kamera', 'Cámara dual'], filmS: ['Film once: TikTok\u00a0+\u00a0YouTube', 'Einmal filmen: TikTok\u00a0+\u00a0YouTube', 'Graba una vez: TikTok\u00a0+\u00a0YouTube'],   /* 30 Dec 2026 (Emmanuel: "our camera within the studio is special because it is a dual camera, TikTok and YouTube. You just call it the camera as if it's nothing special") */
-    mkText: ['Text video', 'Text-Video', 'Vídeo con texto'], mkTextS: ['AI, nobody talks', 'KI, niemand spricht', 'IA, nadie habla'],
+    mkText: ['Text video', 'Textvideo', 'Vídeo con texto'], mkTextS: ['AI, nobody talks', 'KI, niemand spricht', 'IA, nadie habla'],
     mkTalk: ['Talking video', 'Sprech-Video', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI voice over your meal', 'KI-Stimme über deinem Essen', 'Voz de IA sobre tu plato'],
     switchA: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'],
     eVidT: ['No clips yet', 'Noch keine Clips', 'Aún no hay clips'],

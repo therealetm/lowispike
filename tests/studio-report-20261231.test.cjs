@@ -26,9 +26,9 @@ test('one box asks, the report under it names every other video with what is rea
 });
 test('the texts that are written, the last word of the assistant and the seconds of the week stand in it too', async () => {
   const plan = { known: () => true, get: () => ({ more: false, left: 31, used: 14, week: 45 }) }, s = shelf([MAKE], { plan, asks: [{ id: 'a', title: '10 texts for the camera', say: 'Muse is working on it' }] }); await s.load(true); const h = s.nowHTML();
-  assert.match(h, /10 texts for the camera/); assert.match(h, /Last heard from Muse at \d\d:\d\d/); assert.match(h, /31 of 45 s left/);      /* 31 Dec 2026 (late): a bar now, not a sentence */
+  assert.match(h, /10 texts for the camera/); assert.match(h, /Last heard from Muse at \d\d:\d\d/); assert.match(h, /Used this week: 14\sof 45\sseconds\. 31\sseconds left\./ /* 1 Jan 2027: a sentence that says what the number is */);      /* 31 Dec 2026 (late): a bar now, not a sentence */
   const on = shelf([MAKE], { line: { state: 'on' } }); await on.load(true); assert.match(on.nowHTML(), /Muse is here right now/);
-  const none = shelf([], {}); await none.load(true); assert.equal(none.nowHTML(), '', 'nothing going on: no box'); /* 31 Dec 2026, 13:38: with a known plan the box is there without a video too: Free or Pro is chosen on it */ const pl = shelf([], { plan }); await pl.load(true); assert.match(pl.nowHTML(), /31 of 45 s left/); assert.match(R('studio/space.js'), /SH\.nextHTML\(\) \+ \(SH\.nowHTML/);
+  const none = shelf([], {}); await none.load(true); assert.equal(none.nowHTML(), '', 'nothing going on: no box'); /* 31 Dec 2026, 13:38: with a known plan the box is there without a video too: Free or Pro is chosen on it */ const pl = shelf([], { plan }); await pl.load(true); assert.match(pl.nowHTML(), /Used this week: 14\sof 45\sseconds\. 31\sseconds left\./ /* 1 Jan 2027: a sentence that says what the number is */); assert.match(R('studio/space.js'), /SH\.nextHTML\(\) \+ \(SH\.nowHTML/);
 });
 test('a video stands once: the row below shows what can be watched, "See all" has every one', async () => {
   const s = shelf([LOOK, MAKE, DONE]); await s.load(true); const h = s.html(); assert.match(h, /data-id="Rice"/); assert.doesNotMatch(h, /data-id="(Soup|Bowl)"/); assert.match(h, /See all <span>3/);

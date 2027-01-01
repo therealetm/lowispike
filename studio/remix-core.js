@@ -1066,7 +1066,7 @@
     sayNoWords: ['The words of this video are not saved yet, so they cannot be translated. Open it in your Swipe file once, or take “My own version”.', 'Die Worte dieses Videos sind noch nicht gespeichert, deshalb lassen sie sich nicht übersetzen. Öffne es einmal in deiner Swipe-Datei oder nimm „Meine eigene Version“.', 'Las palabras de este vídeo aún no están guardadas, así que no se pueden traducir. Ábrelo una vez en tu archivo de swipe o elige «Mi propia versión».'],
     phOr: ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.'],
     /* 30 Dec 2026: the silent sort, the place and the clothes (DECISIONS.md "Copy a video in which nobody talks") */
-    fA: ['What kind of video?', 'Was für ein Video?', '¿Qué tipo de vídeo?'], fTalk: ['You talk', 'Du sprichst', 'Tú hablas'], fText: ['Text video', 'Text-Video', 'Vídeo con texto'],
+    fA: ['What kind of video?', 'Was für ein Video?', '¿Qué tipo de vídeo?'], fTalk: ['You talk', 'Du sprichst', 'Tú hablas'], fText: ['Text video', 'Textvideo', 'Vídeo con texto'],
     fTalkS: ['Into the camera', 'In die Kamera', 'A la cámara'], fTextS: ['Nobody talks', 'Niemand spricht', 'Nadie habla'],
     tsQ: ['What does the text say?', 'Was steht im Text?', '¿Qué dice el texto?'], tsSame: ['The same text, in my language', 'Derselbe Text, in meiner Sprache', 'El mismo texto, en mi idioma'],
     tsTyped: ['This is what stands in your video.', 'Genau das steht in deinem Video.', 'Esto es lo que aparece en tu vídeo.'],

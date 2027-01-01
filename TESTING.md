@@ -455,6 +455,8 @@ For You links as recipes and missing texts (31 Dec 2026): `tests/fy-recipes-2026
 - `tests/scan-talk-20261231.test.cjs`: also the scan by hand (one picture replaces only itself, the right cheek, a real smile, no whole picture under the name of a part).
 
 Retry in the assistant's chat (31 Dec 2026, night): `tests/retry-chat-20261231.test.cjs` (the real function against `tests/studio-world.cjs`); on a real Postgres by hand `tools/sqltest/studio_look.mjs`.
+
+Edit in the assistant's chat (1 Jan 2027): `tests/edit-chat-20270101.test.cjs` (the real function against `tests/studio-world.cjs`); on a real Postgres by hand `tools/sqltest/studio_edit.mjs`.
 - "Your video seconds" (1 Jan 2027): `tests/video-seconds-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/studio_seconds_plan.mjs`.
 - Snacks (1 Jan 2027): `tests/snack-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/photo_snack.mjs`.
 - The Food room (1 Jan 2027): `tests/food-room-20270101.test.cjs`. Tests of the kitchen's own files still run against the parked files; their wiring tests now check that nothing loads them.

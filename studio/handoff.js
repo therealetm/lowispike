@@ -97,23 +97,36 @@
 
   /* ---------- the page ---------- */
   function doneHTML(j) {
-    var v = film(j, 'official') || film(j, 'preview') || film(j), all = pics(j), old = v && film(j, 'official') ? film(j, 'preview') : null, off = !!film(j, 'official');
-    if (!v && !all.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
-    var lk = C.reviewOf(j, now()), ry = canRedo(j) && ST.can.look;
-    return (lk ? lookHTML(j, lk) : lead(off ? 'ofLead' : 'hoReady')) + (v ? video(v) : picsHTML(all)) + (lk ? '' : msg()) +
-      (v && clean(j) ? btn('text', TX('txtOn'), 'ld-btn--primary', '', {off: ST.busy === 'text'}) : '') + btn('save', t(v ? 'hoSave' : 'hoSavePic'), v && clean(j) ? 'ld-btn--glass' : 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') + (ry ? lk ? '' : retryBtn('ryGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('ryGoS')) + '</p>' : canRedo(j) ? '<button type="button" class="st-quiet ho-wrong" data-ho="wrong">' + esc(t('rdGo')) + '</button>' : '') + fromHTML(j) + billHTML(j) +
+    var cut = C.editedOf(j), v = file(j), all = pics(j), old = v && film(j, 'official') ? film(j, 'preview') : null, off = !!film(j, 'official');
+    if (v && v.kind !== 'video') v = null; if (!v && !all.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
+    var lk = C.reviewOf(j, now()), ed = lk ? null : C.editOf(j, now()), ry = canRedo(j) && ST.can.look, txt = v && clean(j) && v.of !== 'edited';
+    return (lk ? lookHTML(j, lk) : ed ? editHTML(j, ed) : lead(cut ? 'edReady' : off ? 'ofLead' : 'hoReady')) + (cut ? pickHTML(cut) : '') + (v ? video(v) : picsHTML(all)) + (cut && !ST.orig ? songHTML(cut) : '') + (lk || ed ? '' : msg()) +
+      (txt ? btn('text', TX('txtOn'), 'ld-btn--primary', '', {off: ST.busy === 'text'}) : '') + btn('save', t(v ? 'hoSave' : 'hoSavePic'), txt ? 'ld-btn--glass' : 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') +
+      (canRedo(j) && ST.can.edit && !lk && !ed ? wishBtn('edit', 'edGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t(mute(j) ? 'edGoM' : 'edGoS')) + '</p>' : '') + (ry ? lk || ed ? '' : wishBtn('retry', 'ryGo', 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('ryGoS')) + '</p>' : canRedo(j) ? '<button type="button" class="st-quiet ho-wrong" data-ho="wrong">' + esc(t('rdGo')) + '</button>' : '') + fromHTML(j) + billHTML(j) +
       (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + allBtn(j) + '</details>' : v ? picsHTML(all) + allBtn(j) : '') + delBtn();
   }
   /* 31 Dec 2026 (night, Emmanuel: "a retry button ... and then we do it within [the assistant's] app and not inside of my app ... He looks at the
      video, tells them exactly what went wrong"): one tap copies the sentence and opens the assistant. The talk about what is wrong, and the yes,
      are there. Until that yes the finished video stays here as it is. */
-  function retryBtn(k, cls) { return ST.url && H.open ? '<a class="ld-btn ld-btn--block ' + cls + '" data-ho="retry" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(t(k)) + '</span></a>' : btn('retry', t(k), cls); }
-  function lookHTML(j, lk) { return lead('ryLead') + '<p class="ho-sub">' + esc(t(lk.seen ? 'rySeen' : 'ryPaste')) + '</p>' + retryBtn('ryOpen', 'ld-btn--primary') + msg() + btn('keepit', t('ryOff'), 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('ryStay')) + '</p>'; }
+  function wishBtn(what, k, cls) { return ST.url && H.open ? '<a class="ld-btn ld-btn--block ' + cls + '" data-ho="' + what + '" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(t(k)) + '</span></a>' : btn(what, t(k), cls); }
+  function lookHTML(j, lk) { return lead('ryLead') + '<p class="ho-sub">' + esc(t(lk.seen ? 'rySeen' : 'ryPaste')) + '</p>' + wishBtn('retry', 'ryOpen', 'ld-btn--primary') + msg() + btn('keepit', t('ryOff'), 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('ryStay')) + '</p>'; }
+  /* 1 Jan 2027 (Emmanuel: "another button in here, which is Edit with [the assistant] ... cuts out the pauses, the mistakes, repetitive words"):
+     the same one tap. The cut comes back beside the finished video; two words above the picture choose which one is shown, saved and posted. */
+  function editHTML(j, ed) { var x = C.editNews(ed, L, now()); return '<p class="cx-lead ho-lead">' + esc(x.head) + '</p><p class="ho-sub">' + esc(x.sub) + '</p>' + wishBtn('edit', 'ryOpen', x.mine ? 'ld-btn--primary' : 'ld-btn--glass') + msg() + btn('noedit', t('edOff'), 'ld-btn--glass') + '<p class="ho-fine ho-near">' + esc(t('edStay')) + '</p>'; }
+  function pickHTML() { return '<div class="ld-seg ho-pick" role="group" aria-label="' + esc(t('edPick')) + '">' + [['cut', 'edNew', !ST.orig], ['orig', 'edOld', !!ST.orig]].map(function (x) { return '<button type="button" data-ho="' + x[0] + '" aria-pressed="' + x[2] + '" class="' + (x[2] ? 'is-on' : '') + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>'; }
+  function songHTML(c) { return (c.did ? '<p class="ho-fine">' + esc(c.did) + '</p>' : '') + (c.song ? '<p class="ho-sub ho-song">' + esc(t('edSong', {x: c.song})) + (c.song_link ? ' <a href="' + esc(c.song_link) + '" target="_blank" rel="noopener">' + esc(t('edHear')) + ' ›</a>' : '') + '</p>' : ''); }
+  function editSet(on) { var j = job(), me = ST; if (!j || j.state !== 'official_ready') return; me.editAt = on ? new Date(now()).toISOString() : ''; editMark(j); CN.call({action: 'job_edit', id: j.id, on: on}).then(function () { if (W.StudioShelf) W.StudioShelf.load(true); }, function () { }); }
+  function editMark(j) { j.reports = Object.assign({}, j.reports); if (ST.editAt) { j.reports.edit = {at: ST.editAt}; delete j.reports.look; } else delete j.reports.edit; }
+  function edit(e) {
+    var me = ST, j = job(); if (!j || !canRedo(j)) return e.preventDefault(); me.wish = 'edit';
+    if (!me.url) { e.preventDefault(); me.rySoon = true; me.msg = t('txBusy'); paint(true); return address(); }
+    copy(); openApp(e); setTimeout(function () { if (ST !== me) return; me.editAsk = false; editSet(true); me.since = Date.now(); paint(true); tick(); }, 0);
+  }
   /* the tap is written down like the one that sends a preview: when the server did not get it, it is said again with the next look */
   function lookSet(on) { var j = job(), me = ST; if (!j || j.state !== 'official_ready') return; me.lookAt = on ? new Date(now()).toISOString() : ''; lookMark(j); CN.call({action: 'job_look', id: j.id, on: on}).then(function () { if (W.StudioShelf) W.StudioShelf.load(true); }, function (e) { if (ST === me && String(e && e.message) === 'limit') { me.lookAt = ''; lookMark(j); me.msg = t('rdMax'); paint(true); } }); }
   function lookMark(j) { j.reports = Object.assign({}, j.reports); if (ST.lookAt) j.reports.look = {at: ST.lookAt}; else delete j.reports.look; }
   function retry(e) {
-    var me = ST, j = job(); if (!j || !canRedo(j)) return e.preventDefault(); if ((redoOld(j).n || 0) >= C.REDO.max) { e.preventDefault(); me.msg = t('rdMax'); return paint(true); }
+    var me = ST, j = job(); if (!j || !canRedo(j)) return e.preventDefault(); me.wish = 'retry'; if ((redoOld(j).n || 0) >= C.REDO.max) { e.preventDefault(); me.msg = t('rdMax'); return paint(true); }
     if (!me.url) { e.preventDefault(); me.rySoon = true; me.msg = t('txBusy'); paint(true); return address(); }
     copy(); openApp(e); setTimeout(function () { if (ST !== me) return; lookSet(true); me.since = Date.now(); paint(true); tick(); }, 0);
   }
@@ -328,7 +341,7 @@
     return lead('chLead') + '<p class="ho-sub">' + esc(l.join(' · ')) + '</p>' + hand(j, 'hoJ3v') + '<p class="ho-fine">' + esc(t('chFree')) + '</p>' + delBtn();
   }
   function why(k, prev) { return k === 'pics' ? t('chPics') : k === 'voice' ? t('chVoice') : k === 'broll' ? t('chRoll') : C.AGAIN.tune.indexOf(k) >= 0 ? t('vo_' + k) : t(prev && k === 'look' ? 'chLook' : 'rd_' + k); }
-  function textOf(j) { return j && !ST.join && j.state === 'official_ready' ? C.lookSay(L, ST.url) : ST.join ? (ST.url ? C.passSay(L, ST.url, false) : '') : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
+  function textOf(j) { return j && !ST.join && j.state === 'official_ready' ? (ST.wish ? ST.wish === 'edit' : !!C.editOf(j, now())) ? C.editSay(L, ST.url) : C.lookSay(L, ST.url) : ST.join ? (ST.url ? C.passSay(L, ST.url, false) : '') : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
   /* the one thing to do whenever the assistant has to hear something: one button, three short lines */
   function hand(j, last) { return H.open ? handHTML(j, 'hoCO', last) : taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t('hoThen')) + '</p><p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>'; }
   function sendHTML(j) {
@@ -366,7 +379,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, j ? (j.clips || []).length : 0, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.told, b.stage, b.done, b.of, b.stopped, b.opened, b.wait, b.silent, b.last, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [!!redo(j)].join() : '', ST.can.redo ? 'r' : '', '', v === 'prev' && j ? (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
+    return [v, j ? (j.clips || []).length : 0, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.told, b.stage, b.done, b.of, b.stopped, b.opened, b.wait, b.silent, b.last, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [!!redo(j)].join() : '', ST.can.redo ? 'r' : '', ST.orig ? 'o' : '', v === 'done' && j && C.editOf(j, now()) ? C.editNews(C.editOf(j, now()), L, now()).head : '', v === 'prev' && j ? (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -419,7 +432,7 @@
     me.sentAt = on ? new Date(now()).toISOString() : ''; me.sentOf = j.id + j.state; mark(j); CN.call({action: 'job_sent', id: j.id, on: !!on}).then(function () { if (W.StudioShelf) W.StudioShelf.load(true); }, function () { });
   }
   function mark(j) { j.reports = Object.assign({}, j.reports); if (ST.sentAt) j.reports.sent = ST.sentAt; else delete j.reports.sent; }
-  function took(r) { ST.jobs = r.jobs; took2(r); var j = job(), at = ST.sentAt; if (j && ST.lookAt) { if (j.state !== 'official_ready') ST.lookAt = ''; else if (!C.reviewOf(j, now()) && !ST.lookAsk) { ST.lookAsk = true; lookSet(true); } } if (at && j && ST.sentOf === j.id + j.state && !(Date.parse((j.reports || {}).sent) > Date.parse(at) - 60000)) { mark(j); CN.call({action: 'job_sent', id: j.id, on: true}).then(null, function () { }); } }
+  function took(r) { ST.jobs = r.jobs; took2(r); var j = job(), at = ST.sentAt; if (j && ST.lookAt) { if (j.state !== 'official_ready') ST.lookAt = ''; else if (!C.reviewOf(j, now()) && !ST.lookAsk) { ST.lookAsk = true; lookSet(true); } } if (j && ST.editAt) { var eo = C.editLive(j, now()); if (j.state !== 'official_ready' || eo && eo.done) ST.editAt = ''; else if (!eo && !ST.editAsk) { ST.editAsk = true; editSet(true); } } if (at && j && ST.sentOf === j.id + j.state && !(Date.parse((j.reports || {}).sent) > Date.parse(at) - 60000)) { mark(j); CN.call({action: 'job_sent', id: j.id, on: true}).then(null, function () { }); } }
   function took2(r) { ST.line = r.line || null; if (r.can) ST.can = r.can; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
   /* look again while the page is open and on screen; after half an hour only when the person comes back to it. A preview is looked at
      more calmly: the next one can only come after a talk in the chat. */
@@ -431,20 +444,20 @@
       if (ST !== me) return; var j = job(), v = j ? view(j) : '';
       if (!me.join && me.asked && !j) { me.step = 'fail'; me.gone = true; me.err = t('hoGone'); return paint(); }
       paint(true); address(); if (j && (v === 'done' || v === 'prev')) { keepFile(); seen(j); }
-      if (me.joined || v === 'done' && !C.reviewOf(j, now())) return;
+      if (me.joined || v === 'done' && !C.reviewOf(j, now()) && !C.editOf(j, now())) return;
       if (D.hidden || Date.now() - me.since > LONG) return;
       pollT = setTimeout(tick, v === 'prev' ? EVERY * 4 : EVERY);
     }, function () { if (ST === me && !D.hidden) pollT = setTimeout(tick, EVERY * 2); });
   }
   /* it was seen here: the note "your video is ready" (video-ready.js) has nothing left to say about it */
-  function seen(j) { if (W.LowiVideoReady) W.LowiVideoReady.told(j.id, j.state === 'preview_ready' ? 'preview' : 'official'); }
+  function seen(j) { if (W.LowiVideoReady) W.LowiVideoReady.told(j.id, j.state === 'preview_ready' ? 'preview' : 'official'); var c = C.editedOf(j); if (c && W.LowiVideoReady) W.LowiVideoReady.told(j.id, 'edited' + Date.parse(c.at)); }
   D.addEventListener('visibilitychange', function () { if (!D.hidden && ST && ST.step === 'ready') { ST.since = Date.now(); tick(); } });
 
   /* the person tapped a play button: it plays. Where a phone refuses that (sound without a fresh tap), its own play button stands there */
   function play() { var b = body(), v = ST && b && b.querySelector('video'); if (v && v.play) try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   /* the finished file is fetched as soon as it is on the page: a phone opens its Send sheet only right after the tap, not after a download */
   /* which file this is: a video that was made again has the same name as the one before it */
-  function fkey(f) { var j = job(); return (f.path || f.name) + '|' + (j && j.official_at || ''); }
+  function fkey(f) { var j = job(); return (f.path || f.name) + '|' + (j && j.official_at || '') + (f.of === 'edited' ? '|' + ((C.editedOf(j) || {}).at || '') : ''); }
   function keepFile() { var me = ST, f = file(job()), k = f && fkey(f); if (!f || me.blobOf === k || me.getting) return; me.getting = true; CN.fileBlob(f.url).then(function (b) { me.getting = false; me.blob = b; me.blobOf = k; }, function () { me.getting = false; }); }
   function fileOf(f) { return ST.blob && ST.blobOf === fkey(f) ? Promise.resolve(ST.blob) : CN.fileBlob(f.url); }
   function asFile(b, f) { return new File([b], f.name || (f.kind === 'video' ? 'lowispike.mp4' : 'lowispike.jpg'), {type: b.type || (f.kind === 'video' ? 'video/mp4' : 'image/jpeg')}); }
@@ -478,7 +491,7 @@
     var me = ST; S.copy(H.code).then(function (ok) { if (ST !== me) return; me.coded = !!ok; if (ok) me.copied = false; me.msg = ok ? '' : t('hoCopyNo'); paint(true); });
   }
   function share() { var me = ST; try { navigator.share({text: textOf(job())}).then(function () { }, function (e) { if (ST === me && e && e.name !== 'AbortError') copy(); }); } catch (e) { copy(); } }
-  function file(j) { return film(j, 'official') || film(j, 'preview') || film(j) || files(j)[0] || null; }
+  function file(j) { return C.editedOf(j) && !ST.orig && film(j, 'edited') || film(j, 'official') || film(j, 'preview') || film(j) || files(j)[0] || null; }
   function save() {
     var f = file(job()); if (!f) return say(t('hoGone'));
     var me = ST;
@@ -705,6 +718,7 @@
     if (k === 'get' || k === 'code') { if (H.code) copyCode(); return; }
     if (k === 'open') { ST.went = true; if (!ST.copied) copy(); openApp(e); setTimeout(function () { if (ST) { toldIt(true); paint(true); } }, 0); return; }      /* the sentence is on the clipboard either way */
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
+    if (k === 'edit') return edit(e); if (k === 'noedit') { ST.editAsk = true; ST.msg = ''; editSet(false); return paint(true); } if (k === 'cut' || k === 'orig') { ST.orig = k === 'orig'; paint(true); return keepFile(); }
     if (k === 'retry') return retry(e); if (k === 'keepit') { ST.lookAsk = true; ST.msg = ''; lookSet(false); return paint(true); }
     if (k === 'wrong') return wrong();
     if (k === 'review') return review();
@@ -726,12 +740,12 @@
       render: function (b) { b.addEventListener('click', tap); }});
     /* opened straight from the app (the note, a phone notification) the Studio is still starting: signed in or not, member or not, is only
        known a moment later. So it asks again after 0.7, 1.5 and 3 s before it says that it did not work. */
-    if (ST.job) { var me = ST, tries = 0, ask = function () { CN.jobList().then(function (r) { if (ST !== me) return; if (!r.ok && tries < 3 && navigator.onLine !== false) { pollT = setTimeout(ask, [700, 1500, 3000][tries++]); return; } if (!r.ok) { me.ready = false; me.step = 'fail'; me.err = t('hoFail'); return paint(); } took(r); var j = job(); me.ready = false; if (!j) { me.step = 'fail'; me.gone = true; me.err = t('hoGone'); return paint(); } if (view(j) === 'send') return start(); me.step = 'ready'; me.since = Date.now(); paint(); if (view(j) === 'done' || view(j) === 'prev') { keepFile(); seen(j); play(); } address(); if (view(j) !== 'done' || C.reviewOf(j, now())) pollT = setTimeout(tick, EVERY); }); }; ask(); paint(); }
+    if (ST.job) { var me = ST, tries = 0, ask = function () { CN.jobList().then(function (r) { if (ST !== me) return; if (!r.ok && tries < 3 && navigator.onLine !== false) { pollT = setTimeout(ask, [700, 1500, 3000][tries++]); return; } if (!r.ok) { me.ready = false; me.step = 'fail'; me.err = t('hoFail'); return paint(); } took(r); var j = job(); me.ready = false; if (!j) { me.step = 'fail'; me.gone = true; me.err = t('hoGone'); return paint(); } if (view(j) === 'send') return start(); me.step = 'ready'; me.since = Date.now(); paint(); if (view(j) === 'done' || view(j) === 'prev') { keepFile(); seen(j); play(); } address(); if (view(j) !== 'done' || C.reviewOf(j, now()) || C.editOf(j, now())) pollT = setTimeout(tick, EVERY); }); }; ask(); paint(); }
     else start();
   }
   /* one short line for a list in another room: what this job is at. '' = nothing special (it waits) */
   function line(j) {
-    if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return C.reviewOf(j) ? t('nx_retry') : t('ofLead');
+    if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return C.reviewOf(j) ? t('nx_retry') : C.editOf(j) ? C.editNews(C.editOf(j), L).head : t(C.editedOf(j) ? 'edReady' : 'ofLead');
     var b = C.barOf(j, Date.now()), x = b && b.on ? C.newsOf(b, L) : null; return x ? x.head + (x.sub ? ' · ' + x.sub : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
   }
   var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,

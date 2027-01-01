@@ -39,5 +39,5 @@ test('German and Spanish say the same', () => {
 test('the server writes the plan down when a video is booked, and measures the free week against free seconds only', () => {
   assert.match(SQL, /before insert on public\.studio_video_seconds for each row execute function public\.studio_video_pro\(\)/); assert.match(SQL, /v\.pro is not true and v\.at > now\(\)/);
   assert.match(SQL, /where v\.pro is null;/, 'sorted once'); assert.match(SQL, /revoke all on function public\.studio_video_pro\(\)[^;]* from public, anon, authenticated;/);
-  assert.match(R('tools/e2e/studio-world.mjs'), /'studio_seconds_plan_20270101\.sql'\];/);
+  assert.match(R('tools/e2e/studio-world.mjs'), /'studio_seconds_plan_20270101\.sql', 'studio_job_edit_20270101\.sql'\];/); /* 1 Jan 2027, later: the Edit file comes after it */
 });

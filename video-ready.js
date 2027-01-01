@@ -9,6 +9,7 @@
    - After 20 seconds it goes by itself; the video keeps its "New" on the Studio's front page.
    The words come from the server (supabase/functions/studio-mcp "jobs_news"), so the cost is said the same way everywhere.
    31 Dec 2026: the same note says once that the video tool's break is over (id "hour"); a tap opens "What you have left".
+   1 Jan 2027: and once when the cut of a finished video is here (phase "edited…", after the person's own tap on Edit).
    A tapped phone notification (?n1go=studio) opens the same video. */
 (function (W, D) {
   'use strict';
@@ -21,7 +22,7 @@
   var LIST = 'lowi.studio.ai.list.v1', TOLD = 'lowi.studio.ai.told.v1';
   function me() { var a = read('lowi.auth'), u = a.user; return u && u.id && !u.is_anonymous && a.access_token && (!a.expires_at || a.expires_at * 1000 > Date.now() + 5000) ? {id: String(u.id), key: a.access_token} : null; }
   function mine() { var u = me(), l = read(LIST); return u && l.u === u.id ? l : null; }
-  function waits(l) { return !!l && Array.isArray(l.l) && l.l.some(function (j) { return j.state === 'queued' || j.state === 'working' || j.state === 'approved'; }); }
+  function waits(l) { return !!l && Array.isArray(l.l) && l.l.some(function (j) { return j.state === 'queued' || j.state === 'working' || j.state === 'approved' || !!j.ed && Date.now() - new Date(j.ed.at).getTime() < 864e5; }); }
   /* the Studio saw it arrive before this file asked: then only the words are missing */
   function phase(x) { return x.state === 'preview_ready' ? 'preview' : x.state === 'official_ready' || x.state === 'ready' ? 'official' : ''; }
   function fresh(l) { var o = read(TOLD); return !l || !Array.isArray(l.l) ? [] : l.l.filter(function (x) { return phase(x) && !o[x.id + ':' + phase(x)] && Date.now() - new Date(x.at).getTime() < 2 * 864e5; }); }
@@ -48,7 +49,7 @@
   function follow(j) {
     var l = mine(), st = j.states || {}; if (!l || !Array.isArray(l.l)) return; var ch = false;
     l.l = l.l.filter(function (x) { if (st[x.id]) return true; ch = true; return false; });
-    l.l.forEach(function (x) { if (st[x.id] !== x.state) { x.state = st[x.id]; if (x.state !== 'working' && x.state !== 'approved') x.video = true; ch = true; } });
+    l.l.forEach(function (x) { if (st[x.id] !== x.state) { x.state = st[x.id]; if (x.state !== 'working' && x.state !== 'approved') x.video = true; ch = true; } if (x.ed && (j.news || []).some(function (n) { return n && n.id === x.id && /^edited/.test(n.phase) && +n.at >= new Date(x.ed.at).getTime(); })) { x.ed = null; ch = true; } });
     if (typeof j.always === 'boolean' && l.al !== j.always) { l.al = j.always; ch = true; } if (ch) write(LIST, l);
   }
   function look() {

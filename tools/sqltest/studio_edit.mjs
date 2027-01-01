@@ -1,0 +1,24 @@
+/* "Edit" on a finished video (supabase/tx/studio_job_edit_20270101.sql) on a real Postgres in memory. Not part of `node --test`. By hand: as in studio_seconds.mjs */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const REPO = (process.env.REPO || process.cwd()).replace(/\/$/, ''), db = new PGlite(), q = async (s, p) => (await db.query(s, p)).rows, x = s => db.exec(s);
+const seconds = fs.readFileSync(REPO + '/tools/sqltest/studio_seconds.mjs', 'utf8');
+await x(seconds.match(/await x\(`([\s\S]*?)`\);/)[1]);
+const run = f => x(fs.readFileSync(REPO + '/supabase/tx/' + f, 'utf8').replace(/create extension if not exists (pg_net|pg_cron)[^;]*;/gi, ''));
+const files = seconds.match(/const FILES = \[([^\]]*)\]/)[1].match(/[\w.]+\.sql/g); for (const f of files.concat('studio_video_seconds_20261230.sql', 'studio_job_break_20261231.sql')) await run(f);
+await run('studio_job_edit_20270101.sql'); const last = await run('studio_job_edit_20270101.sql'); let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
+ok(/closed to people true/.test(last[last.length - 1].rows[0].done), 'closed to people, twice is fine');
+const one = async (s, p) => (await q('select ' + s + ' r', p))[0].r, U = '00000000-0000-4000-8000-000000000001', V = '00000000-0000-4000-8000-000000000002'; await x(`insert into auth.users(id) values ('${U}'),('${V}')`);
+const id = (await one('public.studio_job_create($1,$2,$3,$4)', [U, 'talk_video', 'Me', JSON.stringify({ flow: 'preview_first' })])).id, row = async () => (await q('select * from public.studio_assistant_jobs where id=$1', [id]))[0], P = U + '/' + id + '/';
+const edit = (w, r = null, u = U) => one('public.studio_job_edit($1,$2,$3,$4)', [u, id, w, r && JSON.stringify(r)]);
+ok((await edit('ask')).error === 'not_there', 'only a finished video');
+await q('update public.studio_assistant_jobs set state=$1, reports=$2, files=$3', ['official_ready', JSON.stringify({ official: { film: 20 }, look: { at: new Date().toISOString() } }), JSON.stringify([{ path: P + 'official.mp4', kind: 'video', of: 'official', name: 'official.mp4' }, { path: P + 'still-1.jpg', kind: 'image' }])]);
+ok((await edit('ask', null, V)).error === 'not_there', 'not somebody else\'s'); ok((await edit('nonsense')).error === 'bad', 'a word it does not know'); ok((await edit('put', { file: { path: P + 'edited.mp4' } })).error === 'not_asked', 'nothing without the tap');
+await edit('ask'); let r = await row(); ok(r.reports.edit.at && !r.reports.look && r.state === 'official_ready', 'asked; an open Retry ends; still finished');
+ok(await one('public.studio_job_progress($1,$2,$3,$4,$5,$6,$7)', [U, id, 'editing', null, null, null, null]) === null, 'the progress of the making does not take it: the function falls back to this one');
+ok((await edit('step', { step: 'dancing' })).error === 'bad', 'a step it does not know'); await edit('step', { step: 'stuck', why: 'A question.' }); r = await row(); ok(r.reports.edit.seen && r.reports.edit.why === 'A question.', 'stopped, and why'); await edit('step', { step: 'editing' }); ok(!(await row()).reports.edit.why, 'going on');
+ok((await edit('put', { file: { path: P + 'official.mp4' } })).error === 'bad' && (await edit('put', { file: { path: V + '/' + id + '/edited.mp4' } })).error === 'bad', 'never in the place of the finished one, never somebody else\'s file');
+await edit('put', { file: { path: P + 'edited.mp4' }, sec: 16.5, did: 'Shorter.', song: 'A song' }); await edit('put', { file: { path: P + 'edited.mp4' }, sec: 15 }); r = await row();
+ok(r.files.length === 3 && r.files.filter(f => f.of === 'edited').length === 1 && r.files.some(f => f.of === 'official'), 'the cut stands beside it, once'); ok(r.reports.edited.sec === 15 && !r.reports.edited.song && r.reports.edit.done && !r.reports.edit.step && r.reports.official.film === 20, 'the last cut counts, the report of the finished one is untouched');
+await edit('ask'); await edit('off'); r = await row(); ok(!r.reports.edit && r.reports.edited, 'not after all: the cut that is here stays'); await edit('ask'); await x(`update public.studio_assistant_jobs set reports = jsonb_set(reports, '{edit,at}', to_jsonb(now() - interval '25 hours'))`); ok((await edit('seen')).error === 'not_asked', 'a tap counts for a day');
+console.log(fails ? fails + ' FAILED' : 'all good'); process.exit(fails ? 1 : 0);

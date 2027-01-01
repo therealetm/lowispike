@@ -6371,3 +6371,15 @@ many previews and examples ... and then we add our own bento box style." And: "m
 - The pictures move only after a tap. The recipe page is the app's one recipe page.
 - The tour has seven cards: the kitchen card went too, so no voice line says something untrue. The shopping list of the Fakeaway week is copied with one tap.
 - The Fakeaway week names the dish, not the weekday in its name, because it can start on any day.
+
+## 1 Jan 2027: Edit happens in the assistant's chat, and the cut stands beside the finished video
+
+**Status:** Accepted (owner, 1 Jan 2027: "I want you to add another button in here, which is Edit with [the assistant] ... cuts out the pauses, the mistakes, repetitive words, and cuts it so it's perfect for sharing. It adds in background music ... It recommends you a few ... without you having to actually leave [it] ... one word captions ... a text on screen".)
+
+- The page of a finished video has a second button, "Edit with {assistant}", above Retry. One tap copies the sentence with the link and opens the assistant, like Retry. Everything else happens in that chat.
+- The link (for a day after the tap) says what to do: cut pauses, slips and repeated words; picture and sound always cut at the same place, nothing re-timed, nothing generated, so no video seconds; find three sounds people use on Instagram now, with links; ask once: music, one-word captions, text on the screen.
+- **Music:** a song from Instagram belongs to its artist, so it is never put into the file. The person adds it in Instagram when they post (the app shows its name and a link), or the assistant lays free music under the video.
+- **Text:** the hook stands centred in the free space nearest to the middle, never on a face, hands or food, for about three seconds; then single words take its place, each exactly while it is said. The top 12 and the lowest 22 percent stay empty.
+- **The finished video is never replaced.** The cut is a file of its own (`edited.mp4`, `of: 'edited'`). Two words above the picture, Cut and Original, choose which one is shown, saved and posted. A change asked for in the chat within the day takes the place of the last cut only.
+- The words on the page, the front page and the note come from one place (`editNews` in `studio/connect-core.js`). Retry and Edit end each other: one wish at a time.
+- Not promised: that the assistant can look into Instagram. If it cannot, it has to say so and may not invent a trend.

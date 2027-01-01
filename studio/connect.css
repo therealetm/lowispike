@@ -118,6 +118,7 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 .ho-fine{margin:6px 2px 0;font-size:13px;line-height:1.4;color:var(--ld-ink-2)}
 .ho-del{justify-self:start;margin-top:4px}
 .ho-pre{position:relative;aspect-ratio:9/16;max-width:min(100%,calc(62vh * .5625));margin:0 auto;display:grid!important;place-items:center;background-size:cover!important;background-position:center!important}
+.ho .ho-pick{display:flex;gap:4px;width:100%;box-sizing:border-box!important;margin:4px 0 2px;padding:4px!important}.ho .ho-pick>button{flex:1 1 0;min-width:0;min-height:44px}.ho .ho-pick>button.is-on{background:var(--ld-accent,#5eead4)!important;color:#04221f!important}.ho-song a{color:var(--ld-accent,#7fe7d2);font-weight:700;white-space:nowrap}
 .ho-vid{display:block;width:100%;max-height:62vh;border-radius:16px;background:#000;object-fit:contain}
 .ho-pics{display:flex;gap:8px;margin:4px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ho-pics::-webkit-scrollbar{display:none}.ho-pics a{flex:0 0 auto;border-radius:10px}
 .ho-pics img{flex:0 0 auto;height:140px;border-radius:10px}

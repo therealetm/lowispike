@@ -71,3 +71,9 @@ test('every meal box has the same picture place: the photo, or a symbol of the s
   for (const id of Object.keys(E.A)) assert.ok(P.src(id) || P.sign(id), id + ' has a picture or its own symbol');
   assert.strictEqual(idOf('Protein shake'), 'shake'); assert.strictEqual(idOf('Grandma stew'), undefined); assert.strictEqual(P.own('Salad'), P.src('salad'));
 });
+test('all 96 pictures are in: every dish on offer, every old recipe and everything kept as it is shows its photo, and every file is there', () => {
+  const P = require('../eat-pics.js'), E = require('../eat-core.js'), ids = [...R('docs/FOOD-PICTURES.md').matchAll(/^\d+\. `(\w+)`/gm)].map(m => m[1]);
+  assert.ok(ids.length >= 96); assert.strictEqual(new Set(P.HAVE).size, P.HAVE.length);
+  for (const id of P.HAVE) { const b = fs.readFileSync(path.join(__dirname, '..', P.src(id))); assert.strictEqual(b.toString('latin1', 8, 12), 'WEBP', id); assert.ok(b.length < 160000, id); assert.ok(ids.includes(id), id); }
+  for (const id of Object.keys(E.A).concat(Object.values(P.OLD), P.OWN.map(x => x[0]))) assert.ok(P.src(id), id);
+});

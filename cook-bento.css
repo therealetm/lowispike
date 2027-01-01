@@ -17,7 +17,7 @@ html body .cb-box .cb-pair .cs-btn.cs-btn{min-width:0;min-height:58px;padding:8p
 html body .cb-box .cb-pair .cs-btn.cs-shop:not(:only-child){background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.34)!important;color:#fff!important;box-shadow:none!important}
 /* a small tile: a picture, a name, one number. Lit = at home, chosen */
 .cb-box .cb-ing.cb-ing{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:10px 5px;text-align:center}
-.cb-ing b{max-width:100%;font-size:15px;font-weight:700;line-height:1.16;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.cb-ing small{font-size:14px;line-height:1.2;color:#dfe6ea}
+.cb-ing b{max-width:100%;font-size:14px;font-weight:700;line-height:1.18;letter-spacing:-.012em;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.cb-ing small{font-size:14px;line-height:1.2;color:#dfe6ea}
 .cb-ing .p2-ia{margin:0}.cb-have{display:flex;align-items:center;gap:4px;font-weight:700}.cb-have svg{width:15px;height:15px}
 .cb-box .cb-ing.cb-ing.on,.cb-box .cb-ing.cb-ing.on :is(b,small,span){color:#04211f!important}.cb-box .cb-ing.cb-ing.on{border-color:#5eead4;background:#5eead4;box-shadow:0 0 18px -6px rgba(94,234,212,.8)}
 .cb-ing.on .p2-ia{background:rgba(4,33,31,.16)!important;border-color:rgba(4,33,31,.3)!important;color:#04211f!important}

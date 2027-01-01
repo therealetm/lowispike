@@ -100,6 +100,8 @@ function route(q){
   if (cs) { setTimeout(() => { try { LowiCourse.show(cs[1]); } catch(e){ tab("foryou"); } }, 600); return true; }
   /* 31 Dec 2026: the same meal was posted twice (n1-push penalty.ts): the page with the photo and Remove photo (photo-penalty.js) */
   if (q === "penalty") { let k = 0; const at = () => { if (window.LowiPhotoPenalty) LowiPhotoPenalty.push(); else if (k++ < 40) setTimeout(at, 500); }; at(); return true; }
+  /* 1 Jan 2027: somebody's Kitchen was filled in for them (n1-push kitchen.ts): the Kitchen (eat-gift.js) */
+  if (q === "kitchen") { let k = 0; const at = () => { if (window.LowiEatGift) LowiEatGift.push(); else if (k++ < 40) setTimeout(at, 500); }; at(); return true; }
   return false; }
 /* the meal page of one Community meal post, by its message id: from the chat already on the phone, else one row from the server
    (the same public post every member can read). Waits for the start gate and the tour, and for the sign-in. Gone: a short note and

@@ -4,7 +4,12 @@
      assistant, no sign-in:     GET  /eat-in/<token>         what to ask, and how to send the meals back
                                 POST /eat-in/<token>/done    {meals: [...], never, avoid, budget, goal, kids}    (or GET ...?data=<JSON>)
    Medicine, illnesses and blood results are never taken: the phone asks for them itself and keeps them. Nothing said is logged.
-   Table and functions: supabase/tx/eat_in_20270101.sql. */
+   Table and functions: supabase/tx/eat_in_20270101.sql.
+   The same evening: the owner fills in somebody's Kitchen (eat-gift.js). POST, with a session:
+     owner only   {action: 'gift_put', to, heard?, way?, video, note} -> {id, upload}   {action: 'gift_ready', to, id}   {action: 'gift_state', to}
+     anyone, own  {action: 'gift_get'} -> {gift: {id, heard, video, at} | null}         {action: 'gift_done', id, what: 'foods' | 'all'}
+   The meals are wiped once the phone has them; the video is a private file with an address that works for an hour.
+   Table and functions: supabase/tx/kitchen_gifts_20270101.sql. */
 import { cleanHeard, KINDS, TAGS } from "./eat.ts";
 type Row = Record<string, unknown>;
 const URL0 = Deno.env.get("SUPABASE_URL") || "", ANON = Deno.env.get("SUPABASE_ANON_KEY") || "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -22,6 +27,35 @@ const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtl
 async function userId(req: Request): Promise<string> {
   const auth = req.headers.get("authorization") || ""; if (!/^Bearer\s+\S+/.test(auth)) return "";
   try { const r = await fetch(URL0 + "/auth/v1/user", { headers: { apikey: ANON, Authorization: auth } }); if (!r.ok) { await r.body?.cancel(); return ""; } const u = await r.json(); return typeof u?.id === "string" && UUID.test(u.id) ? u.id : ""; } catch (_e) { return ""; }
+}
+
+/* ---------- the owner fills in somebody's Kitchen ---------- */
+const GIFT = /^gift_(put|ready|state|get|done)$/, BUCKET = "/storage/v1/object/", SVC = { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" };
+async function isOwner(req: Request): Promise<boolean> {
+  try { const r = await fetch(URL0 + "/rest/v1/rpc/is_app_owner", { method: "POST", headers: { apikey: ANON, Authorization: req.headers.get("authorization") || "", "Content-Type": "application/json" }, body: "{}" }); if (!r.ok) { await r.body?.cancel(); return false; } return (await r.json()) === true; } catch (_e) { return false; }
+}
+async function signed(what: string, path: string, body: Row, more: Record<string, string> = {}): Promise<string> {
+  const r = await fetch(URL0 + BUCKET + what + "studio-assistant/" + path, { method: "POST", headers: { ...SVC, ...more }, body: JSON.stringify(body) }); if (!r.ok) { await r.body?.cancel(); return ""; }
+  const j = await r.json(), rel = String(j?.url || j?.signedURL || j?.signedUrl || ""); return rel ? URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel) : "";
+}
+async function drop(files: unknown): Promise<void> { const l = (Array.isArray(files) ? files : []).map(String).filter((f) => /^[0-9a-f-]{36}\/kitchen\/[0-9a-f-]{36}\.mp4$/.test(f)); if (l.length) await fetch(URL0 + BUCKET + "studio-assistant", { method: "DELETE", headers: SVC, body: JSON.stringify({ prefixes: l }) }).then((r) => r.body?.cancel()).catch(() => undefined); }
+async function gift(req: Request, b: Row, uid: string): Promise<Response> {
+  const a = String(b.action), id = String(b.id || ""), to = String(b.to || "");
+  if (a === "gift_get") {
+    const g = await call("kitchen_gift_get", { p_uid: uid }) as Row | null; if (!g || g.waits === true && !g.video) return out(req, 200, { ok: true, gift: null });
+    return out(req, 200, { ok: true, gift: { id: g.id, heard: g.waits === true ? null : g.heard || null, at: g.at, video: g.video ? await signed("sign/", String(g.video), { expiresIn: 3600 }) : "" } });
+  }
+  if (a === "gift_done") { const what = String(b.what || ""); if (!UUID.test(id) || !/^(foods|all)$/.test(what)) return out(req, 400, { error: "bad_request" }); const r = await call("kitchen_gift_done", { p_uid: uid, p_id: id, p_what: what }) as Row; await drop(r?.files); return out(req, 200, { ok: true }); }
+  if (!UUID.test(to)) return out(req, 400, { error: "bad_request" }); if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });
+  if (a === "gift_state") { const g = await call("kitchen_gift_get", { p_uid: to }) as Row | null; return out(req, 200, { ok: true, state: g ? { at: g.at, taken: g.taken, video: !!g.video } : null }); }
+  if (a === "gift_ready") {
+    if (!UUID.test(id)) return out(req, 400, { error: "bad_request" }); if (!(await signed("sign/", to + "/kitchen/" + id + ".mp4", { expiresIn: 60 }))) return out(req, 409, { error: "no_file" });
+    const r = await call("kitchen_gift_ready", { p_uid: to, p_id: id }) as Row | null; if (!r) return out(req, 409, { error: "gone" }); if (r.old) await drop([r.old]); return out(req, 200, { ok: true });
+  }
+  let heard: Row | null = null; if (b.heard && typeof b.heard === "object") { const h = cleanHeard(b.heard as Row); delete h.care; delete h.blood; if (!(h.meals as unknown[]).length) return out(req, 400, { error: "no_meals" }); heard = /^(strict|slow)$/.test(String(b.way)) ? { ...h, way: b.way } : h; }
+  const g = await call("kitchen_gift_put", { p_by: uid, p_uid: to, p_heard: heard, p_video: b.video === true, p_note: b.note === true }) as Row | null; if (!g) return out(req, 400, { error: "bad_request" }); if (g.stale) await drop([g.stale]);
+  const up = g.pending ? await signed("upload/sign/", String(g.pending), {}, { "x-upsert": "true" }) : ""; if (g.pending && !up) return out(req, 503, { error: "busy" });
+  return out(req, 200, { ok: true, id: g.id, upload: up });
 }
 
 /* what an assistant reads. In English; it talks to the person in their own language */
@@ -71,6 +105,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return out(req, 405, { error: "method" });
   let b: Row = {}; try { b = await req.json(); } catch (_e) { return out(req, 400, { error: "bad_request" }); }
+  if (GIFT.test(String(b?.action || ""))) { const u = await userId(req); if (!u) return out(req, 401, { error: "sign_in" }); try { return await gift(req, b, u); } catch (_e) { return out(req, 503, { error: "busy" }); } }
   const hash = String(b?.hash || ""); if (!HASH.test(hash) || !/^(open|get|done)$/.test(String(b.action))) return out(req, 400, { error: "bad_request" });
   const uid = await userId(req); if (!uid) return out(req, 401, { error: "sign_in" });
   try {

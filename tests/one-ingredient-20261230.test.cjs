@@ -6,8 +6,8 @@ test('one food by its name, in three languages', () => {
   for (const n of ['Apple', 'A red apple', 'Carrots', 'Bag of carrots', 'Cherry tomatoes', 'Apfel', 'Ein Apfel', 'Karotten', 'Möhren', 'Banane', 'Manzana', 'Zanahorias', 'Plátano', 'Walnuts']) assert.equal(F.oneName(n), true, n);
   for (const n of ['Apple pie', 'Carrot soup', 'Greek salad', 'Apple with peanut butter', 'Karottensuppe', 'Apfelkuchen', 'Rührei', 'Tortilla de patatas', 'Scrambled eggs', 'Salmon', 'Steak', 'Lentil soup', 'Omelette', '', null]) assert.equal(F.oneName(n), false, String(n));
 });
-test('the photo check\'s own word wins; without it one dish with one plain name decides', () => {
-  assert.equal(F.one({ single: true, dishes: [{ name: 'Mystery fruit' }] }), true); assert.equal(F.one({ single: false, dishes: [{ name: 'Apple' }] }), false);
+test('the photo check says so OR its one dish has a plain name (1 Jan 2027; before: the check\'s word alone)', () => {
+  assert.equal(F.one({ single: true, dishes: [{ name: 'Mystery fruit' }] }), true); assert.equal(F.one({ single: false, dishes: [{ name: 'Apple' }] }), true, 'the way round it is closed'); assert.equal(F.one({ single: false, dishes: [{ name: 'Lentil soup' }] }), false);
   assert.equal(F.one({ dishes: [{ name: 'Apple' }] }), true); assert.equal(F.one({ dishes: [{ name: 'Apple' }, { name: 'Cheese' }] }), false, 'two foods are a snack plate');
   assert.equal(F.one({ items: [{ name: 'Karotten' }] }), true); assert.equal(F.one({}), false); assert.equal(F.one(null), false);
 });
@@ -32,7 +32,8 @@ test('in the chat: the popup says +10 XP and why, the photo is not logged as a m
   assert.deepEqual(api.pinXp(pin), { t: '+10 XP', on: true, why: 'xpOneWhy' }); assert.equal(api.payPhoto(api.pinPay(pin)), 10);
   assert.equal(S.ledger[0].one, 1); assert.equal(S.ledger[0].label.indexOf('xpOne'), 0); assert.equal(api.payPhoto(api.pinPay(pin)), 0);
   assert.match(js, /function logChatMeal\([^\n]*\|\|oneFood\(food\)\)return null;/);
-  for (const w of ['Just one ingredient: counts like shopping', 'Nur eine Zutat: zählt wie Einkaufen', 'Un solo ingrediente: cuenta como la compra']) assert.ok(js.includes(w), w);
+  assert.deepEqual(api.pinXp(pin), { t: 'xpOne0', on: false, why: 'xpOneUsed' }); /* 1 Jan 2027: said before it is sent */
+  for (const w of ['Snack points used for today. A full plate pays up to 500.', 'Snack-Punkte für heute sind vergeben. Ein voller Teller bringt bis zu 500.', 'Puntos de tentempié de hoy ya usados. Un plato completo paga hasta 500.', 'A snack gives 10 XP once a day. A full plate pays up to 500.']) assert.ok(js.includes(w), w);
 });
 test('logged outside the chat it gives 3 instead of 15, no meal quest, and is no plate in Today', () => {
   const ix = R('index.html'); assert.match(ix, /this\.mealOne\(data\)\?LowiFoodPoints\.ONE_LOG:this\.MEAL_XP/); assert.match(ix, /const one=this\.mealOne\(data\);if\(one\)log\.one=1;/);

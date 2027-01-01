@@ -39,14 +39,14 @@ test('the numbers row: Meals and the average percent, no follower count; the cel
     assert.ok(!/followers/.test(blk), 'no follower count');
     assert.ok(!/mix\(|pp-mixbar|Mostly|STEPS\[/.test(blk), 'no mix bar and no "Mostly E"');
     assert.match(js, /const A = W\.LowiAmpel; if \(!m \|\| !A \|\| typeof A\.pct !== 'function'\) return null;/);
-    assert.match(js, /A\.pct\(m\.md, m\.lvl\)/, 'the contract: LowiAmpel.pct(detail, lvl)');
+    assert.match(js, /A\.pct\(m\.md, m\.lvl, m\.title\)/, 'the contract: LowiAmpel.pct(detail, lvl, name); no number for a snack (1 Jan 2027)');
     assert.match(read('profile-page.css'), /\.pb-stats \{ display: flex; flex-wrap: wrap;/);
     assert.ok(!/pp-stats|pp-stat\b/.test(js + read('profile-page.css')), 'the old row is gone, markup and styles');
 });
 
 test('no letters and no red of the page\'s own: the chip is LowiAmpel.html, nothing else', () => {
     const js = read('profile-page.js'), css = read('profile-page.css');
-    assert.match(js, /return A\.html\(\{ md: m\.md, lvl: m\.lvl \}, \{ size: size \|\| 'xs', word: false, l: lang\(\) \}\) \|\| '';/);
+    assert.match(js, /return A\.html\(\{ md: m\.md, lvl: m\.lvl, name: m\.title \}, \{ size: size \|\| 'xs', word: false, l: lang\(\) \}\) \|\| '';/);
     assert.ok(!/pp-amp|pp-w-|pp-mixbar|pp-me\b/.test(js + css), 'the stand-in letter, the coloured word and the mix bar are gone');
     assert.ok(!/#ff5b4f|#ff453a|#ff9b33/i.test(css), 'no red or orange score colour in the page\'s stylesheet');
     for (const k of ['stepA', 'stepB', 'stepC', 'stepD', 'stepE', 'mix', 'mixA']) assert.ok(!(k in P.TX), k + ' is no longer said');

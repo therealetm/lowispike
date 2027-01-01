@@ -350,11 +350,11 @@
        of its own (20 Dec 2026). Without lowi-ampel the tile shows the photo and the dish name only. */
     function ampHTML(m, size) {
         const A = W.LowiAmpel; if (!m || !A || typeof A.html !== 'function') return '';
-        try { return A.html({ md: m.md, lvl: m.lvl }, { size: size || 'xs', word: false, l: lang() }) || ''; } catch (e) { return ''; }
+        try { return A.html({ md: m.md, lvl: m.lvl, name: m.title }, { size: size || 'xs', word: false, l: lang() }) || ''; } catch (e) { return ''; }
     }
     function pctOf(m) {
         const A = W.LowiAmpel; if (!m || !A || typeof A.pct !== 'function') return null;
-        try { const v = A.pct(m.md, m.lvl); return v === null || v === undefined || v === '' ? null : (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null); } catch (e) { return null; }
+        try { const v = A.pct(m.md, m.lvl, m.title); return v === null || v === undefined || v === '' ? null : (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null); } catch (e) { return null; }
     }
     const hasPct = () => !!(W.LowiAmpel && typeof W.LowiAmpel.pct === 'function');
     /* ---- drawing: the page is ONE bento box (24 Dec 2026, night; DECISIONS.md "the page is one bento box") ----

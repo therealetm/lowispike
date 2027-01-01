@@ -162,18 +162,18 @@ test('the callers hand over their list: the chat (this person\'s meal photos, ne
     assert.match(c, /const pg=W\.LowiMeal\.open\(postOf\(m,ph\),\{at:at\|\|'',fix:fixOf\(m,ph\),list,per:post=>/);
     assert.match(c, /messages\(\)\.forEach\(x=>\{if\(!x\|\|String\(x\.uid\|\|''\)!==String\(m\.uid\|\|''\)\|\|x\.deleted\|\|botMeal\(x\)\)return;/, 'the same person, no bot recipes');
     assert.match(c, /list\.reverse\(\);/, 'newest first');
-    assert.match(c, /st=A&&A\.pct\?A\.pct\(d,ml\.lvl\):null/); assert.ok(!/A\.step\(|st\.word|st\.step/.test(c));
+    assert.match(c, /st=A&&A\.of\?A\.of\(d,ml\.lvl,ml\.name\):null/); /* of() since 1 Jan 2027: the percent, or 'snack' for one plain food */ assert.ok(!/A\.step\(|st\.word|st\.step/.test(c));
     assert.match(c, /st!=null\?A\.label\(st,l\)\+'\.':''/, 'the spoken label of the photo says the percent');
     const fm = R('follow-meals.js');
     assert.match(fm, /const list = \(feed\.list \|\| \[\]\)\.filter\(x => x && x\.id && x\.src\)\.map\(post\);\n\s*return W\.LowiMeal\.open\(post\(c\), \{ list \}\);/);
     assert.ok(!/A\.step\(|fm-pill|levelKey/.test(fm), 'no verdict pill on the Following page');
     assert.ok(!R('follow-meals.css').includes('.fm-pill'));
-    assert.match(R('meal-detail.js'), /A\.pct\(o\.detail, o\.ctx\.lvl\)/, 'For You: the same percent');
+    assert.match(R('meal-detail.js'), /A\.of\(o\.detail, o\.ctx\.lvl\)/, 'For You: the same percent, or Snack');
 });
 
 test('the share picture and its text carry the percent: a ring, the number, the name; no letters', () => {
     const js = R('chat-post-save.js');
-    assert.match(js, /const st = A && A\.pct \? A\.pct\(post\.md, post\.lvl\) : null;\n\s*if \(st != null\) \{/);
+    assert.match(js, /const st = A && A\.of \? A\.of\(post\.md, post\.lvl, post\.title\) : null;\n\s*if \(st === 'snack'\) \{[^\n]*\n\s*else if \(st != null\) \{/);
     assert.match(js, /col = A\.COLORS\[A\.tone\(st\)\]/); assert.match(js, /g\.arc\(cx, sy, r, -Math\.PI \/ 2, -Math\.PI \/ 2 \+ Math\.PI \* 2 \* Math\.min\(1, st \/ 100\)\)/);
     assert.ok(!/A\.STEPS|A\.step\(|st\.word|st\.step|COLORS\[k\]\.seg/.test(js));
     assert.match(js, /st != null \? A\.NAME \+ ' ' \+ A\.text\(st\) : ''/);

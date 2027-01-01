@@ -72,10 +72,10 @@
         if (isBot(p) && !botRoute) return ''; /* a bot recipe post: no details chip; the recipe route draws/handles it once registered */
         const o = ofPost(p); if (!o || !p.id) return '';
         const l = C.lang(), cardShown = !!(p.meta.meal && !p.meta.detail); /* the meal card already shows its blood sugar line: just the hint */
-        const A0 = root.LowiAmpel, s0 = A0 && A0.pct ? A0.pct(o.detail, o.ctx.lvl) : null;
-        if (cardShown) return '<button type="button" class="md-fy md-fy-hint" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(C.t('open', l, { l: s0 != null ? A0.NAME + ' ' + A0.text(s0) : C.t(o.ctx.lvl || 'mid', l) })) + '">' + C.hintHTML(l) + '</button>';
+        const A0 = root.LowiAmpel, s0 = A0 && A0.of ? A0.of(o.detail, o.ctx.lvl) : null;
+        if (cardShown) return '<button type="button" class="md-fy md-fy-hint" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(C.t('open', l, { l: s0 === 'snack' ? A0.text(s0, l) : s0 != null ? A0.NAME + ' ' + A0.text(s0) : C.t(o.ctx.lvl || 'mid', l) })) + '">' + C.hintHTML(l) + '</button>';
         /* 20 Dec 2026: the LOWiSCORE percent (lowi-ampel.js) in place of the insulin-friendly pill; its own spoken label, no word beside it */
-        const A = root.LowiAmpel, s = A && A.pct ? A.pct(o.detail, o.ctx.lvl) : null;
+        const A = root.LowiAmpel, s = A && A.of ? A.of(o.detail, o.ctx.lvl) : null;
         if (s != null) return '<button type="button" class="md-fy md-fy-amp" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(A.label(s, l)) + '">' + A.html(s, { size: 's', l }).replace(' role="img"', '').replace(/ aria-label="[^"]*"/, '') + C.hintHTML(l) + '</button>';
         return '<button type="button" class="md-fy" data-md-post="' + C.esc(p.id) + '" aria-haspopup="dialog" aria-label="' + C.esc(C.t('open', l, { l: C.t(o.ctx.lvl || 'mid', l) })) + '">' + C.chipHTML(o.ctx.lvl, l) + C.hintHTML(l) + '</button>';
     }

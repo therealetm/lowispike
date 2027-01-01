@@ -72,7 +72,7 @@
         iPic: ['Post your food in the Community: 100 % gives {x} XP, 50 % gives {h} XP. Your best photo of the day counts', 'Poste dein Essen in der Community: 100 % geben {x} XP, 50 % geben {h} XP. Dein bestes Foto des Tages zählt', 'Publica tu comida en la comunidad: 100 % da {x} XP, 50 % da {h} XP. Cuenta tu mejor foto del día'],
         iPicNo: ['Pictures without food and AI pictures give no XP', 'Bilder ohne Essen und KI-Bilder geben keine XP', 'Las fotos sin comida y las imágenes de IA no dan XP'],
         /* 30 Dec 2026 (Emmanuel: "one apple is not really a meal ... they just get the point as if they went grocery shopping") */
-        iPicOne: ['Just one ingredient, like an apple, is no meal: {x} XP a day, like shopping', 'Nur eine Zutat, zum Beispiel ein Apfel, ist keine Mahlzeit: {x} XP am Tag, wie Einkaufen', 'Un solo ingrediente, como una manzana, no es una comida: {x} XP al día, como la compra'],
+        iPicOne: ['Just one food, like an apple, is a snack: {x} XP, once a day', 'Nur ein Lebensmittel, zum Beispiel ein Apfel, ist ein Snack: {x} XP, einmal am Tag', 'Un solo alimento, como una manzana, es un tentempié: {x} XP, una vez al día'],
         iBest: ['Beat your best in the game: up to 100 XP more. Reach its top three: 10 XP more', 'Schlag deine Bestleistung im Spiel: bis zu 100 XP mehr. Unter die besten drei: 10 XP mehr', 'Supera tu mejor marca en el juego: hasta 100 XP más. Entra en los tres mejores: 10 XP más'],
         iTieA: ['Same XP: the higher level is ahead', 'Gleiche XP: das höhere Level liegt vorn', 'Mismos XP: va delante el nivel más alto'],
         winA: ['Most XP ever wins. It never starts again', 'Wer je die meisten XP hat, gewinnt. Es beginnt nie neu', 'Gana quien tenga más XP. Nunca se reinicia'],
@@ -112,7 +112,7 @@
         xw_pen: ['Same meal posted twice', 'Zweimal dasselbe Essen', 'La misma comida dos veces'], xw_penback: ['Same meal twice, given back', 'Zweimal dasselbe Essen, zurückbekommen', 'Misma comida dos veces, devueltos'],
         xw_pic: ['Posted a picture', 'Bild gepostet', 'Publicaste una foto'],
         xw_picfood: ['Food photo', 'Essensfoto', 'Foto de comida'],
-        xw_one: ['One ingredient', 'Eine Zutat', 'Un ingrediente'],
+        xw_one: ['Snack', 'Snack', 'Tentempié'], xw_snack: ['Photo counts as a snack', 'Foto zählt als Snack', 'La foto cuenta como tentempié'], xw_snackback: ['Snack photo, given back', 'Snack-Foto, zurückbekommen', 'Foto de tentempié, devueltos'],
         xw_game: ['Played the game', 'Spiel gespielt', 'Jugaste al juego'],
         xw_best: ['New best in the game', 'Neue Bestleistung im Spiel', 'Nuevo récord en el juego'],
         xw_foodphoto: ['Photographed your food', 'Dein Essen fotografiert', 'Fotografiaste tu comida'],
@@ -599,7 +599,7 @@
             '<button type="button" class="rk-lad-x" data-xp="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><div class="rk-xps-b">';
         if (!groups.length) h += '<p class="rk-xps-none">' + esc(tr('xpNone')) + '</p><div class="rk-xps-gx">' + gxHTML() + '</div>';
         h += groups.map(g => '<section class="rk-xps-g"><h4><span>' + esc(g.when === 'today' ? tr('todayX') : g.when === 'yesterday' ? tr('yest') : dDay(new Date(g.ts))) + '</span><b class="num">' + sgn(g.sum) + ' XP</b></h4><ul>' +
-            g.rows.map(e => '<li' + (+e.pen > 0 ? ' class="rk-xps-pen"' : '') + '><time class="num">' + esc(tm(e.ts)) + '</time><span>' + (+e.pen > 0 && !e.back ? '<button type="button" class="rk-xps-go" data-lpp="open" data-lpp-id="' + esc(String(e.eventId || '').replace(/^penalty:|:\d+$/g, '')) + '">' + esc(xpWords(e)) + ' ' + ico('chevron', '', 'rk-chev', '\u203a') + '</button>' : esc(xpWords(e))) + '</span><b class="num">' + (+e.pen > 0 ? (e.back ? '0' : sgn(-e.pen)) : sgn(e.amt)) + '</b></li>').join('') + '</ul></section>').join('');
+            g.rows.map(e => '<li' + (+e.pen > 0 ? ' class="rk-xps-pen"' : '') + '><time class="num">' + esc(tm(e.ts)) + '</time><span>' + (+e.pen > 0 && !e.back && e.src !== 'snack' ? '<button type="button" class="rk-xps-go" data-lpp="open" data-lpp-id="' + esc(String(e.eventId || '').replace(/^penalty:|:\d+$/g, '')) + '">' + esc(xpWords(e)) + ' ' + ico('chevron', '', 'rk-chev', '\u203a') + '</button>' : esc(xpWords(e))) + '</span><b class="num">' + (+e.pen > 0 ? (e.back ? '0' : sgn(-e.pen)) : sgn(e.amt)) + '</b></li>').join('') + '</ul></section>').join('');
         if (groups.shown < groups.total) h += '<p class="rk-lad-foot">' + esc(tr('xpFoot', { n: groups.shown })) + '</p>';
         return h + '</div>';
     }

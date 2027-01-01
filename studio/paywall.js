@@ -14,6 +14,8 @@
    - Before leaving for the door or for Stripe the wish is kept on the phone (localStorage lowi.studio.want, 2 hours): after
      paying they land back in the Studio on the same tab with "You're a member"; when the checkout was started from the app's
      Studio tab, the Studio page sends them back to the app (lowi.studio.reopen tells the app to open the Studio tab).
+   1 Jan 2027 (the owner: "it should be like a mini landing page"): the sheet is a whole page now: headline, a short film, real examples, a box
+   with a little picture per tool, the price, what is free and what is not, questions. Price and button stand in a bar that stays.
    The sheet lives in #mlock, so studio/pages.js closes it with the round Back, the phone's Back and Escape (one step). */
 (function () {
   'use strict';
@@ -45,6 +47,61 @@
     foodLine: ['Food video, copied from {c}', 'Essensvideo, kopiert von {c}', 'Vídeo de comida, copiado de {c}'],
     views: ['{v} views', '{v} Aufrufe', '{v} visualizaciones'],
     end: ['Pay month by month. End it any time, right here in the Studio.', 'Du zahlst Monat für Monat. Kündigen geht jederzeit, direkt hier im Studio.', 'Pagas mes a mes. Puedes cancelar cuando quieras, aquí mismo en el Studio.'],   /* 30 Dec 2026: true since member.js mine() */
+    /* 1 Jan 2027: the pay page (DECISIONS.md "The pay page is a small landing page") */
+    hero: ['One phone. One person. A whole video team.', 'Ein Handy. Ein Mensch. Ein ganzes Videoteam.', 'Un móvil. Una persona. Todo un equipo de vídeo.'],
+    heroS: ['You cook and you talk. The Studio helps with everything else.', 'Du kochst und redest. Das Studio hilft dir bei allem anderen.', 'Tú cocinas y hablas. El Studio te ayuda con todo lo demás.'],
+    film: ['Watch the 24-second film', 'Film ansehen (24 Sekunden)', 'Ver el vídeo: 24 segundos'],
+    filmS: ['It has no sound', 'Er hat keinen Ton', 'No tiene sonido'],
+    again: ['Watch again', 'Nochmal ansehen', 'Ver otra vez'],
+    pause: ['Pause the film', 'Film anhalten', 'Parar el vídeo'],
+    f1: ['You see a video that millions watched.', 'Du siehst ein Video, das Millionen gesehen haben.', 'Ves un vídeo que han visto millones.'],
+    f2: ['Paste the link. The Studio reads every word.', 'Link einfügen. Das Studio liest jedes Wort.', 'Pega el enlace. El Studio lee cada palabra.'],
+    f3: ['You get a text that fits you.', 'Du bekommst einen Text, der zu dir passt.', 'Recibes un texto hecho a tu medida.'],
+    f4: ['Film it yourself. Or let the AI you say it.', 'Film es selbst. Oder lass dein KI-Ich sprechen.', 'Grábalo tú. O deja que hable tu yo de IA.'],
+    f5: ['Film once. Get two videos.', 'Einmal filmen. Zwei Videos bekommen.', 'Graba una vez. Obtén dos vídeos.'],
+    f6: ['You check it. You post it. Nobody else does.', 'Du prüfst es. Du postest es. Sonst niemand.', 'Tú lo revisas. Tú lo publicas. Nadie más.'],
+    three: ['One app for your whole day', 'Eine App für deinen ganzen Tag', 'Una app para todo tu día'],
+    p1: ['Eat well', 'Gut essen', 'Come bien'],
+    p1s: ['Scan, cook, move', 'Scannen, kochen, bewegen', 'Escanea, cocina, muévete'],
+    p2: ['Belong', 'Dazugehören', 'Ten tu grupo'],
+    p2s: ['Chat, friends, ranking', 'Chat, Freunde, Rangliste', 'Chat, amigos, ranking'],
+    p3: ['Be seen', 'Gesehen werden', 'Haz que te vean'],
+    p3s: ['The Creator Studio', 'Das Creator Studio', 'El Creator Studio'],
+    freeT: ['Free', 'Gratis', 'Gratis'],
+    memT: ['Members', 'Mitglieder', 'Miembros'],
+    take: ['What a good video usually takes', 'Was ein gutes Video sonst braucht', 'Lo que suele pedir un buen vídeo'],
+    w1: ['Someone who films', 'Jemand, der filmt', 'Alguien que graba'],
+    w2: ['Someone who cuts', 'Jemand, der schneidet', 'Alguien que edita'],
+    w3: ['Someone who writes', 'Jemand, der schreibt', 'Alguien que escribe'],
+    w4: ['Someone who teaches you', 'Jemand, der es dir beibringt', 'Alguien que te enseña'],
+    now: ['With the Studio: you and your phone.', 'Mit dem Studio: du und dein Handy.', 'Con el Studio: tú y tu móvil.'],
+    day: ['That is about {p} a day.', 'Das sind etwa {p} am Tag.', 'Son unos {p} al día.'],
+    cmp: ['What is free, what is for members', 'Was gratis ist, was für Mitglieder ist', 'Qué es gratis, qué es para miembros'],
+    a0: ['Without an account', 'Ohne Konto', 'Sin cuenta'],
+    a1: ['Play the game with the companion', 'Das Spiel mit dem Begleiter spielen', 'Jugar con el compañero'],
+    a2: ['Look around in the rooms', 'Dich in den Räumen umschauen', 'Mirar por las salas'],
+    a3: ['Open people’s link pages', 'Linkseiten von anderen öffnen', 'Abrir páginas de enlaces de otros'],
+    b0: ['Free account', 'Kostenloses Konto', 'Cuenta gratis'],
+    b1: ['Food photos and the barcode scanner', 'Essensfotos und der Barcode-Scanner', 'Fotos de comida y escáner de códigos'],
+    b2: ['Kitchen, recipes and all widgets', 'Küche, Rezepte und alle Widgets', 'Cocina, recetas y todos los widgets'],
+    b3: ['Chat, For You and the ranking', 'Chat, Für dich und die Rangliste', 'Chat, Para ti y el ranking'],
+    b4: ['Your own link page', 'Deine eigene Linkseite', 'Tu propia página de enlaces'],
+    b5: ['The food video made on your phone', 'Das Essensvideo, gemacht auf deinem Handy', 'El vídeo de comida hecho en tu móvil'],
+    b6: ['Lesson 1 of the School, and a look at the Studio', 'Lektion 1 der School und ein Blick ins Studio', 'La lección 1 de la School y ver el Studio'],
+    c0: ['Member', 'Mitglied', 'Miembro'],
+    c1: ['Everything that is free', 'Alles, was gratis ist', 'Todo lo que es gratis'],
+    c2: ['Every tool of the Studio', 'Jedes Werkzeug im Studio', 'Todas las herramientas del Studio'],
+    c3: ['Every lesson and the Creator Community', 'Alle Lektionen und die Creator Community', 'Todas las lecciones y la comunidad Creator'],
+    c4: ['Four times as much AI every day', 'Viermal so viel KI jeden Tag', 'Cuatro veces más IA cada día'],
+    c5: ['€21 Muse credit every month', '21 € Muse-Guthaben jeden Monat', '21 € de crédito Muse cada mes'],
+    faq: ['Good to know', 'Gut zu wissen', 'Bueno saberlo'],
+    q1: ['Can I stop?', 'Kann ich aufhören?', '¿Puedo dejarlo?'],
+    q2: ['Who makes the videos with my face?', 'Wer macht die Videos mit meinem Gesicht?', '¿Quién hace los vídeos con mi cara?'],
+    r2: ['Your own Muse app. You see pictures first and say yes before it starts.', 'Deine eigene Muse-App. Du siehst erst Bilder und sagst Ja, bevor es losgeht.', 'Tu propia app Muse. Primero ves imágenes y dices sí antes de empezar.'],
+    q3: ['Does it post by itself?', 'Postet es von allein?', '¿Publica solo?'],
+    r3: ['No. Posting is always your tap.', 'Nein. Posten tust immer nur du.', 'No. Publicar siempre es un toque tuyo.'],
+    q4: ['Is it hard to use?', 'Ist es schwer zu bedienen?', '¿Es difícil de usar?'],
+    r4: ['No. It asks you one thing at a time.', 'Nein. Es fragt dich immer nur eine Sache.', 'No. Te pregunta una cosa cada vez.'],
     welcome: ['You’re a member. Go ahead.', 'Du bist Mitglied. Leg los.', 'Ya eres miembro. Adelante.'],
     preview: ['Preview: this is what people see', 'Vorschau: Das sehen die Leute', 'Vista previa: esto es lo que ve la gente']
   };
@@ -74,7 +131,9 @@
     if (!l && c === 27700) l = 29900;
     return {member: c, list: l > c ? l : 0, credit: 21};
   }
-  var core = {CUR: CUR, USE: USE, TX: TX, WANT: WANT, REOPEN: REOPEN, WANT_MS: WANT_MS, price: price, decide: decide, fresh: fresh, tx: tx, framing: framing};
+  /* what a month costs on a day, to the whole euro and never rounded down */
+  function perDay(cents) { var c = Number(cents) || 0; return c > 0 ? Math.ceil(c / 3000) * 100 : 0; }
+  var core = {perDay: perDay, CUR: CUR, USE: USE, TX: TX, WANT: WANT, REOPEN: REOPEN, WANT_MS: WANT_MS, price: price, decide: decide, fresh: fresh, tx: tx, framing: framing};
   if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
   var W = window, D = document, H = D.documentElement;
@@ -96,6 +155,13 @@
     cam: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3z"/>',
     map: '<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>',
     ask: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 4v-4a3 3 0 0 1-3-3z"/>',
+    face: '<circle cx="12" cy="9" r="4.5"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/>',
+    chat: '<path d="M3 5h12v8H8l-3 3v-3H3zM18 9h3v8h-2v3l-3-3h-5v-1"/>',
+    bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+    link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
     cap: '<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6V16c1.4 1.3 3.3 2 5.5 2s4.1-.7 5.5-2v-4.4"/>'
   };
   function ic(n) { return '<svg ' + SVG + '>' + IC[n] + '</svg>'; }
@@ -128,26 +194,71 @@
       '<p class="pw-price"><b>' + esc(mp) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' +   /* the old line "your AI agent is separate" is gone: the credit is inside */
       '<p class="pw-sep">' + esc(tx('credit', L)) + '</p>';
   }
+  /* the app's own painted dishes and its School teacher: no stranger's picture is used here */
+  var PIC = {a: '../fy-img/rb_garlic_yogurt_chicken_box.webp', b: '../fy-img/rb_shirataki_broth_bowl.webp', c: '../fy-img/rb_strawberry_skyr_freeze_pops.webp', d: '../fy-img/rb_zucchini_ribbon_beef_ragout.webp', e: '../fy-img/rb_spiced_beef_lettuce_shells.webp', me: 'school-teacher.webp'};
+  function pic(k) { return '<img src="' + PIC[k] + '" alt="" decoding="async">'; }
+  /* ---- the little pictures, drawn here: they show what each tool does, no person and no stranger's video in them ---- */
+  function shot(k) {
+    var bars = '<i></i><i></i><i></i>', ph = function (c, x) { return '<span class="pp ' + c + '">' + (x || '') + '</span>'; };
+    return '<span class="pw-sh sh-' + k + '" aria-hidden="true">' + ({
+      g1: ph('pp-t', bars + '<i></i>') + ph('pp-t', bars),
+      g2: ph('pp-v', pic('me')) + ph('pp-w', pic('me')),
+      g6: ph('pp-v pp-a', pic('a')) + '<em>' + ic('link') + '</em>' + ph('pp-v pp-b', pic('me')),
+      g3: ph('pp-c', '<i></i><i></i><i></i><i></i><i></i>'),
+      g4: ph('pp-q', bars) + ph('pp-r', bars + '<i></i>'),
+      g5: ph('pp-l', pic('c')) + ph('pp-l', pic('me')) + ph('pp-l', pic('d')),
+      g7: ph('pp-f', pic('b')) + ph('pp-f', pic('c')) + ph('pp-f', pic('d')) + ph('pp-f', pic('e'))
+    }[k] || '') + '</span>';
+  }
+  /* ---- the film: six scenes of four seconds, drawn by the page itself. It plays after a tap, never by itself ---- */
+  var SCENES = 6, SCENE_MS = 4000, FILM = -1, FT = 0, SEEN = false;
+  function scene(n) {
+    var bars = '<i></i><i></i><i></i><i></i>', f = pic('me'), b = pic('a');
+    return '<span class="fs fs' + n + '">' + ['',
+      '<span class="pp pp-v pp-a big">' + b + '</span><b class="fs-n">1.2M</b>',
+      '<span class="fs-link">' + ic('link') + '<i></i></span><span class="pp pp-t big">' + bars + '</span>',
+      '<span class="pp pp-t big">' + bars + bars + '</span><em>' + ic('pen') + '</em>',
+      '<span class="pp pp-v big">' + pic('d') + '<u>' + ic('cam') + '</u></span><span class="pp pp-v pp-b big">' + f + '</span>',
+      '<span class="pp pp-v big">' + f + '</span><span class="pp pp-w big">' + f + '</span>',
+      '<span class="pp pp-v pp-b big">' + f + '</span><em>' + ic('ok') + '</em>'][n] + '</span>';
+  }
+  function filmHTML() {
+    var on = FILM >= 0;
+    return '<button type="button" class="pw-film' + (on ? ' on' : '') + '" data-pw="film" aria-label="' + esc(tx(on ? 'pause' : 'film', L)) + '">' +
+      '<span class="pw-stage" aria-hidden="true">' + (on ? scene(FILM + 1) : '<span class="fs fs0">' + ['b', 'me', 'e'].map(function (k) { return '<span class="pp pp-v big">' + pic(k) + '</span>'; }).join('') + '</span>') + '</span>' +
+      (on ? '<span class="pw-cap" role="status">' + esc(tx('f' + (FILM + 1), L)) + '</span><span class="pw-prog" aria-hidden="true">' + Array.apply(null, Array(SCENES)).map(function (_, k) { return '<i class="' + (k < FILM ? 'was' : k === FILM ? 'is' : '') + '"></i>'; }).join('') + '</span>'
+        : '<span class="pw-play"><i aria-hidden="true">' + ic('play') + '</i><b>' + esc(tx(SEEN ? 'again' : 'film', L)) + '</b><small>' + esc(tx('filmS', L)) + '</small></span>') + '</button>';
+  }
+  function filmPaint() { var m = D.getElementById('mlock'), b = m && m.querySelector('.pw-film'); if (!b) return; var w = D.createElement('div'), f = D.activeElement === b; w.innerHTML = filmHTML(); b.replaceWith(w.firstChild); if (f) { b = m.querySelector('.pw-film'); try { b.focus({preventScroll: true}); } catch (e) { } } }
+  function filmStop() { clearTimeout(FT); FILM = -1; }
+  function filmStep() { clearTimeout(FT); var m = D.getElementById('mlock'); if (!m || m.hidden) { FILM = -1; return; } FILM++; if (FILM >= SCENES) { FILM = -1; SEEN = true; } else FT = setTimeout(filmStep, SCENE_MS); filmPaint(); }
+  function filmTap() { if (FILM >= 0) { filmStop(); filmPaint(); } else filmStep(); }
+
+  function box(c, h, rows, tag) { return '<section class="pw-box ' + c + '"><h3>' + esc(tx(h, L)) + (tag ? '<em>' + esc(tx(tag, L)) + '</em>' : '') + '</h3><ul>' + rows.map(function (k) { return '<li>' + ic('ok') + '<span>' + esc(tx(k, L)) + '</span></li>'; }).join('') + '</ul></section>'; }
   function html() {
     var s = state(), p = price(s.cents, s.currency, L), m = M(), shared = !PREVIEW && KIND !== 'ai' && W.StudioShared && W.StudioShared();
     var sub = shared && m && m.text ? m.text('pBody') : tx(KIND === 'view' ? 'subView' : 'subAi', L);
     var go = m && m.text ? (s.busy ? m.text('opening') : s.done || PREVIEW ? m.text('go') : m.text('checking')) : 'Become a member';
-    var no = m && m.text ? m.text('notNow') : 'Not now';
-    return '<div class="pw-scrim" data-pw="x" aria-hidden="true"></div>' +
-      '<div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwh" aria-describedby="pws">' +
-      '<span class="pw-grab" aria-hidden="true"></span>' +
+    var no = m && m.text ? m.text('notNow') : 'Not now', day = price(perDay(s.cents), s.currency, L), lab = function (k) { return '<h2 class="pw-lab">' + esc(tx(k, L)) + '</h2>'; };
+    /* the bar at the bottom stands still while the page scrolls: price and button are always in view */
+    var bar = '<div class="pw-bar">' + (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') +
+      (p ? '<p class="pw-bp"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' : '') +
+      '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pw-go"' + (PREVIEW ? ' data-pw="x"' : ' data-mg="buy"') + (!PREVIEW && (s.busy || !s.done) ? ' disabled' : '') + '>' + esc(go) + '</button></div>';
+    return '<div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwh" aria-describedby="pws"><div class="pw-scroll">' +
+      '<div class="pw-top"><button type="button" class="ld-btn ld-btn--glass pw-no" data-pw="x">' + esc(no) + '</button></div>' +
       (PREVIEW ? '<p class="pw-pv">' + esc(tx('preview', L)) + '</p>' : '') +
-      '<span class="pw-ic" aria-hidden="true">' + ic('star') + '</span>' +
-      '<h2 id="pwh" class="pw-h">' + esc(tx('title', L)) + '</h2><p id="pws" class="pw-sub">' + esc(sub) + '</p>' +
-      /* 31 Dec 2026: the price and the button first, what is in it below: nobody scrolls to decide, and the tab bar covers no button */
-      priceHTML(s) +
-      '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pw-go"' + (PREVIEW ? ' data-pw="x"' : ' data-mg="buy"') + (!PREVIEW && (s.busy || !s.done) ? ' disabled' : '') + '>' + esc(go) + '</button>' +
-      '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pw-no" data-pw="x">' + esc(no) + '</button>' +
-      (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') +
-      (p ? '<p class="pw-sep pw-end">' + esc(tx('end', L)) + '</p>' : '') +
-      '<p class="pw-lab">' + esc(tx('gets', L)) + '</p><ul class="pw-gets">' +
-      [['pen', 'g1'], ['cam', 'g2'], ['ask', 'g6'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5'], ['ask', 'g7']].map(function (g) { return '<li>' + ic(g[0]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
-      pairsHTML() + '</div>';
+      '<p class="pw-kick">' + ic('star') + '<span>' + esc(tx('title', L)) + '</span></p>' +
+      '<h1 id="pwh" class="pw-h">' + tx('hero', L).replace(/\. /g, '.\n').split('\n').map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(' ') + '</h1><p class="pw-sub">' + esc(tx('heroS', L)) + '</p>' + filmHTML() +
+      '<p id="pws" class="pw-sub pw-free">' + esc(sub) + '</p>' +
+      pairsHTML() +
+      lab('gets') + '<ul class="pw-gets">' +
+      [['pen', 'g1'], ['cam', 'g2'], ['ask', 'g6'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5'], ['ask', 'g7']].map(function (g) { return '<li class="t-' + g[1] + '">' + shot(g[1]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
+      lab('take') + '<div class="pw-take"><ul>' + [['cam', 'w1'], ['map', 'w2'], ['pen', 'w3'], ['cap', 'w4']].map(function (w) { return '<li>' + ic(w[0]) + '<span>' + esc(tx(w[1], L)) + '</span></li>'; }).join('') + '</ul><p>' + esc(tx('now', L)) + '</p></div>' +
+      (p ? '<div class="pw-offer">' + priceHTML(s) + (day ? '<p class="pw-day">' + esc(tx('day', L).replace('{p}', day)) + '</p>' : '') + '</div>' : '') +
+      lab('three') + '<ul class="pw-three">' + [['bowl', 'p1', 'freeT'], ['chat', 'p2', 'freeT'], ['cam', 'p3', 'memT']].map(function (x) { return '<li class="t-' + x[1] + '">' + ic(x[0]) + '<b>' + esc(tx(x[1], L)) + '</b><small>' + esc(tx(x[1] + 's', L)) + '</small><em>' + esc(tx(x[2], L)) + '</em></li>'; }).join('') + '</ul>' +
+      lab('cmp') + '<div class="pw-cmp">' + box('b-a', 'a0', ['a1', 'a2', 'a3'], 'freeT') + box('b-b', 'b0', ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], 'freeT') + box('b-c', 'c0', ['c1', 'c2', 'c3', 'c4', 'c5']) + '</div>' +
+      lab('faq') + '<dl class="pw-faq">' + [['q1', 'end'], ['q2', 'r2'], ['q3', 'r3'], ['q4', 'r4']].map(function (x) { return '<div><dt>' + esc(tx(x[0], L)) + '</dt><dd>' + esc(tx(x[1], L)) + '</dd></div>'; }).join('') + '</dl>' +
+      '</div>' + bar + '</div>';
   }
   function el() {
     var m = D.getElementById('mlock');
@@ -155,15 +266,14 @@
     m.className = 'pw'; m.removeAttribute('data-ld-door');   /* a door's own ground would cover the Studio under the sheet */
     return m;
   }
-  function paint() { var m = D.getElementById('mlock'); if (!m || m.hidden || !m.classList.contains('pw')) return false; var f = D.activeElement && m.contains(D.activeElement) ? (D.activeElement.classList.contains('pw-no') ? '.pw-no' : '.pw-go') : ''; m.innerHTML = html(); if (f) { var b = m.querySelector(f); if (b) try { b.focus({preventScroll: true}); } catch (e) { } } return true; }
+  function paint() { var m = D.getElementById('mlock'); if (!m || m.hidden || !m.classList.contains('pw')) return false; var f = D.activeElement && m.contains(D.activeElement) ? (D.activeElement.classList.contains('pw-no') ? '.pw-no' : '.pw-go') : ''; var sc = m.querySelector('.pw-scroll'), y = sc ? sc.scrollTop : 0, fl = FILM >= 0 && m.querySelector('.pw-film'); m.innerHTML = html(); if (fl) m.querySelector('.pw-film').replaceWith(fl); sc = m.querySelector('.pw-scroll'); if (sc) sc.scrollTop = y; if (f) { var b = m.querySelector(f); if (b) try { b.focus({preventScroll: true}); } catch (e) { } } return true; }
   function open(kind, preview) {
-    KIND = kind === 'view' ? 'view' : 'ai'; PREVIEW = !!preview;
+    KIND = kind === 'view' ? 'view' : 'ai'; PREVIEW = !!preview; filmStop();
     var m = el(); m.innerHTML = html(); m.hidden = false; askPairs();
-    var b = m.querySelector(PREVIEW ? '.pw-no' : '.pw-go'); if (b && b.disabled) b = m.querySelector('.pw-no');
-    if (b) try { b.focus({preventScroll: true}); } catch (e) { }
+    var b = m.querySelector('.pw-card'); b.tabIndex = -1; try { b.focus({preventScroll: true}); } catch (e) { }   /* the page itself: a ring around a button looked like a mistake */
     return true;
   }
-  function close() { var m = D.getElementById('mlock'); if (m && !m.hidden) m.hidden = true; PREVIEW = false; }
+  function close() { var m = D.getElementById('mlock'); if (m && !m.hidden) m.hidden = true; PREVIEW = false; filmStop(); }
   /* the app's one sign-up sheet (one-door.js) lives in the app around the Studio tab: same site, so it can be asked directly */
   function appDoor() {
     try { var P = W.parent; if (!HUB || P === W || !P.LowiOneDoor || !P.LowiOneDoor.open) return false; if (!(P.LowiOneDoor.isOpen && P.LowiOneDoor.isOpen())) P.LowiOneDoor.open({why: 'studio'}); return true; } catch (e) { return false; }
@@ -190,7 +300,8 @@
   }, true);
   D.addEventListener('pointerdown', function () { LAST_TAP = now(); }, true);
   D.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') LAST_TAP = now(); }, true);
-  /* "Not now", the dark area around the card */
+  D.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('#mlock.pw [data-pw="film"]'); if (!x) return; e.preventDefault(); filmTap(); }, false);
+  /* "Not now" */
   D.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('#mlock.pw [data-pw="x"]'); if (!x) return; e.preventDefault(); close(); }, false);
   /* a tap on a remake in the examples plays it here; a second tap pauses */
   D.addEventListener('click', function (e) { var v = e.target.closest && e.target.closest('#mlock.pw video.pw-remake'); if (!v) return; e.preventDefault(); if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }, false);

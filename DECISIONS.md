@@ -6327,3 +6327,19 @@ dark ground (`realm-backdrop.js` leaves it out of `rw-scanworld`). The tools are
 (Snap while the camera reads, the phone's camera otherwise), Shopping list. The Video tile left this screen; filming is in the Studio.
 Paused and "The camera is off" are one box with one big button. While typing, the old X lay on top of the check arrow; it is gone there.
 Styles: block "bento" at the end of `scan-glass.css`; `tests/scan-bento-20270101.test.cjs`.
+
+## 1 Jan 2027: The pay page is a small landing page
+
+Emmanuel: "The wall that you need to pay needs to be way better and way more impressive ... like a mini landing page, with VSL section and so
+many previews and examples ... and then we add our own bento box style." And: "maybe make like a card of everything that you can use for free".
+
+- The Studio's pay sheet (`studio/paywall.js`, `.css`) is a whole page, in this order: a headline of one breath, a 24-second film, the owner's
+  real finished videos beside their originals, one box with a picture per tool, what a good video usually takes, the price (with the price of a
+  day, rounded up), the app's three parts, **what is free without an account, with a free account, and for members**, four short answers.
+- Price and button stand in a bar at the bottom that never scrolls away. Not now is at the top right. Back closes it, as before.
+- The film is drawn by the page itself (six scenes, text, no sound). It plays after a tap, never by itself. A filmed one of the owner can take
+  its place later.
+- Only true sentences: no promise of views or money, no invented prices of other services, no invented members. Pictures: the app's painted
+  dishes and the School's teacher.
+- When something moves between free and paid, `a1` to `c5` in `studio/paywall.js` change in the same commit.
+- Who meets the page, the checkout and the price from the server are unchanged.

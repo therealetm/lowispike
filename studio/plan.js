@@ -25,7 +25,7 @@
   /* the server's answer; at: its clock. An older server sends none: then nothing here pretends to know */
   function took(x, at) {
     if (!x || typeof x !== 'object' || !Array.isArray(x.used)) return; var ms = Date.parse(at || ''); if (ms) SKEW = ms - Date.now();
-    var was = JSON.stringify(X); X = {more: x.more === true, used: x.used}; try { localStorage.setItem(KEY, JSON.stringify({who: who(), x: X})); } catch (e) { } if (JSON.stringify(X) !== was) tell();
+    var was = JSON.stringify(X); X = {more: x.more === true, used: x.used, clips: Array.isArray(x.clips) ? x.clips : null, week: x.week || null}; try { localStorage.setItem(KEY, JSON.stringify({who: who(), x: X})); } catch (e) { } if (JSON.stringify(X) !== was) tell();
   }
   function tell() { paint(); if (W.StudioShelf && W.StudioShelf.redraw) W.StudioShelf.redraw(); var e = D.querySelector('.wk-tile'), w; if (e) { w = D.createElement('div'); w.innerHTML = tileHTML(); if (w.firstChild) e.replaceWith(w.firstChild); } }
   function load(more) {
@@ -36,7 +36,7 @@
      same everywhere. The choice counts at once, the server keeps it. */
   function pickHTML() { var m = get().more; return '<div class="cs-plq"><span id="plQ">' + esc(t('plQ')) + '</span><span class="cs-pls" role="radiogroup" aria-labelledby="plQ">' + [[false, 'plFree'], [true, 'plPro']].map(function (x) { return '<button type="button" role="radio" data-h="planIs" data-k="' + (x[0] ? 1 : 0) + '" aria-checked="' + (m === x[0]) + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</span></div>'; }
   function choose(more) {
-    if (busy || get().more === more) return; var was = X; busy = true; msg = ''; X = {more: more, used: X ? X.used : []}; tell();
+    if (busy || get().more === more) return; var was = X; busy = true; msg = ''; X = {more: more, used: X ? X.used : [], clips: X ? X.clips : null, week: null}; tell();
     load(more).then(function (ok) { busy = false; if (!ok) { X = was; msg = t('hoFail'); if (!body() && S.toast) S.toast(msg); } tell(); });
   }
   function day(ms) { try { return new Date(ms - SKEW).toLocaleDateString(L, {weekday: 'short', day: 'numeric', month: 'short'}); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } }
@@ -81,19 +81,31 @@
   }
   function open() { msg = ''; P.push(PID, {title: t('lmT'), html: '', cls: 'cx-page ho-page', render: function (b) { b.addEventListener('click', tap); }}); paint(); load(); return true; }
 
+  /* 1 Jan 2027: what is known before anything starts (Emmanuel: "Never start a job silently into a known wall"). The hour comes from the front page (StudioShelf) */
+  function hour() { var H2 = W.StudioShelf; return H2 && H2.hour ? H2.hour() : null; }
+  function at(ms) { return C.hmOf(ms / 1000, L, now()); }
+  function lastText(p) { return t('lmUsed', {u: p.seven ? p.seven.sec : p.used}); }
+  function weekLine(p) { return p.full ? '<p class="wk-note wk-full" role="status">' + esc(p.full.back ? t('ahFull', {t: at(p.full.back)}) : t('ahFull0')) + '</p>' : ''; }
+  function aheadHTML(x, p) {
+    var h = p.more ? hour() : null, a = p.full ? null : C.aheadOf(x.clips, h, now()), o = weekLine(p);
+    if (x.parts > C.GEN) o += '<p class="wk-note">' + esc(t('ahPart', {r: Math.ceil(x.parts / C.GEN), m: C.GEN})) + '</p>';
+    if (a) o += '<p class="wk-note">' + esc(a.now ? t('ahNow', {t: at(a.at * 1000)}) : h.n ? t('ahFit', {d: h.n, a: h.max, f: a.fit, t: at(a.at * 1000)}) : t('gnHour', {h: C.HOUR})) + '</p>';
+    return o;
+  }
+
   /* ---------- above Send ---------- need: the seconds of the finished video, 0: not known yet */
   function goHTML() { return ' <button type="button" class="wk-go" data-h="plan">' + esc(t('lmT')) + ' ›</button>'; }
   function lineHTML(need) {
-    var p = get(), f = C.fitOf(p, need); if (!asked) load();
-    return '<p class="rx-fine wk-line' + (known() && need && f.over ? ' is-over' : '') + '">' + esc(!known() || !need ? t('lmSend0') : p.more ? t('lmUse', {x: need}) + ' ' + t('lmUsed', {u: p.used}) : t(f.over ? 'lmSendO' : 'lmSend', {x: need, l: p.left})) + goHTML() + '</p>';
+    var p = get(), f = C.fitOf(p, need), h = p.more ? hour() : null; if (!asked) load();
+    return '<p class="rx-fine wk-line' + (known() && need && f.over ? ' is-over' : '') + '">' + esc(!known() || !need ? t('lmSend0') : p.more ? t('lmUse', {x: need}) + ' ' + lastText(p) + (h ? ' ' + t('ahLine', {d: h.n, a: h.max}) : '') : t(f.over ? 'lmSendO' : 'lmSend', {x: need, l: p.left})) + goHTML() + '</p>' + (known() ? weekLine(p) : '');
   }
 
   /* ---------- the confirm step ---------- o: {sec (the server's secOf), busy, sure, held} -> {html, main, alt}; the taps are handoff.js */
   function cardHTML(o) {
     var p = get(), k = C.okOf(o.sec, p), f = k.fit, over = !f.ok, x = o.sec, b = function (a, label, cls, small) { return '<button type="button" class="ld-btn ld-btn--block ' + cls + (small ? ' wk-two' : '') + '" data-ho="' + a + '"' + (o.busy ? ' disabled' : '') + '><span>' + esc(label) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span></button>'; };
     var h = '<section class="ho-al wk-ask' + (over ? ' is-over' : '') + '"' + (over ? ' role="alert"' : '') + '>' + (over && o.held ? '<p><b>' + esc(t('lmHeld')) + '</b></p>' : '') +
-      '<p class="wk-say">' + (over ? lead(t(f.big ? 'lmBig' : 'lmOver', {x: k.need, l: p.left})) : '<b>' + esc(t('lmUse', {x: k.need})) + '</b> ' + esc(p.more ? t('lmUsed', {u: p.used}) : t('lmAfter', {l: p.left, a: f.after}))) + '</p>' + (over && !p.more ? barHTML(k.need) : '') +
-      (x.parts > 0 && !over ? '<p class="wk-note">' + esc(t(x.parts > 1 ? 'ptAsk' : 'ptAsk1', {a: x.parts, s: (x.plan || []).join(' + ')}) + (x.parts > 1 && !x.tried ? ' ' + t('ptTry') : '')) + '</p>' : '') + (x.six && !over ? '<p class="wk-note">' + esc(t(x.six.moves > x.six.max ? 'gnAll' : 'gnSix', {a: x.six.shots, m: Math.min(x.six.moves, x.six.max), r: x.six.rounds})) + (x.six.moves > C.HOUR ? ' ' + esc(t('gnHour', {h: C.HOUR})) : '') + (x.six.rounds > 1 ? ' ' + esc(t('gnIf')) : '') + '</p>' : x.loop && x.all > x.loop ? '<p class="wk-note">' + esc(t('lmLoopS', {x: x.loop})) + '</p>' : '') + (k.main === 'wait' && f.when ? '<p class="wk-note">' + esc(t('lmWhen', {d: day(f.when)})) + '</p>' : '') +
+      '<p class="wk-say">' + (over ? lead(t(f.big ? 'lmBig' : 'lmOver', {x: k.need, l: p.left})) : '<b>' + esc(t('lmUse', {x: k.need})) + '</b> ' + esc(p.more ? lastText(p) : t('lmAfter', {l: p.left, a: f.after}))) + '</p>' + (over && !p.more ? barHTML(k.need) : '') +
+      (x.parts > 0 && !over ? '<p class="wk-note">' + esc(t(x.parts > 1 ? 'ptAsk' : 'ptAsk1', {a: x.parts, s: (x.plan || []).join(' + ')}) + (x.parts > 1 && !x.tried ? ' ' + t('ptTry') : '')) + '</p>' : '') + (x.six && !over ? '<p class="wk-note">' + esc(t(x.six.moves > x.six.max ? 'gnAll' : 'gnSix', {a: x.six.shots, m: Math.min(x.six.moves, x.six.max), r: x.six.rounds})) + (x.six.rounds > 1 ? ' ' + esc(t('gnIf')) : '') + '</p>' : x.loop && x.all > x.loop ? '<p class="wk-note">' + esc(t('lmLoopS', {x: x.loop})) + '</p>' : '') + (over ? '' : aheadHTML(x, p)) + (k.main === 'wait' && f.when ? '<p class="wk-note">' + esc(t('lmWhen', {d: day(f.when)})) + '</p>' : '') +
       (over ? '<p class="wk-note">' + goHTML() + '</p>' : '') + '</section>';
     if (k.main === 'yes') h += b('yes', t('pvYes'), 'ld-btn--primary'); else if (k.main === 'loop') h += b('loop', t('lmLoop'), 'ld-btn--primary'); else if (k.main === 'short') h += b('short', t('lmShort'), 'ld-btn--primary', t('lmShortS'));
     if (k.alt === 'all') h += b(C.fitOf(p, x.all).ok ? 'all' : 'sureall', o.sure === 'sureall' ? t('lmSure2') : t('lmAll', {x: x.all}), 'ld-btn--glass'); else if (k.alt === 'six') h += b('six', t('gnBest', {m: x.six.max, x: x.six.one}), 'ld-btn--glass'); else if (k.alt === 'loop') h += b('loop', t('lmLoop'), 'ld-btn--glass'); else if (k.alt === 'short') h += b('short', t('lmShort'), 'ld-btn--glass', t('lmShortS'));

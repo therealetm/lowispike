@@ -329,7 +329,9 @@ async function stepOf(uid: string, id: string, o: { stage: string; why: string; 
   if (r?.state === "approved") await begun(uid, id);
   if (!r) { const e = await editSet(uid, id, "step", { step: o.stage === CC.STUCK || CC.EDIT.steps.indexOf(o.stage) >= 0 ? o.stage : "editing", why: o.stage === CC.STUCK ? o.why : "" }); return e && !e.error ? { state: e.state } : null; }      /* 1 Jan 2027: a finished video that is being cut */
   const cap = o.stage === CC.STUCK ? CC.capOf(o.why) as string : ""; if (cap && r) await call("studio_job_cap", { p_uid: uid, p_id: id, p_text: o.why }).catch(() => null); if (cap === "hour" && r) await call("studio_hour_cap", { p_uid: uid, p_left: Number(o.left) > 0 ? Math.round(Number(o.left)) : null }).catch(() => null);      /* 31 Dec 2026: a limit of its video tool, counted with its words; the hour's one is a break and rings nobody */
-  if (r?.tell === true && cap !== "hour") await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: cap ? CC.t("gnNt", l, { m: CC.GEN }) : CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
+  const wk = cap === "week" && r ? await call("studio_week_cap", { p_uid: uid }).catch(() => null) as string | null : null; if (wk && r) r.room = wk;      /* 1 Jan 2027: the limit of seven days: the earliest moment room can come back */
+  if (r?.tell === true && cap === "week") await toPhones(uid, (l) => ({ t: CC.t("gnNtW", l), b: CC.t("gnNtWB", l) })).catch(() => 0);
+  else if (r?.tell === true && cap !== "hour") await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: cap ? CC.t("gnNt", l, { m: CC.GEN }) : CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
   return r;
 }
 /* 31 Dec 2026 (night): "Retry": the assistant looks at a finished video, tells the person in its chat what went wrong and, after the yes there,
@@ -510,6 +512,7 @@ async function clipsIn(uid: string, job: Row, dir: string, ph: string, files: Ro
     const c = CC.partCheckOf(part, x.film) as Row; if (c.missing) return { error: "part_not_checked", why: CC.partAsk(c.missing), bad: { error: "part_not_checked", note: CC.partAsk(c.missing), missing: c.missing } };
     if (c.ok === true) { const r = await call("studio_job_clip", { p_uid: uid, p_id: job.id, p_n: k, p_name: f.name, p_sec: Number(x.film?.sec) || 0, p_of: ps.of }) as Row | null; if (!r || r.error) return { error: String(r?.error || "gone"), why: "Open the job once more." }; }
     const w = await call("studio_job_check", { p_uid: uid, p_id: job.id, p_n: k, p_check: c, p_of: ps.of }) as Row | null; if (!w || w.error) return { error: String(w?.error || "gone"), why: "Open the job once more." };
+    if (c.ok !== true) await call("studio_clip_seen", { p_uid: uid, p_job: job.id, p_n: k, p_sec: Number(x.film?.sec) || 0 }).catch(() => null);      /* it did not fit, but it was made: it counts in the hour and in the week */
     const rt = CC.routeOf(job) as Row | null, say = CC.partSay(c, { n: k, tries: w.tries, long: !!rt && rt.test === true && ps.ok === 0 && Number(rt.max) > CC.PART.proven }, ps.of) as string;
     if (c.ok === true && rt) { const l = CC.learnt({ ...job, talk: await talkOf(uid) }, k, x.film?.sec) as Row | null; if (l) await call("studio_talk_route", { p_uid: uid, p_set: l }).catch(() => null); }      /* how long one clip can really be, for the next video */
     if (c.ok !== true) return { error: "part_does_not_fit", why: say, bad: { error: "part_does_not_fit", part: k, tries: w.tries, tries_at_most: CC.PART.tries, note: say } };
@@ -906,6 +909,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       if (arg("longest") || arg("speaks")) { const r = await routeIn(uid, job, CC.passUrl(URL0, token) as string, { tool: arg("tool"), longest: arg("longest"), speaks: arg("speaks") }); return passOut(r.error ? 422 : 200, r.error ? r : { ok: true, stage, state: job.state, ...r }); }
       const whole = (k: string) => { const v = Math.round(Number(arg(k))); return arg(k) !== "" && Number.isFinite(v) ? v : null; }, left = whole("left_minutes");
       const r = await stepOf(uid, str(job.id), { stage, why: CC.plainOf(arg("why") || arg("reason") || arg("note"), CC.LIMITS.why) as string, left: left == null ? null : left * 60, done: whole("done"), of: whole("of") });
+      if (r && stage === CC.STUCK && CC.capOf(arg("why")) === "week") return passOut(200, { ok: true, stage, state: r.state, ...CC.weekSay(r.room) });
       if (r && stage === CC.STUCK) return passOut(200, { ok: true, stage, state: r.state, shown: CC.capOf(arg("why")) === "hour" ? "The app shows a break and rings nobody. Say when you go on with left_minutes=<minutes>. Come back by yourself then, open this job's address and make what is missing." : "The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Open this address again with your step." });
       return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app.", heartbeat: "Ping again at every step change and at least every " + CC.FILM.tell + " minutes, with fresh minutes left. After 10 silent minutes (or past the minutes you announced) the app says you have stopped.", ...(CC.isAx(job.payload) && job.state === "approved" && !CC.axZoom(job) ? { heartbeat: "Say it again at least every " + CC.AX.tell + " minutes, with the frames that are done." } : {}) }) : passOut(409, { error: "finished", note: "This video is finished already." });
     }
@@ -1064,6 +1068,7 @@ async function app(req: Request): Promise<Response> {
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
         j.clips = CC.clipsOf(j).map((c: Row) => ({ ...c, url: at[me.uid + "/" + j.id + "/" + c.name] || "" }));
+        const pg = (j.progress || null) as Row | null; if (pg && pg.stage === CC.STUCK && CC.capOf(pg.why) === "week") { const w = plan.week as Row | null; j.progress = { ...pg, ...(w ? { until: String(w.back || "") } : { over: true }) }; }      /* 1 Jan 2027: when room can come back, or that it is there again */
         j.talk = talk; const pt = CC.partsShort(j) as Row | null; if (pt) j.parts = pt; if (j.reports) delete (j.reports as Row).checks;      /* 31 Dec 2026: which parts of a talking video have passed */
         j.sec = CC.secOf(j); delete j.talk;      /* 30 Dec 2026: what the finished video uses of the week, and what else can be done */
         /* the spoken text of a preview is for the assistant that finishes the video; since the text picker (30 Dec 2026,

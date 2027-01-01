@@ -28,7 +28,8 @@ test('Free never says more used than there is, and the full week is said', () =>
 });
 test('Power: no invented seconds; clips in one job, clips an hour, and the last 24 hours', () => {
   const t = plain(box(C.planOf({ more: true, used: [{ sec: 292, at: at(5), made: true, pro: true }] }, NOW), null));
-  assert.match(t, new RegExp('no fixed seconds limit shown by ' + C.HELPER.name + '\\. What counts is how many clips you start: up to ' + C.GEN + ' clips in one job, and about ' + C.HOUR + ' clips per hour\\.'));
+  /* 1 Jan 2027, evening: the box says what was measured and that nobody publishes it (before: "no fixed seconds limit shown") */
+  assert.match(t, new RegExp(C.HELPER.name + ' does not publish its limits\\. This is what we measured: up to ' + C.GEN + ' clips in one job and about ' + C.HOUR + ' clips per hour\\.')); assert.match(t, /More than 40 clips have gone through in one week\./);
   assert.ok(!/292|45 seconds|Used this week/.test(t), t); assert.match(t, /24/);
 });
 test('German and Spanish say the same', () => {

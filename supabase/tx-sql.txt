@@ -1,1 +1,0 @@
-supabase/tx/photo_snack_20270101.sql

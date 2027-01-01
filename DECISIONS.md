@@ -6435,3 +6435,18 @@ Never offered under 18, without an age, in pregnancy, or when the good day would
 The Kitchen's page "Your day, two ways" shows it at the top: make it, where it stands, or the finished film playing in place (never by itself). When the meals have changed since, it says so and offers a new one; nothing is made by itself.
 
 **Consequences:** Meals leave the phone only with this tap, and the page and the privacy text say so. Deleting the video deletes them on the server (`studio_day_film_20270101.sql`).
+
+## 1 Jan 2027: The overnight 3D video ("Axiom Animator"), built and hidden until its engine is here
+
+**Decision (Emmanuel, a written order):** a fifth way to make a video: a 3D figure in a world, both made of code, tells the person's text. The assistant renders it on its own machine overnight. It uses no video seconds; its price is tokens and hours, and the app says so before anything starts.
+
+- **Hidden while `studio/connect-core.js` `AX.pack` is empty.** No door is drawn, no listener runs, and the server answers `not_ready`. The engine is ordered in `docs/AXIOM-ENGINE.md`. `AX.pack` gets its version only after the pack was checked and rendered a real video.
+- **Figure and world are chosen once** and kept in the account (`studio_assistant_me.axiom`), with every job. Three ways to a figure: a new one out of three short answers, the person's own colours, or somebody else's (only after "I asked this person and they said yes"). A photo gives three colours on the phone and is never uploaded. The page says it is a figure, not a face. Changing either says that finished videos keep the old one. Nobody is offered the owner's figure.
+- **The drawing in the app is a sketch** of the same settings and is called one. The real look comes with the first pictures, before anything is rendered.
+- **Five worlds, or one sentence.** For a sentence the assistant makes five settings; they are kept only once the person says yes to the pictures.
+- **Pictures and a measured plan come first** (3 or 4 pictures, length, frames, hours). "Render overnight" is the yes. "Always approve" never starts a render, and only one runs at a time.
+- **The bar is frames that are done, never a clock.** 45 quiet minutes are normal here (ten everywhere else), then the page says when it last heard from the assistant. A stop says at which frame.
+- **When it cannot be finished** the person can take the simple version: the same pictures with a slow zoom, called what it is. If the assistant knows that before, the page says so before the yes.
+- The finished page reminds of the "AI-generated" switch. Edit and Retry are not offered for this kind.
+
+**Consequences:** `supabase/tx/studio_axiom_20270101.sql`, `studio/axiom.js`, and the switch-on list in `TICKETS.md` AXIOM-ON.

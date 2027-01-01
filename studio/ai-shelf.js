@@ -36,7 +36,7 @@
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
   function slim(j) {
     var fs = (j.files || []).filter(function (f) { return f && f.kind; }), v = film(fs), p = fs.filter(function (f) { return f.kind === 'image'; })[0];
-    return {lk: C.reviewOf && C.reviewOf(j) || null /* Retry was tapped */, ed: C.editOf && C.editOf(j) || null /* Edit was tapped */, ee: C.editedOf && (C.editedOf(j) || {}).at || '' /* a cut is here */, pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
+    return {xz: !!C.axZoom && C.axZoom(j), xm: ((((j.reports || {}).preview || {}).ax) || {}).minutes || 0 /* an overnight render: its minutes */, lk: C.reviewOf && C.reviewOf(j) || null /* Retry was tapped */, ed: C.editOf && C.editOf(j) || null /* Edit was tapped */, ee: C.editedOf && (C.editedOf(j) || {}).at || '' /* a cut is here */, pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
   }
   function keep() { put('list', {u: WHO, l: JOBS.slice(0, 60), al: AL}); }
   /* just sent to the assistant: the tile is there before the server is asked again */
@@ -49,7 +49,7 @@
   function done(j) { return (C.DONE_STATES || ['ready', 'posted']).indexOf(j.state) >= 0 && (j.video || j.still); }
   function asks(j) { return j.state === 'preview_ready' && j.video; }
   function waits(j) { return j.state === 'queued' || j.state === 'working' || j.state === 'approved'; }
-  function barOf(j) { return C.barOf ? C.barOf({sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null; }
+  function barOf(j) { return C.barOf ? C.barOf({kind: j.kind, minutes: j.xm, zoom: j.xz, sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null; }
   /* what needs the person's OK first, then what is being made right now, then the finished ones, then what waits */
   function list() {
     mine(); var by = function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; };
@@ -149,7 +149,7 @@
     var a = String(s || ''), cut = a.replace(/^\s*(?:[\[({<][^\])}>]{0,24}[\])}>]\s*[:–-]?\s*)+/, ''); if (cut.trim().length >= 3) a = cut;
     return a.replace(/[\[\]{}<>*_#`|]+/g, ' ').replace(/\s+/g, ' ').replace(/^(?:hook|title|titel|título|scene \d+|szene \d+)\s*[:–-]\s*/i, '').replace(/^[\s"'“”„«»‘’:;.,–—-]+/, '').replace(/[\s"“„«»:;,–—-]+$/, '').trim();
   }
-  function nameOf(j) { return tidy(j.title) || t(j.kind === 'talk_video' ? 'talk' : 'food'); }
+  function nameOf(j) { return tidy(j.title) || (j.kind === 'axiom_video' && W.StudioAxiom ? W.StudioAxiom.title() : t(j.kind === 'talk_video' ? 'talk' : 'food')); }
   function tile(j, pics, old) {
     var ask = asks(j), ok = done(j) || ask, u = URLS[j.id] || {}, img = pics[pk(j)] || pics[j.id] || u.p || '', nm = nameOf(j), inner, b = ok ? null : barOf(j), stop = !!(b && b.on && (b.stopped || b.wait || b.silent));
     /* being made: the picture of the preview if there is one, the bar, the step and the running time */

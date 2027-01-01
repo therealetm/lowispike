@@ -1082,3 +1082,8 @@ One number per person and day for everything the app's own AI does at once: a fo
 - `studio_assistant_jobs.payload` with `workflow: 'day-two-ways'`: `day: [{slot: b|l|s|d|x, u: {n, kcal, carbs, eur, min}, f: {...}}]` (2 to 7), `key` (fingerprint of the meals, `eat-core.js` `film()`), `loop`, `me`. Everything else (`shots`, `lines`, `usual`, `friendly`, rules) is rebuilt by `dayJobOf`. Allergies, medicine and blood results are never in it.
 - `studio-mcp` actions (members): `job_create` with `kind: 'day_film'`; `day_film` -> `{film: null | {id, state, key, done, url}}`, the newest one.
 - `studio_job_set(..., 'deleted')` takes `day` and `key` out of the payload.
+### The overnight 3D video (1 Jan 2027, hidden)
+
+- `studio_assistant_me.axiom`: `{figure: {shape, crest, main, second, core, ring, eyes, size}, world: {id} | {id: 'own', say, set?: {ground, sky, light, dust, sculpture}}}`. Set with `me_set {axiom}` (null removes it), read with `me_get`. Checked by `axLook()`.
+- Job `kind: 'axiom_video'`, payload `workflow: 'overnight-3d'`, `text`, `seconds`, `figure`, `world`, `pack`, `mine`, and `way: 'zoom'` after the simple version was chosen. `reports.preview.ax`: `{seconds, frames, minutes, lines: [{text, sculpture, tone}], way?, world?}`, as the assistant measured it.
+- `studio-mcp`: `job_create {kind: 'axiom_video', text, lang, mine}` takes figure and world from the account, never from the call; 409 `not_ready` without an engine. `job_approve` can answer 409 `one_render`. `job_simple {id}` starts the simple version. `progress` takes `done` and `of` as frames.

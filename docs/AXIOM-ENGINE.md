@@ -20,7 +20,8 @@ One folder `studio/axiom/` with this inside:
 | `fonts/` | only fonts whose licence allows passing them on |
 | `LICENSES.md` | where every part comes from and under which licence: your own code, libraries, fonts, and anything that began as somebody else's project |
 
-All of it together under 15 MB. Python 3 with numpy and Pillow, a C compiler and ffmpeg are all it may need.
+The app packs the folder as `studio/axiom/axiom-<version>.zip` and serves it at `https://lowispike.com/studio/axiom/axiom-<version>.zip`; every job names
+the version it needs, so an assistant that has it already does not load it again. All of it together under 15 MB. Python 3 with numpy and Pillow, a C compiler and ffmpeg are all it may need.
 
 ## What must NOT be in it
 
@@ -59,10 +60,15 @@ writes `progress.json`: `{"done":120,"total":438}`. It never starts a second ren
 }
 ```
 
+- The app sends only these settings of a figure, so `figure.json` has to know exactly them: `shape` round, tall, drop or bean; `crest` leaf, flame,
+  horns, fin or none; `eyes` calm, bright or sleepy; `size` 0.8 to 1.2; `ring` true or false; `main`, `second` and `core` as `#rrggbb`. The app draws
+  a flat sketch of them while the person chooses, so the 3D figure has to be recognisable as that sketch (`studio/axiom.js`, `sketch()`).
 - `tone` decides the colour of a line: `normal` gold, `people` blue, `done` green, `warning` red.
 - A sculpture is always made of what the ground of its world is made of: sand, seabed, snow, sugar, light.
-- A world somebody described in their own words comes as `{"id":"own","ground":"...","sky":"...","light":"...","dust":"...","sculpture":"..."}`
-  with the same fields as the files in `worlds/`.
+- A world somebody described in their own words comes as `{"id":"own","say":"a garden after rain","set":{"ground":"#55616d","sky":"#1a2430",
+  "light":"#dfe7ee","dust":"#c9d3da","sculpture":"stone"}}`, with the same five fields as the files in `worlds/`: four colours as `#rrggbb` and one
+  word for what sculptures are made of. The first time `set` is missing: you choose the five settings out of the sentence, put them into `job.json`
+  and send them back with the plan as `world`. Once the person says yes the app keeps them, and every later video gets them.
 - The same `figure` gives the same figure in every video, to the pixel. Nothing about it is random.
 - Captions are exactly the words of `text`, every letter right, also ä ö ü ß ñ ¿ ¡.
 

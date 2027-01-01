@@ -96,7 +96,8 @@ test('food-video: one door in the Studio menu; nobody reads a provider\'s billin
   const HOME = R('studio/home.js'), RC = require('../studio/remix-core.js');
   /* 29 Dec 2026, later: the Studio's two main rows. The talking video (remix) left "More AI" and stands first, then the cooking
      video, then "More AI" (icon credits). Before: row('pfood', ...) + row('aimore', 'remix', ...). */
-  assert.match(HOME, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
+  /* 1 Jan 2027: the overnight video's row stands after it, only while there is an engine */
+  assert.match(HOME, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(W\.StudioAxiom && W\.StudioAxiom\.on\(\) \? row\('axiom', 'film', W\.StudioAxiom\.title\(\), W\.StudioAxiom\.sub\(\)\) : ''\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
   for (const o of [true, false]) for (const c of ['off', 'offv', 'nokey']) for (const p of [undefined, 'fal']) assert.ok(!/Google|key|Schlüssel|clave|billing|Abrechnung|facturación|FAL/.test(['en', 'de', 'es'].map(l => RC.failLine(c, l, o, p)).join(' ')), c);
   assert.doesNotMatch(R('studio/remix.js'), /rx-why/);
 });

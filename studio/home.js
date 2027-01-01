@@ -346,7 +346,7 @@
   }
   function aiRows(group) {
     var FC = W.StudioFoodCore, RC = W.StudioRemixCore, more = aiMoreRows(); if (!FC) return group && more ? aiBox(RC.t('group', L), more) : more;
-    var R = W.StudioRemix, rows = (R && RC ? row('remix', 'remix', R.title(), R.sub()) : '') + row('pfood', 'food', FC.t('rowT', L), FC.t('rowS', L)) + (more ? row('aimore', 'credits', FC.t('moreT', L), FC.t('moreS', L)) : '');
+    var R = W.StudioRemix, rows = (R && RC ? row('remix', 'remix', R.title(), R.sub()) : '') + row('pfood', 'food', FC.t('rowT', L), FC.t('rowS', L)) + (W.StudioAxiom && W.StudioAxiom.on() ? row('axiom', 'film', W.StudioAxiom.title(), W.StudioAxiom.sub()) : '') + (more ? row('aimore', 'credits', FC.t('moreT', L), FC.t('moreS', L)) : '');
     return group ? aiBox(RC ? RC.t('group', L) : 'AI', rows) : rows;
   }
   function aiBox(name, rows) { return '<section class="bx-k-violet st-ai"><div class="bx-h"><h3>' + esc(name) + '</h3></div><div class="bx-g bx-rows">' + rows + '</div></section>'; }
@@ -939,6 +939,7 @@
     if (k === 'connect') return W.StudioConnect && W.StudioConnect.open();
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();
     if (k === 'pfood') return W.StudioAiMedia && W.StudioAiMedia.openFood();
+    if (k === 'axiom') return W.StudioAxiom && W.StudioAxiom.open();   /* 1 Jan 2027: drawn only once there is an engine */
     if (k === 'pcred') return W.StudioAiMedia && W.StudioAiMedia.buy();
     if (k === 'pkey') return W.StudioOwnKey && W.StudioOwnKey.open();
     if (k === 'go') return go();

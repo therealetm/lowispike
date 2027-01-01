@@ -468,3 +468,11 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 - **3. The app tour:** a card with a film (its words need a recording first, `voices/README.md`). The School is about making videos, not about the body: no film there.
 - **4. More films when needed:** `tools/inside-film/README.md` (20 to 30 minutes each on two processor cores). Wanted next: sleep, and vinegar or protein before the meal, each only after its sentence is checked against `world-sci-core.js` sources.
 - **5. Known weak spots of the first four:** "rush" is the softest picture (sugar flatter than in the others); in "move" it takes the sentence to see that it is a muscle. The live places are not tried on a real phone yet.
+
+## AXIOM-ON — switch the overnight 3D video on (1 Jan 2027)
+
+- **Status:** app and server are done and hidden (DECISIONS.md "The overnight 3D video"). Waits for the engine pack (`docs/AXIOM-ENGINE.md`), which the owner has to ask the assistant for.
+- **1. Check the pack:** licences, nobody's figure, names or voice in it, `run.py check` in an empty folder, stop and go on, two figures in two worlds.
+- **2. Serve it:** `studio/axiom/axiom-<version>.zip` and the five world pictures; `studio/axiom.js` shows those pictures instead of the drawn worlds.
+- **3. One real video** from the page to the finished film with a real assistant. Then `AX.pack` and a server deploy of `studio-mcp`.
+- **4. With the same release:** School lesson "Axiom Animator: your overnight video", with the line "Set it going before bed. Post it after breakfast."; ONBOARDING.md and the pay page's list; the privacy page (the figure's settings are kept in the account, the photo is not uploaded).

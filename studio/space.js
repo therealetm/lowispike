@@ -174,7 +174,7 @@
   function doing() {
     var R = W.StudioRemix, A = W.StudioAiMedia, mk = (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '') + (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '');
     var film = '<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red' + (mk ? '' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
-    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks">' + mk + film + '</div></section>';
+    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks">' + mk + film + (W.StudioAxiom && W.StudioAxiom.on() ? '<button type="button" class="bx-t bx-low cs-mk ax-door bx-k-violet" data-h="axiom"><span class="cs-mk-tx"><b>' + esc(W.StudioAxiom.title()) + '</b><small>' + esc(W.StudioAxiom.sub()) + '</small></span></button>' : '') + '</div></section>';
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';

@@ -747,3 +747,6 @@ always the stack: tap a text to put it on the video, × removes it. The same pag
 ### "What I eat in a day" (1 Jan 2027)
 
 Kitchen > "Your day, two ways" > first box: "Make a video of it" opens `studio/day-film.js` over the page (`LowiStudioFrame.day`); Back returns. Later the same box says where the video stands, or plays it. Guests see what belongs to the Creator Studio.
+### "Axiom Animator" (1 Jan 2027, hidden while `AX.pack` is empty)
+
+Studio > "What do you want to make?" > last tile (and a row on the You page) opens `studio/axiom.js`: figure and world, text (typed or taken from a saved video), what it takes, one button. Figure and world are a page each. Then the usual page of a video (`handoff.js`) with the plan, frames instead of steps, "Paused at frame X of Y" and the simple version.

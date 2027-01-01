@@ -3017,3 +3017,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027: the overnight 3D video ("Axiom Animator") is built and hidden until its engine pack arrives (m168, TICKETS AXIOM-ON).
 - 1 Jan 2027, night: the Kitchen is one page of boxes, filled by tapping or by the person's own assistant (`eat-in`), no AI of the app; recipe, cook mode, Shop it (one list) and Fakeaway week are bento (m169).
 - 1 Jan 2027, night: the first 30 new food pictures are in the app (`tools/food-pics.py`, `HAVE` in `eat-pics.js`); 60 to go (m169).
+- 1 Jan 2027, evening: the Kitchen starts with the day as an AI video (brightest box); every meal box has a photo or its own symbol; the Fakeaway week is out of the app, its recipes stay (m170).

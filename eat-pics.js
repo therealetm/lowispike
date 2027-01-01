@@ -15,7 +15,14 @@
         /* the ideas of the cycle page */
         rb_hot_ginger_bone_broth: 'bonebroth', rb_nori_smash_burger_stack: 'norismash', rb_cabbage_egg_okonomiyaki: 'okonomi', rb_tandoori_lettuce_wrap_plate: 'tandoori', rb_jammy_egg_nori_bites: 'noriegg', rb_buffalo_chicken_lettuce_cups: 'buffalo', rb_cauliflower_nacho_smash_tray: 'caulinacho', rb_frischkaese_pepper_pizza_boats: 'pepperpizza', rb_shirataki_carbonara_pull: 'carbonara', rb_chia_cocoa_crunch_cups: 'chiacocoa', rb_cinnamon_baked_yogurt_custard: 'cinnyog'
     };
+    /* what somebody keeps as it is has no better dish and no id: known by its name, in the three languages */
+    const OWN = [['shake', /shake|protein.?(drink|pulver|powder)|batido de prote/i], ['soup', /soup|suppe|sopa|eintopf|broth|br[üu]he|caldo/i], ['salad', /salad|salat|ensalada/i], ['eggs', /\beggs?\b|\beier\b|r[üu]hrei|omelet|huevo|tortilla francesa/i], ['yobowl', /yogh?urt|joghurt|yogur|skyr/i], ['quark', /quark/i], ['almonds', /\bnuts\b|n[üu]sse|almond|mandel|nueces|almendra|frutos secos/i],
+        ['cheeseplate', /cheese|k[äa]se|queso/i], ['coffee', /coffee|kaffee|caf[ée]|espresso|\btea\b|\btee\b|\bt[ée]\b/i], ['lemonwater', /\bwater\b|wasser|\bagua\b/i], ['salmon', /salmon|lachs|salm[óo]n/i], ['plate', /meat|fleisch|carne|steak|chicken|h[äa]hnchen|pollo|fish|fisch|pescado|vegetable|gem[üu]se|verdura/i]];
+    const own = n => { const o = OWN.filter(x => x[1].test(String(n || '')))[0]; return o ? src(o[0]) : ''; };
+    /* the dish's own symbol, shown in the picture's place as long as there is no picture: never the symbol of the meal it replaces */
+    const SIGN = {}, SG = { '\u{1F957}': 'wrapchick doenerbeef doenerhome tabb halbox', '\u{1F35C}': 'konjacveg padthai carbonara', '\u{1F364}': 'cfriedp', '\u{1F963}': 'chia crunch cinnyog', '\u{1F33A}': 'hibiscus', '\u{1F9CA}': 'icedlatte', '\u{1F375}': 'chai matcha', '\u{2615}': 'cocoa bonebroth coffee', '\u{1F354}': 'burgerturkey halburger norismash', '\u{1F355}': 'aubpizza pepperpizza', '\u{1F357}': 'strips', '\u{1F41F}': 'fish fishpan', '\u{1F9C0}': 'mac obatzda caulinacho cheeseplate', '\u{1F36B}': 'pudding chiacocoa', '\u{1F952}': 'cucchips', '\u{1F96C}': 'kale buffalo tandoori', '\u{1F353}': 'pops bark', '\u{1F370}': 'cheesecake tira', '\u{1F35D}': 'bolosoy lasagne vegbolo', '\u{1F33F}': 'pesto', '\u{1F363}': 'sushi', '\u{1F356}': 'schnitzel currywurst', '\u{1F969}': 'patties plate', '\u{1F966}': 'steakcauli', '\u{1F344}': 'risotto', '\u{1F32F}': 'burrito falafel', '\u{1FAD1}': 'lahma', '\u{1F32D}': 'hotdog', '\u{1F372}': 'mashstew soup', '\u{1F330}': 'almonds', '\u{1F95A}': 'cheesecubes noriegg', '\u{1F35B}': 'tofucurry', '\u{1F373}': 'eggwok okonomi', '\u{1F95B}': 'shake' }; Object.keys(SG).forEach(k => SG[k].split(' ').forEach(id => { SIGN[id] = k; }));
+    const sign = id => SIGN[id] || '';
     const src = id => (HAVE.indexOf(id) >= 0 ? 'fy-img/' + id + '.webp' : '');
     const table = () => { const t = {}; Object.keys(OLD).forEach(k => { const s = src(OLD[k]); if (s) t[k] = s; }); return t; };
-    return { HAVE, OLD, src, table };
+    return { HAVE, OLD, OWN, src, sign, own, table };
 });

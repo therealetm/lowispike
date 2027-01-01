@@ -6469,3 +6469,12 @@ The Kitchen's page "Your day, two ways" shows it at the top: make it, where it s
 - **Ingredients have real colour symbols**, not line icons.
 - **Fakeaway week:** day 1 has nothing left over from yesterday, so its lunch is cooked; a week nobody ticked does not end with "done", it starts from the beginning.
 - Prices: "€2.49" in English, "2,49 €" in German and Spanish.
+
+## 1 Jan 2027, evening: The AI video is the star of the Kitchen, and the Fakeaway week is gone
+
+**Status:** Accepted (Emmanuel: "the make an AI video bento box should be kind of highlighted the most, because that's the most special thing about this whole interface"; on the Fakeaway week: "like, it's one more thing ... you can decide ... should we just nuke it and remove it?")
+
+- **The day as an AI video is the first and brightest box** and has the one filled button. The next meal comes second. Only while the film is being made does the next meal take the light back.
+- **The Fakeaway week is out of the app.** The Kitchen already turns every burger, pizza and döner of this very person into a better one; a fixed week beside it was a second answer to the same question. Its recipes stay, they are the better dishes. What somebody ticked stays on their phone. The old shared link still opens the week as a page of its own, with every recipe open, and no longer invites anybody into the app for it.
+- **Every meal box has a picture place.** Photo if there is one, else the dish's symbol in the same size. Never the photo of another dish.
+- **The pictures come from the assistant** (`docs/FOOD-PICTURES.md`, 31 to 96, now also what people keep as it is: salad, shake, coffee, soup, cheese, meat with vegetables). The credits of the other tool did not cover one picture.

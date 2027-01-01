@@ -92,12 +92,13 @@ test('in place under the games bar, not a new page', () => {
   const cg = read('circle-games.js'), css = read('challenge-week.css'), html = read('index.html');
   /* test changed 29 Nov 2026: the challenge left the Circle bar (off) and opens in the kitchen (fridge-kitchen.test.cjs) */
   assert.match(cg, /\{ id: 'challenge', ic: '\\uD83C\\uDFC6', t: \(\) => L\('Challenge', 'Challenge', 'Reto'\), panel: true, off: true \}/);
-  assert.match(cg, /if \(g\.panel && W\.LowiKitchen && W\.LowiKitchen\.openChallenge\) \{ W\.LowiKitchen\.openChallenge\(\); return; \}/);
+  /* changed 1 Jan 2027, evening (the owner on the Fakeaway week: "should we just nuke it and remove it?" - "you can decide"): it is out of the app; its old door is the Kitchen */
+  assert.match(cg, /if \(g\.panel && W\.LowiKitchen\) \{ W\.LowiKitchen\.open\(\); return; \}/);
   assert.match(cg, /if \(cur === 'challenge' && !circle\) cur = 'billard';\n    challengePane\(circle && cur === 'challenge'\);/);
   assert.match(css, /html\.csp-chal #cmPaneChat>#cpRoom/);
   assert.match(css, /\.cwk-pane\{position:fixed;left:0;right:0;z-index:30;top:var\(--csp-top/);
-  assert.match(html, /<script src="faw-core\.js\?v=[^"]+"><\/script>\n<script src="challenge-week\.js\?v=/);
+  assert.match(html, /<script src="faw-core\.js\?v=[^"]+"><\/script>/, 'its recipes are the better dishes of the Kitchen'); assert.ok(!/challenge-week/.test(html) && !/challenge-week/.test(read('sw.js')), 'not loaded');
   /* test changed 8 Nov 2026: the same line now also carries the spoken guides (challenge-voice.test.cjs) */
-  assert.match(read('sw.js'), /STATIC\.push\("challenge-week\.js", "challenge-week\.css", "faw-core\.js", /);
+  assert.match(read('sw.js'), /STATIC\.push\("faw-core\.js", "post-link-core\.js", /);
   assert.match(read('tools/fakeaway/src/build.cjs'), /fs\.writeFileSync\(path\.join\(d, '\.\.', '\.\.', '\.\.', 'faw-core\.js'\), core\);/);
 });

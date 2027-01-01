@@ -3018,3 +3018,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027, night: the Kitchen is one page of boxes, filled by tapping or by the person's own assistant (`eat-in`), no AI of the app; recipe, cook mode, Shop it (one list) and Fakeaway week are bento (m169).
 - 1 Jan 2027, night: the first 30 new food pictures are in the app (`tools/food-pics.py`, `HAVE` in `eat-pics.js`); 60 to go (m169).
 - 1 Jan 2027, evening: the Kitchen starts with the day as an AI video (brightest box); every meal box has a photo or its own symbol; the Fakeaway week is out of the app, its recipes stay (m170).
+- 1 Jan 2027, evening: all 96 food pictures are in the app, every dish of the Kitchen has its photo (m171).

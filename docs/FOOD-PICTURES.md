@@ -19,7 +19,7 @@ Make number 1 first, look at it closely, and take it as the look for all the oth
 
 ## The list
 
-**Numbers 1 to 30 are done and in the app (1 Jan 2027). Make numbers 31 to 96, all of them.** Until then the app shows a symbol in their place, and that looks unfinished. Same table, light and plates as the first 30. Your reference picture: https://lowispike.com/fy-img/doenerbox.webp, open it first. (You can look at any of the 30 that way, for example `bolo` or `fizz`.)
+**All 96 are done and in the app (1 Jan 2027). Nothing to make right now.** A new dish gets the next number below; then make only the numbers after 96, with the same table, light and plates. The look to match: https://lowispike.com/fy-img/doenerbox.webp.
 
 File name = the word in front, for example `doenerbox.jpg`. Go in this order; the first 30 matter most.
 

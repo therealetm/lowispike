@@ -743,3 +743,7 @@ always the stack: tap a text to put it on the video, × removes it. The same pag
 - **From the assistant > finished video, Edit (1 Jan 2027):** "Edit with {assistant}" above Retry (copies the sentence, opens the assistant). After the tap the top of the page says where it stands (paste it, answer its questions, it is cutting, last heard), with Copy again and Do not edit it. When the cut is here: a switch Cut / Original over the video, what was done, and the sound to add in Instagram; Save and Post take the version that is shown.
 - **Studio front page and "What you have left": "Your video seconds" (1 Jan 2027)**: Free / Power picker, what you get, used and left with its bar, what each kind of video costs, the tip, clips this hour. Power: the sentence about clips, this hour, the last 24 hours. One function draws both (`studio/ai-shelf.js` `usedHTML`).
 - **Report message, for the owner (1 Jan 2027)**: under "Same meal again?" a second box "Just a snack?" with "Not a meal", and "It is a meal" to undo. **Meal cards**: one plain food shows "Snack", no ring, no percent (chat, popup, meal page, profile, Following, saved picture).
+
+### "What I eat in a day" (1 Jan 2027)
+
+Kitchen > "Your day, two ways" > first box: "Make a video of it" opens `studio/day-film.js` over the page (`LowiStudioFrame.day`); Back returns. Later the same box says where the video stands, or plays it. Guests see what belongs to the Creator Studio.

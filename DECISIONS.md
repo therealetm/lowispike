@@ -6425,3 +6425,13 @@ many previews and examples ... and then we add our own bento box style." And: "m
 
 ## 1 Jan 2027, evening: The film on the pay page is made by the assistant, its voices are separate
 **Status:** Accepted, waits for the files (owner, 1 Jan 2027.) One silent film and one voice file per language (EN, DE, ES, JA); the page plays the voice of the phone's language, English otherwise, after a tap. The prompt is `docs/STUDIO-FILM.md`.
+
+## 1 Jan 2027: "What I eat in a day", one video of both days
+
+**Status:** Accepted (owner's Kitchen brief, 1 Jan 2027: one before/after video, "Same day, same places, different plate", every item with kcal, carbs, price and time, two totals, through the existing Studio workflow.)
+
+**Decision:** The film is one more kind of Studio job (`day-two-ways`, `connect-core.js` `dayJobOf`), stored as a `food_video`, with the same way as every video: free preview, the person's yes, finished video. `eat-core.js` `film()` picks one real day (at each time of the day the meal that comes most often, plus whatever is there every day, seven at most), because an average day has 0.4 of a pizza in it. So its totals can differ from the average on the page, and the page says "the meals you eat most". The second half is the first half edited: the same picture, only the food is another one. Nobody speaks; every word and number is written by the app and laid on with code; totals are added up on the server from the meals in the film; the end card says that all numbers are estimates.
+Never offered under 18, without an age, in pregnancy, or when the good day would be under 1,200 kcal. The usual day is never made to look ugly or ill.
+The Kitchen's page "Your day, two ways" shows it at the top: make it, where it stands, or the finished film playing in place (never by itself). When the meals have changed since, it says so and offers a new one; nothing is made by itself.
+
+**Consequences:** Meals leave the phone only with this tap, and the page and the privacy text say so. Deleting the video deletes them on the server (`studio_day_film_20270101.sql`).

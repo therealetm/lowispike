@@ -1076,3 +1076,9 @@ One number per person and day for everything the app's own AI does at once: a fo
 ## Edit on a finished video (1 Jan 2027)
 
 `supabase/tx/studio_job_edit_20270101.sql`, service role only: `studio_job_edit(p_uid, p_id, p_what, p_set)`, only for a job in `official_ready`. `ask` writes `reports.edit = {at}` and ends an open Retry; for 24 hours after it `seen`, `step` (`editing`, `uploading`, `stuck` + `why`) and `put` are taken; `off` removes it. `put` adds the file `<uid>/<job>/edited.mp4` (`of: "edited"`) beside the finished one and writes `reports.edited = {at, sec, did, song, song_link}`; `song_link` is only ever an instagram.com or tiktok.com address; without one `song` holds the words to search for. Since the evening of 1 Jan 2027 `done?kind=edited` and `upload_complete` also need `cuts` (`second:reason,...` or `none`), `watched=yes` and `shown=yes` (`editGate`), or the cut is refused with 422 and a note. `studio-mcp`: app action `job_edit {id, on}`, `can.edit`; the link: `put?name=edited.mp4`, `done?kind=edited`; the tool: `upload_complete` with phase `edited`. While Edit is open every video sent to the job counts as the cut, whatever it is called. `jobs_news` says it once with phase `edited<time>`.
+
+### The film of a day (1 Jan 2027)
+
+- `studio_assistant_jobs.payload` with `workflow: 'day-two-ways'`: `day: [{slot: b|l|s|d|x, u: {n, kcal, carbs, eur, min}, f: {...}}]` (2 to 7), `key` (fingerprint of the meals, `eat-core.js` `film()`), `loop`, `me`. Everything else (`shots`, `lines`, `usual`, `friendly`, rules) is rebuilt by `dayJobOf`. Allergies, medicine and blood results are never in it.
+- `studio-mcp` actions (members): `job_create` with `kind: 'day_film'`; `day_film` -> `{film: null | {id, state, key, done, url}}`, the newest one.
+- `studio_job_set(..., 'deleted')` takes `day` and `key` out of the payload.

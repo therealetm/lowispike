@@ -278,6 +278,21 @@
         const ord = { b: 0, l: 1, s: 2, d: 3, x: 4 }; rows.sort((a, b) => ord[a.x.slot] - ord[b.x.slot] || b.x.week - a.x.week);
         return { way, span: DAYS[o.span] ? o.span : 'd', usual: round(us), friendly: round(fr), rows, open };
     }
+    /* ---------- 1 Jan 2027: one real day for the film "What I eat in a day" ----------
+       An average day cannot be filmed (0.4 of a pizza). So: for each time of the day the meal that comes most often, and whatever is there
+       every day, as often as it is eaten. -> {day: [{slot, u: {n, kcal, carbs, eur, min}, f: {...}}], usual, friendly, key} or {why}
+       why: young | age | care (never for anybody growing or pregnant), few (fewer than two meals), little (the good day would be under 1,200 kcal) */
+    function film(p, o) {
+        o = o || {}; const way = o.way || wayOf(p, o.who), MAXD = 7; if (way === 'young') return { why: 'young' }; if (!o.who || o.who.age == null) return { why: 'age' }; if ((p.care || []).indexOf('pregnant') >= 0) return { why: 'care' };
+        const rows = plan(p, Object.assign({}, o, { way, span: 'w' })).rows, top = {}, day = []; rows.forEach(r => { const t = top[r.x.slot]; if (!t || r.x.week > t.x.week) top[r.x.slot] = r; });
+        const pick = rows.filter(r => r.x.week >= 7 || (r.x.slot !== 'x' && top[r.x.slot] === r)), one = (n, v) => ({ n: String(n).slice(0, 60), kcal: Math.round(v.kcal), carbs: Math.round(v.carbs), eur: r2(v.eur), min: Math.round(v.min) });
+        const times = r => Math.max(1, Math.round(r.x.week / 7)), room = () => MAXD - day.length, li = o.li || 0;
+        pick.forEach((r, i) => { const left = pick.length - i - 1; let n = Math.min(times(r), Math.max(1, room() - left)); for (; n > 0 && room() > 0; n--) { const sd = r.side ? r.side.n[li] : ''; day.push({ slot: r.x.slot, u: one(r.x.n, r.now), f: one(r.alt ? r.alt.n[li] + (sd ? ' + ' + sd : '') : r.x.n, r.then) }); } });
+        const sum = k => day.reduce((a, d) => { ['kcal', 'carbs', 'eur', 'min'].forEach(n => { a[n] += d[k][n]; }); return a; }, zero()), us = sum('u'), fr = sum('f'); us.eur = r2(us.eur); fr.eur = r2(fr.eur);
+        if (day.length < 2 || !day.some(d => d.u.n !== d.f.n)) return { why: 'few' }; if (fr.kcal < 1200) return { why: 'little' };
+        let h = 5381; const t = JSON.stringify(day.map(d => [d.slot, d.u.n, d.u.kcal, d.u.carbs, d.f.n, d.f.kcal, d.f.carbs])); for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0;
+        return { day, usual: us, friendly: fr, key: 'd' + h.toString(36) };
+    }
     const slotAt = h => (h < 10.5 ? 'b' : h < 14.5 ? 'l' : h < 17 ? 's' : 'd');
     /* the one next meal: of what this person really eats at this time of day, another one every day, never a drink; the other times of day when there is none */
     function next(p, now, o) {
@@ -320,5 +335,5 @@
         return { text: 'Food spending from a bank file, ' + days + ' days:\n' + l.map(x => x.n + ': ' + x.c + 'x, ' + x.s.toFixed(2) + ' EUR').join('\n'), n: l.length, days };
     }
 
-    return { NO, HOUSE, label, WAYS, SLOTS, A, U, SIDE, TAGS, GROUP, CARE, IRON, DAYS, blank, clean, item, merge, ready, missing, photo, kindOf, ageOf, wayOf, strictOk, alt, fits, swap, others, plan, slotAt, next, week, budget, bank, kinds: Object.keys(U) };
+    return { NO, HOUSE, label, WAYS, SLOTS, A, U, SIDE, TAGS, GROUP, CARE, IRON, DAYS, blank, clean, item, merge, ready, missing, photo, kindOf, ageOf, wayOf, strictOk, alt, fits, swap, others, plan, film, slotAt, next, week, budget, bank, kinds: Object.keys(U) };
 });

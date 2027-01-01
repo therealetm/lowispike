@@ -1957,7 +1957,7 @@ const module = { exports: {} };
      it, nothing else knows it. The preview is single pictures and a plan with measured numbers; the finished video reports frames.
      pack: the version of the engine the app hands out. EMPTY = there is none yet: then nobody sees this and the server takes no such job.
      free, more: the longest video in seconds; frame: seconds one frame takes until a machine has measured it; quiet: silence that is normal */
-  var AX = {kind: 'axiom_video', pack: '', dir: 'https://lowispike.com/studio/axiom/', free: 15, more: 30, least: 4, fps: 30, frame: 25, stills: 3, most: 4, tell: 30, quiet: 45 * 60, text: 600, own: 160,
+  var AX = {kind: 'axiom_video', pack: '1.0.1', dir: 'https://lowispike.com/studio/axiom/', free: 15, more: 30, least: 4, fps: 30, frame: 25, stills: 3, most: 4, tell: 30, quiet: 45 * 60, text: 600, own: 160,
     shape: ['round', 'tall', 'drop', 'bean'], crest: ['leaf', 'flame', 'horns', 'fin', 'none'], eyes: ['calm', 'bright', 'sleepy'], worlds: ['gold-sand', 'deep-ocean', 'snow-night', 'candy', 'neon-roof'], tone: ['normal', 'people', 'done', 'warning']};
   function isAx(p) { return obj(p) && p.workflow === 'overnight-3d'; }
   function hexOf(v) { v = s(v).toLowerCase(); return /^#[0-9a-f]{6}$/.test(v) ? v : ''; }
@@ -2026,7 +2026,7 @@ const module = { exports: {} };
     o.rules = ['THIS VIDEO IS MADE OF CODE, on your own machine, with the engine of payload.engine. Generate no video and no picture: no video seconds, no credits, no money.',
       'THE FIGURE is payload.figure, every setting as it stands. It is this person\u2019s own one and the same in every video. Never another figure, never one you know from somewhere else, never a real face.',
       'THE WORLD is payload.world' + (p.world.id === 'own' ? p.world.set ? ', with the settings in its "set"' : ': the person described it in "say". Make the five settings from that sentence (ground, sky, light, dust as #rrggbb, sculpture as one word for the material) and send them as plan.world' : '') + '. Sculptures are always made of what its ground is made of.',
-      'THE PICTURES come first and are the free preview: cut payload.text into lines, give each line one thing that rises from the ground and a colour (normal gold, people blue, done green, warning red), then run "stills". Three or four pictures, still-1.png to still-4.png.',
+      'THE PICTURES come first and are the free preview: cut payload.text into short lines (up to 40 letters is easy to read), give each line one thing that rises from the ground (a name out of sculptures.json, nothing else exists) and a colour (normal gold, people blue, done green, warning red), then run "stills". Three or four pictures, still-1.png to still-4.png.',
       'THE PLAN goes with them: run "plan", it measures your machine. Send seconds, frames and minutes as it says them, never guessed. It would be too much for your person\u2019s plan or your machine? Say way=zoom: then you make the same pictures with a slow zoom instead, and the app tells them so before they say yes.',
       'NOTHING IS RENDERED before the yes. After it: one render at a time, in ranges. Everything that is finished stays: stopped in the middle, go on behind the last range, never from the start.'];
     return o;
@@ -2039,7 +2039,7 @@ const module = { exports: {} };
       files: 'Open ' + u + '/put?job=' + id + '&name=still-1.png&name=still-2.png for one address each, PUT the bytes there (headers Content-Type and x-upsert: true).'};
     if (!ok) {
       o.steps = ['1. ' + pr + '&stage=picked_up , then get the engine and run its check.', '2. ' + pr + '&stage=images&done=1&of=4 while you make the pictures, at least every ' + FILM.tell + ' minutes. Cannot go on? stage=stuck&why=<one plain sentence in their language>.',
-        '3. Look at every picture and answer payload.check. Send them and the plan: POST JSON to ' + done + ' : {"kind": "preview", "uploaded": ["still-1.png", "still-2.png", "still-3.png"], "checked": "' + AXASK.map(function (c) { return c.key; }).join(',') + '", "plan": {"seconds": 14.6, "frames": 438, "minutes": 181, "lines": [{"text": "...", "sculpture": "bread", "tone": "normal"}]}}',
+        '3. Look at every picture and answer payload.check. Send them and the plan: POST JSON to ' + done + ' : {"kind": "preview", "uploaded": ["still-1.png", "still-2.png", "still-3.png"], "checked": "' + AXASK.map(function (c) { return c.key; }).join(',') + '", "plan": {"seconds": 14.6, "frames": 438, "minutes": 181, "lines": [{"text": "...", "sculpture": "clock", "tone": "normal"}]}}',
         '4. Then look at ' + u + '/status?job=' + id + '&wait=' + PASS.hold + ' by yourself until it says approved. Tell them once: "The pictures are in LOWiSPIKE. Tap Render overnight there and I go on by myself."'];
       o.check = p.check;
     } else {
@@ -2632,6 +2632,7 @@ const module = { exports: {} };
     /* 1 Jan 2027, late (Emmanuel: "overwhelming because of the text ... The focus should be on a timer"): the box on the front page */
     tkW: ['Weekly limit reached', 'Wochenlimit erreicht', 'Límite semanal alcanzado'], tkH: ['Hourly limit reached', 'Stundenlimit erreicht', 'Límite por hora alcanzado'], tkS: ['Seconds used up', 'Sekunden aufgebraucht', 'Segundos gastados'],
     tkTill: ['New videos in, at the earliest', 'Neue Videos frühestens in', 'Como muy pronto, en'], tkTillH: ['New videos in about', 'Neue Videos etwa in', 'Vídeos nuevos en'], tkTillS: ['New seconds in about', 'Neue Sekunden etwa in', 'Segundos nuevos en unos'],
+    tkCode: ['Code animation and Dual camera still work. They use no video credits.', 'Code-Animation und Dual-Kamera gehen trotzdem. Sie kosten kein Video-Guthaben.', 'La animación con código y la cámara dual siguen funcionando. No gastan créditos de vídeo.'],
     tkNo: ['Nobody knows yet when it opens again.', 'Noch weiß niemand, wann es weitergeht.', 'Aún no se sabe cuándo se abre.'], tkGo: ['Ready', 'Bereit', 'Listo'], tkGoS: ['You can make videos now.', 'Du kannst jetzt Videos machen.', 'Ya puedes hacer vídeos.'], tkLeft: ['{l} seconds left this week', 'Noch {l} Sekunden diese Woche', 'Quedan {l} segundos esta semana'],
     tkd: ['days', 'Tage', 'días'], tkd1: ['day', 'Tag', 'día'], tkh: ['hours', 'Std.', 'horas'], tkm: ['min', 'Min.', 'min'], tks: ['sec', 'Sek.', 'seg'], tkBack: ['New videos in', 'Neue Videos in', 'Vídeos nuevos en'], tk7: ['{c} clips in 7 days', '{c} Clips in 7 Tagen', '{c} clips en 7 días'],
     wkOut: ['{c} of them made in {n} outside this app.', '{c} davon in {n} gemacht, nicht über diese App.', '{c} de ellos hechos en {n}, fuera de esta app.'],

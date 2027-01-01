@@ -469,9 +469,9 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 - **4. More films when needed:** `tools/inside-film/README.md` (20 to 30 minutes each on two processor cores). Wanted next: sleep, and vinegar or protein before the meal, each only after its sentence is checked against `world-sci-core.js` sources.
 - **5. Known weak spots of the first four:** "rush" is the softest picture (sugar flatter than in the others); in "move" it takes the sentence to see that it is a muscle. The live places are not tried on a real phone yet.
 
-## AXIOM-ON — switch the overnight 3D video on (1 Jan 2027)
+## AXIOM-ON — the overnight 3D video is on (1 Jan 2027, night); what is left
 
-- **Status:** app and server are done and hidden (DECISIONS.md "The overnight 3D video"). Waits for the engine pack (`docs/AXIOM-ENGINE.md`), which the owner has to ask the assistant for.
+- **Status:** live as "Code animation" with engine 1.0.1 (the owner had it shown before point 3). Points 1 and 2 are done. Open: 3, the lesson of 4, and real sculptures for food: the engine has no bread and no jar (it raised a book and a tower for them), so those two names are not offered.
 - **1. Check the pack:** licences, nobody's figure, names or voice in it, `run.py check` in an empty folder, stop and go on, two figures in two worlds.
 - **2. Serve it:** `studio/axiom/axiom-<version>.zip` and the five world pictures; `studio/axiom.js` shows those pictures instead of the drawn worlds.
 - **3. One real video** from the page to the finished film with a real assistant. Then `AX.pack` and a server deploy of `studio-mcp`.

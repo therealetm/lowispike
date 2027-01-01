@@ -6542,3 +6542,13 @@ The owner: "I don't want to do anything manually. I can approve you to do everyt
 - **A clock only for a moment that is known.** The week's moment is called "at the earliest". Nobody knows it: a sentence, no clock. At zero the app asks how it stands now; it never claims that there is room.
 - **The same clock wherever the pause stands:** the card on top, the page of the video, the line under "More" (Power had three full bars there beside a used-up week).
 - Supersedes the order and the content of the box in "'Your video seconds', each plan with its own numbers only"; the numbers themselves stay as decided there.
+
+## 1 Jan 2027 (night): Code animation is here, and Dual camera is the round button in the middle
+
+**Status:** Accepted (the owner's written order: "unhide the Code Animator and place it right").
+
+- **The engine came** (branch `axiom-engine-pack-20270101`, text files only). Before it went live it was run here with two figures in two worlds. Fixed as 1.0.1: a long caption ran off both edges, the horizon was brown in every world, and a render stopped while a frame was being written left a broken frame for good. The two fonts and the five world pictures that were missing are in. `tools/axiom-zip.py` packs it; a changed engine gets a new version.
+- **Front page:** four equal boxes (Cooking, Talking, Text, Code animation at the bottom right) and one round button where they meet: Dual camera, with its red record circle and its name. It is the only round thing in the box. Nothing written in a box lies under it. Supersedes the place of the camera in "One screen, and a timer".
+- **Words (his):** "Code animation", "AI builds it from code - no video credits used" (with his long dash on the tile), "Set it going, wake up to it." Never a promise of minutes.
+- **The page is one page:** figure, the five worlds or your own sentence, the text, what it takes. The worlds are real pictures of the engine, and the sketch of the figure looks like the engine's figure. There is always a plain figure to begin with; nobody has to choose one first.
+- **A used-up week does not stop it**, and the page behind "Read more" says so.

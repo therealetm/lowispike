@@ -161,6 +161,7 @@
   var MKI = {
     talk: '<svg ' + SV + '><circle cx="9" cy="8" r="4"/><path d="M2.5 20c.6-3.800 3.200-5.800 6.500-5.800s5.900 2 6.500 5.800"/><path d="M17 6.500a4 4 0 0 1 0 4M19.600 4.500a7 7 0 0 1 0 8"/></svg>',
     text: '<svg ' + SV + '><rect x="5" y="2.500" width="14" height="19" rx="3"/><path d="M8.500 13h7M8.500 16.500h4.500M12 6v4M10 6h4"/></svg>',
+    code: '<svg ' + SV + '><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 4.500l-3 15"/></svg>',
     food: '<svg ' + SV + '><path d="M3 11h18a9 9 0 0 1-5.500 8.300V21h-7v-1.700A9 9 0 0 1 3 11z"/><path d="M8.500 7.500c-1-1.200 1-2.300 0-3.500M12.500 7.500c-1-1.200 1-2.300 0-3.500M16.500 7.500c-1-1.200 1-2.300 0-3.500"/></svg>'
   };
   /* 29 Dec 2026, night: the page is a bento box (../bento.css; Emmanuel: "you actually want the bento box design everywhere"). The three
@@ -173,8 +174,12 @@
      week, the text helper, your AI, how the Studio works). */
   function doing() {
     var R = W.StudioRemix, A = W.StudioAiMedia, mk = (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '') + (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '');
-    var film = '<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red' + (mk ? '' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
-    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks">' + mk + film + (W.StudioAxiom && W.StudioAxiom.on() ? '<button type="button" class="bx-t bx-low cs-mk ax-door bx-k-violet" data-h="axiom"><span class="cs-mk-tx"><b>' + esc(W.StudioAxiom.title()) + '</b><small>' + esc(W.StudioAxiom.sub()) + '</small></span></button>' : '') + '</div></section>';
+    /* 1 Jan 2027 (night) (Emmanuel, with the engine: "The Code Animator goes where Dual camera is now ... Dual camera moves into the middle round"): four
+       equal boxes and one round button in the middle, the only round thing in the box */
+    var X = mk && W.StudioAxiom && W.StudioAxiom.on() ? W.StudioAxiom : null;
+    var code = X ? '<button type="button" class="bx-t bx-3 cs-mk ax-door bx-k-violet" data-h="axiom"><span class="bx-i cs-mk-i" aria-hidden="true">' + MKI.code + '</span><span class="cs-mk-tx"><b>' + esc(X.title()) + '</b><small>' + esc(X.sub()) + '</small></span></button>' : '';
+    var film = X ? '<button type="button" class="cs-round" data-h="camgo" aria-label="' + esc(t('film') + '. ' + t('filmS')) + '"><span class="cs-rec" aria-hidden="true"><span></span></span><b aria-hidden="true">' + esc(t('film')) + '</b></button>' : '<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red' + (mk ? '' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
+    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks' + (X ? ' is-five' : '') + '">' + mk + code + film + '</div></section>';
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';

@@ -1,7 +1,7 @@
 'use strict';
 /* tests/axiom-20270101.test.cjs: "Axiom Animator" (DECISIONS.md "The overnight 3D video"). A figure and a world made of code, free pictures and
    a measured plan first, one render at a time, frames instead of a clock, a simple version when it cannot be finished. Hidden everywhere while
-   connect-core.js AX.pack is empty. Checked: the rules, the real function file against tests/studio-world.cjs, the pages' source. */
+   connect-core.js AX.pack is empty (until the night of 1 Jan 2027: then the engine came, and the owner had it shown as "Code animation"). Checked: the rules, the real function file against tests/studio-world.cjs, the pages' source. */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), C = require('../studio/connect-core.js');
 const { world, withWorld, mp4, JPG, LENA } = require('./studio-world.cjs'), WHO = 'session.lena.x', WEB = 'https://cdn.lena-kocht.example', enc = encodeURIComponent;
@@ -12,9 +12,9 @@ const job = more => Object.assign({ kind: 'axiom_video', state: 'approved', crea
 /* the function file has its own copy of the core: the engine is switched on in that one, for one test */
 const edge = async () => (await import(require('url').pathToFileURL(path.join(__dirname, '..', 'supabase/functions/studio-mcp/connect-core.ts')).href)).default;
 
-test('hidden: no engine in the release, so no page, no door and no job', async () => {
-  assert.equal(C.AX.pack, ''); const db = world(); db.me[LENA] = { photos: [], voice: {}, sample: null, used: null, axiom: LOOK };
-  await withWorld(db, async ({ app }) => { const r = await app(WHO, { action: 'job_create', kind: 'axiom_video', text: TEXT }); assert.deepEqual([r.status, r.j.error], [409, 'not_ready']); assert.equal(db.jobs.length, 0); assert.equal((await app(WHO, { action: 'jobs_list' })).j?.can?.axiom || false, false); });
+test('without an engine: no page, no door and no job (the switch stays)', async () => {
+  const E = await edge(), was = E.AX.pack; E.AX.pack = ''; const db = world(); db.me[LENA] = { photos: [], voice: {}, sample: null, used: null, axiom: LOOK };
+  try { await withWorld(db, async ({ app }) => { const r = await app(WHO, { action: 'job_create', kind: 'axiom_video', text: TEXT }); assert.deepEqual([r.status, r.j.error], [409, 'not_ready']); assert.equal(db.jobs.length, 0); assert.equal((await app(WHO, { action: 'jobs_list' })).j?.can?.axiom || false, false); }); } finally { E.AX.pack = was; }
   for (const f of ['studio/home.js', 'studio/space.js']) assert.match(R(f), /W\.StudioAxiom && W\.StudioAxiom\.on\(\) \?/); assert.match(R('studio/axiom.js'), /function on\(\) \{ return !!AX\.pack; \}/); assert.match(R('studio/axiom.js'), /function open\(\) \{\s*if \(!on\(\)\) return false;/);
 });
 test('the figure and the world: only known settings, three different ones to choose from, colours are colours', () => {
@@ -69,9 +69,9 @@ test('"a picture is wrong" speaks of the figure, not of a photographed person', 
   const o = C.passDoc ? C.jobItem(job({ id: 'j', state: 'queued', title: 'x', payload: { ...C.axJobOf({ text: TEXT }, { look: LOOK, pack: '1.0.0' }) }, reports: { change: { n: 1, at: at(5), why: ['pics'] } } })) : null; assert.match(JSON.stringify(o.change), /LOOK AT EVERY PICTURE AGAIN/); assert.doesNotMatch(JSON.stringify(o.change), /teeth|photographed/);
 });
 test('the pages: three languages, {n} instead of a name, the cost in plain words, a sketch said to be one, the photo stays here', () => {
-  const box = { window: null, document: { addEventListener() {} } }; box.window = { STUDIO: { L: 'en', esc: x => String(x) }, StudioConnectCore: C, StudioPages: {}, StudioConnect: {} }; vm.runInNewContext(R('studio/axiom.js'), box); const A = box.window.StudioAxiom, T = A._T; assert.equal(A.on(), false); assert.equal(A.open(), false);
-  for (const k of Object.keys(T)) { assert.equal(T[k].length, 3, k); const v = [...T[k]].map(x => (x.match(/\{\w+\}/g) || []).sort().join()); assert.equal(new Set(v).size, 1, k); assert.doesNotMatch([...T[k]].join(' '), /—|!|muse|assistant|queue|MCP/i, k); }
-  assert.match(T.c1[0], /No video seconds\. It never hits the video limit/); assert.match(T.c3[0], /evening\. Post it in the morning/); assert.match(T.free[0], /one short video a week/); assert.match(T.perm[0], /asked this person/); assert.match(T.label[0], /AI-generated/); assert.match(T.sk[0], /sketch/);
+  const box = { window: null, document: { addEventListener() {} } }; box.window = { STUDIO: { L: 'en', esc: x => String(x) }, StudioConnectCore: C, StudioPages: {}, StudioConnect: {} }; vm.runInNewContext(R('studio/axiom.js'), box); const A = box.window.StudioAxiom, T = A._T; assert.equal(A.on(), true); C.AX.pack = ''; assert.equal(A.on(), false); assert.equal(A.open(), false); C.AX.pack = '1.0.1';
+  for (const k of Object.keys(T)) { assert.equal(T[k].length, 3, k); const v = [...T[k]].map(x => (x.match(/\{\w+\}/g) || []).sort().join()); assert.equal(new Set(v).size, 1, k); assert.doesNotMatch([...T[k]].join(' ').replace('code — no', '') /* the owner's own words on the tile */, /—|!|muse|assistant|queue|MCP/i, k); }
+  assert.match(T.c1[0], /No video credits used\. Your video limit does not count here/); assert.match(T.c3[0], /start it in the evening/); assert.match(T.free[0], /one short video a week/); assert.match(T.perm[0], /asked this person/); assert.match(T.label[0], /AI-generated/); assert.match(T.sk[0], /sketch/);
   for (const w of C.AX.worlds.concat(['own'])) assert.ok(T[w], w); for (const c of C.AX.crest) assert.ok(T[c], c); assert.match(A._sketch(FIG, { id: 'candy' }), /^<svg[\s\S]*<\/svg>$/); assert.doesNotMatch(A._sketch(FIG, { id: 'candy' }), /NaN|undefined/);
   const js = R('studio/axiom.js'); assert.doesNotMatch(js, /upload|FormData|toDataURL|toBlob/, 'the photo is never sent'); assert.doesNotMatch(R('studio/axiom.css'), /border-radius:(50%|999)/);
   const ho = R('studio/handoff.js'); assert.match(ho, /AXP\(j\) \? AXP\(j\)\.note\(\)/); assert.match(ho, /'one_render' && AXP\(j\)/); assert.match(ho, /action: 'job_simple'/);
@@ -79,4 +79,16 @@ test('the pages: three languages, {n} instead of a name, the cost in plain words
 test('the database: closed to phones, one render behind a lock, and the rooms of the repo name the engine order', () => {
   const q = R('supabase/tx/studio_axiom_20270101.sql'); assert.match(q, /revoke all on function public\.studio_job_simple\(uuid,uuid\) from public, anon, authenticated/); assert.match(q, /pg_advisory_xact_lock/); assert.match(q, /'error','one_render'/); assert.equal((q.match(/^create or replace function/gm) || []).length, (q.match(/^revoke all on function/gm) || []).length); assert.match(R('tools/e2e/studio-world.mjs'), /'studio_axiom_20270101\.sql'/);
   const d = R('docs/AXIOM-ENGINE.md'); for (const k of [...C.AX.shape, ...C.AX.crest, ...C.AX.eyes, ...C.AX.worlds]) assert.ok(d.includes(k), 'the order for the engine names ' + k);
+});
+/* 1 Jan 2027 (night) (Emmanuel: "Land it live, then unhide the Animator ... The Code Animator goes where Dual camera is now. Dual camera moves into the middle round") */
+test('the engine is here: its version, the packed file and the folder are the same thing; five worlds have a picture', () => {
+  const D = path.join(__dirname, '..', 'studio', 'axiom'), v = R('studio/axiom/VERSION').trim(); assert.equal(C.AX.pack, v); const z = fs.readFileSync(path.join(D, 'axiom-' + v + '.zip')); assert.equal(fs.readdirSync(D).filter(f => f.endsWith('.zip')).length, 1); assert.ok(z.length < 15e6);
+  const zlib = require('node:zlib'), got = {}; let at = z.readUInt32LE(z.length - 6); while (z.readUInt32LE(at) === 0x02014b50) { const n = z.readUInt16LE(at + 28), size = z.readUInt32LE(at + 20), how = z.readUInt16LE(at + 10), lo = z.readUInt32LE(at + 42), name = z.toString('utf8', at + 46, at + 46 + n), from = lo + 30 + z.readUInt16LE(lo + 26) + z.readUInt16LE(lo + 28), raw = z.subarray(from, from + size); got[name] = how ? zlib.inflateRawSync(raw) : raw; at += 46 + n + z.readUInt16LE(at + 30) + z.readUInt16LE(at + 32); }
+  for (const f of ['run.py', 'README.md', 'LICENSES.md', 'VERSION', 'figure.json', 'sculptures.json', 'engine/sand.c', 'engine/raymarch.c', 'engine/nanites.py', 'engine/storybuild.py', 'engine/comp_head.py', 'fonts/Anton-Regular.ttf', 'fonts/Montserrat.ttf', 'fonts/OFL-Anton.txt', 'fonts/OFL-Montserrat.txt', ...C.AX.worlds.flatMap(w => ['worlds/' + w + '.json', 'worlds/' + w + '.webp'])]) assert.ok(got['axiom-' + v + '/' + f] && got['axiom-' + v + '/' + f].equals(fs.readFileSync(path.join(D, f))), f + ': run tools/axiom-zip.py');
+  const q = JSON.parse(R('studio/axiom/figure.json')).settings; assert.deepEqual(q.shape.values, C.AX.shape); assert.deepEqual([...q.crest.values].sort(), [...C.AX.crest].sort()); assert.deepEqual(q.eyes.values, C.AX.eyes); const names = Object.keys(JSON.parse(R('studio/axiom/sculptures.json')).sculptures); assert.ok(names.length > 15 && !names.includes('bread') && !names.includes('jar'), 'only what the engine really raises'); assert.ok(names.includes(/"sculpture": "(\w+)"/.exec(R('studio/connect-core.js'))[1]));
+});
+test('the front page: four boxes, the code animation at the bottom right, and the camera is the one round thing in the middle', () => {
+  const s = R('studio/space.js'), css = R('studio/hub.css'); assert.match(s, /cs-mks' \+ \(X \? ' is-five' : ''\) \+ '">' \+ mk \+ code \+ film/); assert.match(s, /class=\\?"cs-round\\?" data-h=\\?"camgo\\?"/); assert.match(css, /\.cs-round\{position:absolute;left:50%;top:50%/);
+  const box = { window: null, document: { addEventListener() {} } }; box.window = { STUDIO: { L: 'en', esc: x => String(x) }, StudioConnectCore: C, StudioPages: {}, StudioConnect: {} }; vm.runInNewContext(R('studio/axiom.js'), box); const A = box.window.StudioAxiom;
+  assert.equal(A.title(), 'Code animation'); assert.equal(A.sub(), 'AI builds it from code \u2014 no video credits used'); assert.equal(A._T.night[0], 'Set it going, wake up to it.'); assert.doesNotMatch(Object.values(A._T).map(x => x[0]).join(' '), /in minutes|a few minutes/); for (const w of C.AX.worlds) assert.match(A._sketch(null, { id: w }), new RegExp('axiom/worlds/' + w + '\\.webp'));
 });

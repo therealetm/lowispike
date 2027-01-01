@@ -1,0 +1,29 @@
+{
+ "sculptures": {
+  "city": "the built world around us: streets, shops and systems",
+  "controller": "play and games: the things that grab our attention",
+  "lifter": "strength and effort: carrying something heavy well",
+  "pair": "two people together: help, family, doing it not alone",
+  "calendar": "time passing: days, weeks, a plan you can see",
+  "runners": "many people moving at once: a crowd, a trend, everyone doing it",
+  "clock": "a moment in time: waiting, timing, how long things take",
+  "lane": "one clear path forward among many",
+  "two": "a simple choice between two things",
+  "sitter": "rest: sitting down, pausing, doing nothing for a moment",
+  "sinker": "something going down: weight, mood, a number dropping",
+  "runner_big": "one person running ahead: starting, leading, going first",
+  "sun": "light and morning: a new day, energy, waking up",
+  "tower": "something built up high over time: habits stacking",
+  "grid30": "a month at a glance: thirty days in a grid",
+  "runners_back": "people coming back: returning, relapse, trying again",
+  "road": "a journey: the way from where you are to where you want to be",
+  "speech": "saying something: a voice, a message, speaking up",
+  "target": "a goal: the one thing you are aiming at",
+  "book": "knowledge: learning, reading, being told how it works",
+  "heart": "love and health: the body, the heart, what matters most"
+ },
+ "aliases": {
+  "bread": "book",
+  "jar": "tower"
+ }
+}

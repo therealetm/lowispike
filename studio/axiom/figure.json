@@ -1,0 +1,75 @@
+{
+ "about": "Every setting of a figure the app may send, with its allowed values. The same figure settings always give the same figure, to the pixel.",
+ "defaults": {
+  "shape": "round",
+  "crest": "fin",
+  "main": "#1b2430",
+  "second": "#5eead4",
+  "core": "#ffd27a",
+  "ring": true,
+  "eyes": "calm",
+  "size": 1.0
+ },
+ "settings": {
+  "shape": {
+   "values": [
+    "round",
+    "tall",
+    "drop",
+    "bean"
+   ],
+   "default": "round",
+   "meaning": "the body shape of the figure"
+  },
+  "crest": {
+   "values": [
+    "leaf",
+    "flame",
+    "horns",
+    "fin",
+    "none"
+   ],
+   "default": "fin",
+   "meaning": "what grows on top of the head"
+  },
+  "main": {
+   "type": "colour",
+   "format": "#rrggbb",
+   "default": "#1b2430",
+   "meaning": "the body colour"
+  },
+  "second": {
+   "type": "colour",
+   "format": "#rrggbb",
+   "default": "#5eead4",
+   "meaning": "the accent colour: rings, seam and the glow of the face"
+  },
+  "core": {
+   "type": "colour",
+   "format": "#rrggbb",
+   "default": "#ffd27a",
+   "meaning": "the colour of the glowing core in the chest"
+  },
+  "ring": {
+   "type": "boolean",
+   "default": true,
+   "meaning": "the two glowing rings under the figure"
+  },
+  "eyes": {
+   "values": [
+    "calm",
+    "bright",
+    "sleepy"
+   ],
+   "default": "calm",
+   "meaning": "how wide the eyes sit"
+  },
+  "size": {
+   "type": "number",
+   "min": 0.8,
+   "max": 1.2,
+   "default": 1.0,
+   "meaning": "overall scale of the figure"
+  }
+ }
+}

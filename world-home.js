@@ -1137,12 +1137,12 @@
        a quick "hey", a giggle when tickled (several taps fast), "slow down" if you keep poking, and lines that follow her energy. */
     const PET = {
         hey: [['Hey!', 'Hey!', '¡Hola!'], ['Hi you', 'Hallo du', 'Hola, tú'], ['Oh, hello!', 'Oh, hallo!', '¡Oh, hola!']],
-        tickle: [['Hihi, that tickles!', 'Hihi, das kitzelt!', '¡Jiji, me haces cosquillas!'], ['Hahaha, stop it!', 'Hahaha, hör auf!', '¡Jajaja, para!']],
-        slow: [['Slow down!', 'Langsam!', '¡Más despacio!'], ['Whoa, easy there', 'Hey, sachte', 'Eh, con calma']],
-        thriving: [['I feel amazing today', 'Ich fühl mich heute super', 'Hoy me siento genial'], ['Let us go explore!', 'Lass uns was entdecken!', '¡Vamos a explorar!']],
-        ok: [['That feels nice', 'Das tut gut', 'Qué agradable'], ['You smell like lunch', 'Du riechst nach Mittagessen', 'Hueles a almuerzo']],
-        weak: [['I am a bit wobbly', 'Ich bin etwas wackelig', 'Me tambaleo un poco'], ['Is that food?', 'Ist das Essen?', '¿Es comida?']],
-        tired: [['So sleepy...', 'So müde...', 'Qué sueño...'], ['Five more minutes', 'Noch fünf Minuten', 'Cinco minutos más']]
+        tickle: [['That tickles!', 'Das kitzelt!', '¡Me haces reír!']],
+        slow: [['Slowly, please', 'Langsam, bitte', 'Más despacio, por favor']],
+        thriving: [['I feel great', 'Mir geht es super', 'Me siento genial']],
+        ok: [['That is nice', 'Das ist schön', 'Qué bien'], ['I like that', 'Das mag ich', 'Me gusta']],
+        weak: [['I am hungry', 'Ich habe Hunger', 'Tengo hambre']],
+        tired: [['I am sleepy', 'Ich bin müde', 'Tengo sueño']]
     };
     function petLine() {
         const now = Date.now(); st.pets = (st.pets || []).filter(t => now - t < 2200); st.pets.push(now);

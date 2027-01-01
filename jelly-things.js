@@ -377,7 +377,7 @@
     function say(kind) {
         const tk = TK(), j = J(); if (!tk || !tk.tell) return;
         let form = 0; try { form = j.state().form; } catch (e) { }
-        const text = lineFor(kind, { skill: tk.skill ? tk.skill(form) : 0, lang: lang(), alien: tk.alien, recent: S.recent });
+        const text = lineFor(kind, { skill: 3, /* 1 Jan 2027: words at every level (COMPANION.md) */ lang: lang(), alien: tk.alien, recent: S.recent });
         if (tk.tell(text)) { S.recent.push(text); while (S.recent.length > 4) S.recent.shift(); }
     }
     const B = {

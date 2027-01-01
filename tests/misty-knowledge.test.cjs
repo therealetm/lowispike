@@ -30,7 +30,7 @@ test('the companion reads the community: related For You posts and public chat m
   assert.doesNotMatch(kn, /const t = \[[^\n]*body/, 'no message text in a note');
   assert.match(kn, /pic = img\(u\)/);
   assert.match(fn, /never invent more than a note says, never name anyone/); /* changed 25 Nov 2026 (wording) */
-  assert.match(fn, /systemInstruction: \{ parts: \[\{ text: mistyRules\(clip\(b\.name, 40\), clip\(b\.sign, 20\), lang\) \+ notes \}\] \}/);
+  assert.match(fn, /systemInstruction: \{ parts: \[\{ text: mistyRules\(clip\(b\.name, 40\), clip\(b\.sign, 20\), lang, clip\(b\.facts, 400\)\.replace\(\/\[\\r\\n\]\+\/g, " "\)\) \+ notes \}\] \}/);   /* 1 Jan 2027: with what is true right now */
 });
 /* 25 Nov 2026 (Emmanuel: "uploading a picture in here doesn't work ... I take a picture of a TikTok video and I want to ask my AI ... if I can
    eat it"). Checked in Chromium: pick a photo -> it waits above the text box; "Kann ich das essen?" + send -> one message with the photo

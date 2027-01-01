@@ -39,17 +39,18 @@ test('well: movement; fine under 4 days, unwell from 4, sick from 7', () => {
     assert.ok(!C.ledgerKinds({ amt: 10, src: 'water', label: 'Water', ts: 1 }).well);
 });
 
-test('strong: the kitchen filled; fine under 10 days, weak from 10, very weak from 14', () => {
-    assert.deepEqual(C.T.strong, [10, 14]);
+/* 1 Jan 2027: the fridge left the app, so an empty kitchen is no need any more (was: weak from 10, very weak from 14 days) */
+test('an empty kitchen never makes her weak; what was put away still counts as care', () => {
+    assert.deepEqual(C.KINDS, ['fed', 'well']);
     assert.equal(rd({ kitchen: [kit(9.9)] }).strong.name, 'fine');
-    assert.equal(rd({ kitchen: [kit(10)] }).strong.name, 'weak');
-    assert.equal(rd({ kitchen: [kit(14)], logs: [typed(1)] }).strong.name, 'veryweak');
+    assert.equal(rd({ kitchen: [kit(10)] }).strong.name, 'fine');
+    assert.equal(rd({ kitchen: [kit(14)], logs: [typed(1)] }).strong.name, 'fine');
     assert.equal(rd({ kitchen: [NOW - 2 * D] }).strong.name, 'fine', 'a plain time counts too (groceries added)');
 });
 
 test('one real action of that kind sets the need back to fine', () => {
     const before = rd({ logs: [photo(5)], ledger: [move(8)], kitchen: [kit(15)] });
-    assert.deepEqual([before.fed.lv, before.well.lv, before.strong.lv], [2, 2, 2]);
+    assert.deepEqual([before.fed.lv, before.well.lv, before.strong.lv], [2, 2, 0]);
     assert.equal(rd({ logs: [photo(5), photo(0)], ledger: [move(8)], kitchen: [kit(15)] }).fed.lv, 0);
     assert.equal(rd({ logs: [photo(5)], ledger: [move(8), move(0)], kitchen: [kit(15)] }).well.lv, 0);
     assert.equal(rd({ logs: [photo(5)], ledger: [move(8)], kitchen: [kit(15), kit(0)] }).strong.lv, 0);
@@ -63,7 +64,7 @@ test('it shows in her body, and worse needs show more', () => {
     const hungry = rd({ logs: [photo(2)], ledger: [move(0)], kitchen: [kit(0)] }).body, starving = rd({ logs: [photo(4)], ledger: [move(0)], kitchen: [kit(0)] }).body;
     assert.ok(hungry.dim > 0 && starving.dim > hungry.dim && starving.slow > hungry.slow);
     const sick = rd({ logs: [photo(0)], ledger: [move(7)], kitchen: [kit(0)] }).body; assert.ok(sick.slow >= 0.6 && sick.sleepy === 1);
-    const weak = rd({ logs: [photo(0)], ledger: [move(0)], kitchen: [kit(14)] }).body; assert.ok(weak.low > 0);
+    const weak = rd({ logs: [photo(0)], ledger: [move(0)], kitchen: [kit(14)] }).body; assert.equal(weak.low, 0);
     const dead = C.body({ life: 'dead' }); assert.deepEqual([dead.still, dead.grey], [1, 1]);
     for (const b of [fine, hungry, starving, sick, weak, dead]) for (const k of Object.keys(b)) assert.ok(b[k] >= 0 && b[k] <= 1);
 });
@@ -201,8 +202,8 @@ test('her words: EN, DE and ES, short, worried about the person, never shaming',
     assert.equal(C.t('gone', 'en', { name: 'Nami' }), 'Nami did not make it.'); assert.equal(C.t('waited', 'en'), 'She waited for you.');
     assert.equal(C.t('promise', 'en'), 'I will take care of the next one.');
     /* 1 Jan 2027: an animal that wants food; nobody is told to show a plate, and nobody is "back" or "missed" (untrue on the first day) */
-    assert.ok(C.TX.en.hungry.includes('My belly made a noise. It said: picture.'));
-    assert.ok(C.TX.en.dying.includes('It was very quiet here. Are you okay?'));
+    assert.ok(C.TX.en.hungry.includes('I am hungry.'));
+    assert.ok(C.TX.en.dying.includes('One food picture wakes me up.'));
     for (const [l, k, s] of all) if (k !== 'goneN' && k !== 'fadeN') assert.ok(!/show me|zeig(st du)? mir|ens\u00e9\u00f1a|missed you|gefehlt|ech\u00e9 de menos|you are back|zur\u00fcck|has vuelto|good to see you/i.test(s), l + ' ' + k + ': ' + s);
     assert.equal(C.t('gone', 'fr', { name: 'N' }), 'N did not make it.', 'an unknown language falls back to English');
     /* non-repetitive: never one of her recent lines while she has another */
@@ -213,13 +214,13 @@ test('her words: EN, DE and ES, short, worried about the person, never shaming',
 test('the old checking lines are gone from her greeting and her reminder', () => {
     const p2 = read('redesign-p2.js');
     for (const old of ['Hungry yet?', 'What did you eat today?', 'Eggs or salad today?', 'Snack time? Ask me first.', 'Schon Hunger?', 'Was gab es heute zu essen?']) assert.ok(!p2.includes(old), old);
-    assert.match(p2, /function greetLine\(\)/); assert.match(p2, /N\.quiet && N\.quiet\(\)\) return ''/);
+    assert.match(p2, /function greetLine\(\)/); assert.match(p2, /!\(N\.quiet && N\.quiet\(\)\) \? wnm\(N\.line\(\)\) : ''/);
     for (const lang of ['en', 'de', 'es']) for (const need of ['water', 'sunlight', 'dance', 'vitamin', 'bloom', 'cheer']) {
         const s = T.reminder({ lang, need }, NOW); assert.ok(s && s.length <= 90, s);
         assert.ok(!/meal log|essenseintrag|registras una comida|watering dance/i.test(s), s);
     }
-    assert.match(T.reminder({ lang: 'en', need: 'water' }, NOW), /My belly made a noise\. It said: picture\./);
-    assert.match(T.reminder({ lang: 'en', need: 'cheer' }, NOW), /It was quiet here\. Are you okay\?/);
+    assert.match(T.reminder({ lang: 'en', need: 'water' }, NOW), /I am hungry\. A food picture would be nice\./);
+    assert.match(T.reminder({ lang: 'en', need: 'cheer' }, NOW), /Hi\. How are you today\?/);
 });
 
 test('warnings before death: from day 5 the one daily reminder says she is fading', () => {

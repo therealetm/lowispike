@@ -1,6 +1,6 @@
 /* LOWiSPIKE redesign Phase 1 (11 Dec 2026). Emmanuel's redesign handoff (tester: "too much, overwhelming, I don't want to hang out in
    the app"): Misty first, chat second, everything else later in a wardrobe. Nothing opens a new page.
-   PHASE 1 ONLY: two tabs (Misty, Community), Home without buttons (grab handle on top, the "Talk to Misty" bar at the bottom with
+   PHASE 1 ONLY: two tabs (Misty, Community), Home without buttons (the "Talk to Misty" bar at the bottom with
    +, camera, mic and voice), the orbit bubbles, top bar, Profile tab, Circle, Market, spending/receipts and the weekly challenge hidden.
    Hidden, never deleted (redesign-p1.css, all under html.rd-p1).
 
@@ -63,7 +63,7 @@
         chat('', true);
     }
 
-    let dock = null, grab = null;
+    let dock = null;
     function stud(v) { try { const F = W.LowiStudioFrame; if (F && !v && F.isOpen()) F.close(); } catch (e) { console.error(e); } }
     function ward(v) { try { const R = W.LowiRedesign2 && W.LowiRedesign2._t; if (R && R.wardShow) { if (v || H.classList.contains('rd-wardon')) R.wardShow(!!v); return true; } } catch (e) { console.error(e); } return false; }
     const field = () => dock && dock.querySelector('.rd-f .rd-in');
@@ -82,7 +82,6 @@
     };
     function build() {
         if (dock || !D.body) return;
-        grab = D.createElement('div'); grab.id = 'rdGrab'; grab.setAttribute('aria-hidden', 'true'); D.body.appendChild(grab);
         dock = D.createElement('div'); dock.id = 'rdDock';
         /* 12 Dec 2026 (lead audit, Mockups 2 and 3): the field is a textarea that grows line by line (typing state), and the bar carries
            its own typing row (×, mic, send) and recording row (×, live waveform, red dot + timer, send); redesign-p2.js switches them

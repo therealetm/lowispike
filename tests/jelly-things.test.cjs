@@ -155,7 +155,7 @@ test('the first time she is free, the pearl comes into her water, she notices it
     assert.strictEqual(s.met, 1); assert.strictEqual(s.here, true); assert.ok(s.shown > 0.8, "it is drawn (10 Dec 2026: fainter glass, at most 0.86)");
     const ch = a.marks.map(m => m.ch); assert.deepStrictEqual(ch.filter(c => c !== 'cheer'), ['!', '!?', '♥'], 'her marks in order: ' + ch.join(' '));
     assert.strictEqual(a.told.length, 2, 'two lines: what is it, and it moves');
-    assert.match(a.told[0].text, /\?$/); assert.match(a.told[1].text, /!\?$/);
+    assert.match(a.told[0].text, /\?$/); assert.ok(G.LINES.en.moves.includes(a.told[1].text));   /* 1 Jan 2027: words from Level 1 on, no made-up sounds */
     assert.ok(a.told[0].t > a.marks[0].t && a.told[1].t > a.marks[1].t, 'the mark first, then her words');
     assert.ok(s.bumps >= 2, 'she nudged it: ' + s.bumps); assert.ok(a.sounds.includes('drop') && a.sounds.includes('bump'));
     assert.strictEqual(s.scene, '', 'and the scene is over'); assert.strictEqual(s.last, 'discover');
@@ -190,7 +190,7 @@ test('your finger on the pearl flicks it at once and she brings it back to where
     assert.ok(held, 'she carried it'); a.step(3);
     const s2 = a.api.state(); assert.strictEqual(s2.fetched, 1); assert.strictEqual(a.kept().n.pearl, 1);
     assert.ok(Math.hypot(s2.p[0] - p0[0], s2.p[1] - p0[1]) < 0.35, 'it is back near where it was: ' + s2.p.map(v => v.toFixed(2)));
-    assert.strictEqual(a.told.length, 1, 'the first time she says so'); assert.match(a.told[0].text, /!$/);
+    assert.strictEqual(a.told.length, 1, 'the first time she says so'); assert.ok(G.LINES.en.fetch.includes(a.told[0].text));
     for (let n = 2; n <= 3; n++) { const t = a.api.state().p, z = a.toPx(t, a.vw); a.prop().tap(z[0], z[1], a.vw, a.fromPx); for (let i = 0; i < 400 && (a.api.state().scene || a.api.state().fetchIn > 0); i++) a.step(0.1); assert.strictEqual(a.api.state().fetched, n); }
     assert.strictEqual(a.told.length, 1, 'not every time: a heart instead'); assert.ok(a.marks.filter(m => m.ch === '♥').length >= 2);
 });

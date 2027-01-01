@@ -17,7 +17,7 @@ test('short labels with the clock time, three languages', () => {
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); const today = Math.max(d0.getTime() + 60e3, now - 3 * 3600e3);
   if (now - today >= 3600e3) assert.equal(L.label(today, 'en'), 'Today, ' + hm(today));
   const yest = d0.getTime() - 3600e3; assert.equal(L.label(yest, 'en'), 'Yesterday, ' + hm(yest)); assert.match(L.label(yest, 'es'), /^Ayer, \d\d:\d\d$/); assert.match(L.label(yest, 'de'), /^Gestern, \d\d:\d\d$/);
-  assert.match(L.label(now - 10 * 86400e3, 'en'), /^\d{1,2} [A-Z][a-z]{2}, \d\d:\d\d$/); assert.match(L.label(now - 4 * 86400e3, 'en'), /, \d\d:\d\d$/); assert.equal(L.label(0, 'en'), '');
+  assert.match(L.label(now - 10 * 86400e3, 'en'), /^\d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d\d:\d\d$/ /* 1 Jan 2027: in January ten days ago is last year, and the label says which */); assert.match(L.label(now - 4 * 86400e3, 'en'), /, \d\d:\d\d$/); assert.equal(L.label(0, 'en'), '');
 });
 test('the People rows show it under the name and the file is loaded and cached', () => {
   const pd = R('people-directory.js'); assert.match(pd, /<small class="pd-seen">/); assert.match(pd, /D\.addEventListener\('lowi:lastseen', paint\)/);

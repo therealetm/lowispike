@@ -1065,3 +1065,4 @@ One number per person and day for everything the app's own AI does at once: a fo
 - `studio_connect_pass_open` also opens the link of a job in `official_ready`.
 
 `studio-mcp`: app action `job_look {id, on}`; link `/progress?stage=fix&why=<look,lips,phone,sound,other>&note=` and `/progress?stage=fine`; the tool `job_progress` takes `stage: fix | fine` with `wrong` and `why`; `jobs_pull` answers `can.look: true`. Rules: `connect-core.js` `reviewOf`, `lookPart`, `lookDoc`, `lookSay`.
+- XP ledger (1 Jan 2027): src `ride` is `clamp(20 + round(score / 100), 20, 60)` times 1, 2 (body) or 3 (treadmill); event id unchanged.

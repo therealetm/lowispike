@@ -55,9 +55,9 @@ const LIMIT = /daily limit|limit of|per day limit|the most you can|Tageslimit|Ta
 test('the box lists five things, each with its XP: picture, game, food, shop, workout, in EN/DE/ES', () => {
   const want = {
     /* 29 Dec 2026 (the owner: "if you have 100%, you should be getting ... 500 points ... depending on your percentage, you get the percentage of that 500"). Before: 'Post a picture' +500 */
-    en: [['Post your food', 'up to 500'], ['Play the game', '+2 to 20'], ['Photograph your food', '+15'], ['Scan in the shop', '+3 to 12'], ['Finish a workout', '+53 to 80']],
-    de: [['Dein Essen posten', 'bis 500'], ['Das Spiel spielen', '+2 bis 20'], ['Dein Essen fotografieren', '+15'], ['Im Laden scannen', '+3 bis 12'], ['Ein Training schaffen', '+53 bis 80']],
-    es: [['Publicar tu comida', 'hasta 500'], ['Jugar al juego', '+2 a 20'], ['Fotografiar tu comida', '+15'], ['Escanear en la tienda', '+3 a 12'], ['Terminar un entreno', '+53 a 80']]
+    en: [['Post your food', 'up to 500'], ['Play the game', '+20 to 60'], ['Photograph your food', '+15'], ['Scan in the shop', '+3 to 12'], ['Finish a workout', '+53 to 80']],
+    de: [['Dein Essen posten', 'bis 500'], ['Das Spiel spielen', '+20 bis 60'], ['Dein Essen fotografieren', '+15'], ['Im Laden scannen', '+3 bis 12'], ['Ein Training schaffen', '+53 bis 80']],
+    es: [['Publicar tu comida', 'hasta 500'], ['Jugar al juego', '+20 a 60'], ['Fotografiar tu comida', '+15'], ['Escanear en la tienda', '+3 a 12'], ['Terminar un entreno', '+53 a 80']]
   };
   for (const lg of ['en', 'de', 'es']) {
     const h = board(lg)._box(), rows = h.split('<span class="rk-gx-i">').slice(1);
@@ -94,7 +94,7 @@ test('the box cannot drift: every number is the code\'s own', () => {
   assert.equal(n.shopLo, Math.min(...finds)); assert.equal(n.shopHi, Math.max(...finds)); assert.equal(n.shopDay, GC.XP_DAY_CAP);
   assert.equal(n.firstAdd, +/const PF_XP = (\d+), PF_DAY = \d+; window\.LowiPathfinder = \{XP:PF_XP, DAY:PF_DAY\};/.exec(IX)[1]);
   const RX = board('en').RIDE_XP;
-  assert.match(SR, new RegExp('const xp = clamp\\(Math\\.round\\(res\\.score / ' + RX.per + '\\), ' + RX.lo + ', ' + RX.hi + '\\) \\* way;'), 'the game: what the box says is what it pays');
+  assert.match(SR, new RegExp('const xp = clamp\\(' + RX.lo + ' \\+ Math\\.round\\(res\\.score / ' + RX.per + '\\), ' + RX.lo + ', ' + RX.hi + '\\) \\* way;'), 'the game: what the box says is what it pays');
   assert.match(SR, new RegExp('clamp\\(Math\\.round\\(\\(res\\.score - \\(\\+bd\\.prev \\|\\| 0\\)\\) / 25\\), 2, ' + RX.best + '\\) : ' + RX.top + ','), 'a new best and the top three');
   assert.equal(n.gameLo, RX.lo); assert.equal(n.gameHi, RX.hi);
   /* and with the modules there, the box follows THEM, not its own copy */

@@ -100,3 +100,14 @@
 .ek .es-last.es-last{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;column-gap:14px}.es-last img,.es-last .ek-sg{grid-row:1/3}.es-last b{align-self:end}
 .ek .es-row .bx-i{width:46px;height:46px}.ek .es-row b{font-size:20px}.ek .es-row small{font-size:16px}
 @media (max-width:360px){.es-t .es-e{width:30px;font-size:26px}.ek .es-t{gap:8px}.es-w{width:54px!important}.es-d img,.es-d>i{width:88px;height:70px}.ek .es-sum{font-size:38px}}
+/* the owner fills in somebody's Kitchen, and how it looks when somebody did (eat-gift.js, 1 Jan 2027) */
+.eg-head{text-align:center;justify-items:center}
+.eg-av{width:72px;height:72px;border-radius:50%;object-fit:cover;display:grid;place-items:center;margin:0 auto 4px;background:rgba(255,255,255,.12);color:#fff;font:800 28px/1 inherit;font-style:normal}
+.eg-ps{display:grid;gap:8px;margin-top:12px}.eg-p{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.eg-p .eg-av{width:44px;height:44px;margin:0;font-size:18px}.eg-p b{min-width:0;overflow-wrap:anywhere}
+.eg-q{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:#101413;color:#fff;font:600 17px/1.2 inherit}
+.eg-v video,.eg-v .bx-btn{margin-top:10px}.eg-v video{display:block;width:100%;max-height:60vh;border-radius:16px;background:#000;object-fit:contain}
+.eg-v label{position:relative;cursor:pointer}.eg-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.eg-v label:focus-within{outline:3px solid #fff;outline-offset:2px}
+.eg-note[aria-pressed="true"] .es-c{background:#8ff0c8;border-color:#8ff0c8;color:#06251a}
+.eg-two{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}

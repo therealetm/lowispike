@@ -207,7 +207,8 @@
         const money = wk ? '<div class="bx-t bx-3 bx-low bx-k-green ek-s"><i class="bx-i" aria-hidden="true">' + SV(IC.eur) + '</i><b>' + esc(eur(wk.friendly.eur)) + '</b><small>' + esc(t('money') + ', ' + t('was', { c: eur(wk.usual.eur) })) + '</small></div>' : '', bd = wk ? E.budget(p, wk) : null;
         const weigh = !young && W.LowiBodyStats && W.LowiBodyStats.open ? small('weight', w ? w.split(' · ')[0] : t('weight'), w ? w.split(' · ')[1] || '' : t('wkNone'), 'blue', IC.kg) : '';
         const shop = W.LowiShop ? W.LowiShop.box() : '';   /* 1 Jan 2027: the shopping list of the week, one tap (eat-shop.js) */
-        return wrap(fh + (calm ? shop : '') + nextHTML(p, o, young, calm) + (calm ? '' : shop) + news + askHTML(p, young) + (young ? '<section class="bx-t bx-mid bx-k-violet ek-two"><p class="ek-sub">' + esc(t('yTwo')) + '</p></section>' : twoHTML(pl)) + mealsHTML(pl, young) +
+        const gift = W.LowiEatGift ? W.LowiEatGift.box() : '';   /* somebody filled this Kitchen in: look through it, or take it instead of your own (eat-gift.js) */
+        return wrap(fh + (calm ? gift + shop : '') + nextHTML(p, o, young, calm) + (calm ? '' : gift + shop) + news + askHTML(p, young) + (young ? '<section class="bx-t bx-mid bx-k-violet ek-two"><p class="ek-sub">' + esc(t('yTwo')) + '</p></section>' : twoHTML(pl)) + mealsHTML(pl, young) +
             (young ? '' : '<section class="bx-t bx-mid bx-k-teal ek-q"><h3>' + esc(t('way')) + '</h3>' + (E.strictOk(p) ? chips('way', [['slow', t('slow')], ['strict', t('strict')]], [way]) : '') + '<p class="ek-sub">' + esc(!E.strictOk(p) ? t('strictNo') + ' ' + t('slowS') : t(way + 'S')) + '</p></section>') +
             (live() || err ? tellHTML() : '') + pairs([weigh, money, small('mine', 'mine', 'mineS', 'teal', IC.pen), live() ? '' : '<a class="bx-t bx-3 bx-low bx-k-violet ek-s" data-ek="tell" href="' + HELPER.open + '" target="_blank" rel="noopener"><i class="bx-i" aria-hidden="true">' + SV(IC.say) + '</i><b>' + esc(t('tellM')) + '</b><small>' + esc(t('tellMS')) + '</small></a>']) +
             '<section class="bx-t bx-low bx-k-grey ek-notes"><p>' + esc(t('doc')) + '</p>' + (young ? '' : '<p>' + esc(t('house')) + '</p>') + (bd ? '<p>' + esc(t(bd.ok ? 'bOk' : 'bOver', { c: eur(bd.cost), b: eur(bd.week) })) + '</p>' : '') + '</section>' +
@@ -250,7 +251,9 @@
     }
     const fBox = (a, k, ks, go, pl) => '<section class="bx-t bx-high bx-top bx-k-pink ek-film is-new"><h2>' + SV(IC.film, 26) + '<span>' + esc(t(k)) + '</span></h2>' + frames(pl) + '<p class="ek-sub">' + esc(t(ks)) + '</p><button type="button" class="bx-btn" data-ek="' + a + '">' + esc(t(go)) + '</button></section>';
     function filmHTML(pl) {
-        if (!SF()) return ''; const f = film(), v = FILM;
+        const G = W.LowiEatGift, f = film(), v = SF() ? FILM : null, gv = G && !(v && v.url && v.done) ? G.film(!!(SF() && f.day && !(v && v.id))) : '';   /* a film that was put here for this person (eat-gift.js) stands where their own would, until they have their own */
+        if (gv) return gv + (v && v.id ? '<button type="button" class="bx-t bx-mid bx-k-pink ek-row" data-ek="filmjob"><i class="bx-i" aria-hidden="true">' + SV(IC.film) + '</i><span><b>' + esc(t(v.state === 'preview_ready' ? 'vidP' : 'vidW')) + '</b></span>' + SV(IC.go, 20) + '</button>' : '');
+        if (!SF()) return '';
         if (v && v.url && v.done) return '<section class="bx-t bx-high bx-top bx-k-pink ek-film"><h3>' + esc(t('vidT')) + '</h3><video controls playsinline preload="metadata" src="' + esc(v.url) + '" aria-label="' + esc(t('vidT')) + '"></video>' + (f.day && f.key !== v.key ? '<p class="ek-sub">' + esc(t('vidC')) + '</p><button type="button" class="bx-btn" data-ek="film">' + esc(t('vidN')) + '</button>' : '') + '<button type="button" class="ek-link" data-ek="filmjob">' + esc(t('vidO')) + '</button></section>';
         if (v && v.id && !v.done) return v.state === 'preview_ready' ? fBox('filmjob', 'vidP', 'vidPS', 'vidLook', pl) : '<button type="button" class="bx-t bx-mid bx-top bx-k-pink ek-row" data-ek="filmjob"><i class="bx-i" aria-hidden="true">' + SV(IC.film) + '</i><span><b>' + esc(t('vidW')) + '</b><small>' + esc(t('vidWS')) + '</small></span>' + SV(IC.go, 20) + '</button>';
         return f.day ? fBox('film', 'vid', 'vidS', 'vidGo', pl) : '';
@@ -276,14 +279,14 @@
         else if (a === 'asked') { asking = ''; paint(); } else if (a === 'later') { asking = ''; const p = prof(); p.skip.push(v); put(E.clean(p)); paint(); } else if (a === 'mine') mine(); else if (a === 'done') shut(); else if (a === 'weight') { try { W.LowiBodyStats.open(); } catch (x) { } }
         else if (a === 'less' || a === 'more') { words(); put(E.step(prof(), id, a === 'more' ? 1 : -1)); redraw(); } else if (a === 'rm') { words(); const p = prof(); p.items = p.items.filter(x => x.id !== id); put(p); gone(); }
         else if (a === 'film') { const F = SF(), f = film(); if (F && f.day) F.day({ day: f.day, key: f.key }, { from: b }); } else if (a === 'filmjob') { const F = SF(); if (F && FILM) F.day({ job: FILM.id }, { from: b }); } else if (a === 'close') close();
-        else if (a === 'del') { if (sure > Date.now()) { const x = live(); sure = 0; skip = 0; all = false; put(null); askPut(null); paint(); top(); if (x && x.reg) door('done', x.k); } else { sure = Date.now() + 6000; paint(); setTimeout(paint, 6100); } }
+        else if (a === 'del') { if (sure > Date.now()) { const x = live(); sure = 0; skip = 0; all = false; put(null); askPut(null); if (W.LowiEatGift) W.LowiEatGift.gone(); paint(); top(); if (x && x.reg) door('done', x.k); } else { sure = Date.now() + 6000; paint(); setTimeout(paint, 6100); } }
     }
     /* the last meal taken away: the food tiles again */
     function gone() { if (!E.ready(prof())) { shut(); paint(); top(); } else redraw(); }
     function top() { if (!ov) return; let n = ov; while (n && n !== D.documentElement) { if (n.scrollTop) n.scrollTop = 0; n = n.parentElement; } }
     const sideOf = s => (s && E.SIDE[s] ? { n: E.SIDE[s][0] } : null);
     D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ek]'); if (!b || !b.closest('#fdOv,.ek-ov')) return; const a = b.getAttribute('data-ek'); if (a !== 'tell') e.preventDefault(); act(a, b, e); });
-    function open() { if (ov) return true; css(); sig = ''; err = ''; asking = ''; ov = D.createElement('section'); ov.id = 'fdOv'; ov.className = 'ek-ovl'; ov.setAttribute('data-noi18n', ''); ov.setAttribute('aria-label', ['Kitchen', 'Küche', 'Cocina'][li()]); D.body.appendChild(ov); paint(); look(); filmLoad(); return true; }
+    function open() { if (ov) return true; css(); sig = ''; err = ''; asking = ''; ov = D.createElement('section'); ov.id = 'fdOv'; ov.className = 'ek-ovl'; ov.setAttribute('data-noi18n', ''); ov.setAttribute('aria-label', ['Kitchen', 'Küche', 'Cocina'][li()]); D.body.appendChild(ov); paint(); look(); filmLoad(); if (W.LowiEatGift) W.LowiEatGift.look(); return true; }
     function close() { if (!ov) return; clearTimeout(timer); ov.remove(); ov = null; sig = ''; }
     /* the day two ways, for a door that asks for it */
     function day() { open(); const x = ov && ov.querySelector('.ek-two'); if (x) x.scrollIntoView({ block: 'start' }); }
@@ -294,6 +297,6 @@
     W.addEventListener('lowi:meal-logged', e => { const d = e && e.detail || {}, m = d.macros || {}; if (!d.photo && d.via !== 'chat') return; const kcal = m.kcal != null ? m.kcal : m.cal, carbs = m.carbs != null ? m.carbs : m.net; if (kcal == null) return; const p = prof(); if (!E.ready(p)) return; const q = E.photo(p, { t: d.title, kcal, carbs }, Date.now()); if (q.seen.length !== p.seen.length || q.seen.length === 60) { put(q); setTimeout(paint, 60); } });
     /* what the shopping list (eat-shop.js) needs of this page: the same words, prices, pictures and the same plan */
     const week = () => { const p = prof(), o = Object.assign(opt(), { names }); return { plan: E.ready(p) && o.who.age != null ? E.plan(p, Object.assign({}, o, { span: 'w' })) : null, young: E.wayOf(p, o.who) === 'young' }; };
-    const kit = { li, esc, eur, fmt, SV, css, pic, copy, prof, week, ownPic: x => (x ? ownPic(x) : ''), sign: d => (d.alt ? altSign(d.alt.id) : signOf(d.x)), recipe: id => recipe(id, null), paint: () => { sig = ''; paint(); }, allergy: () => { const a = prof().avoid; return a && a[0] !== 'none' ? t('allergy') : ''; } };
+    const kit = { li, esc, eur, fmt, SV, css, pic, copy, prof, week, ownPic: x => (x ? ownPic(x) : ''), sign: d => (d.alt ? altSign(d.alt.id) : signOf(d.x)), recipe: id => recipe(id, null), tiles, mine, wide: g => { wide[g] = 1; }, paint: () => { sig = ''; paint(); }, allergy: () => { const a = prof().avoid; return a && a[0] !== 'none' ? t('allergy') : ''; } };
     W.LowiKitchen = { open, close, isOpen: () => !!ov, day, kit, state: () => ({ ready: E.ready(prof()), ask: live() ? live().seen ? 'seen' : live().reg ? 'open' : 'new' : '', err, page: sheetKind }), _put: put, _look: look };
 })(typeof window !== 'undefined' ? window : null);

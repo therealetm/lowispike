@@ -6492,3 +6492,15 @@ The Kitchen's page "Your day, two ways" shows it at the top: make it, where it s
 - **Shop it on a dish of the Kitchen opens the same page** for that one dish: one price for a thing everywhere.
 - **Under 18 or pregnant:** the meals as they are, with vegetables and fruit beside them, no saving and no calories.
 - **Symbols for all things until all photos are there** (`docs/SHOP-PICTURES.md`, `PICS` in `eat-shop.js`): never a mix.
+## 1 January 2027, evening: the owner fills in somebody's Kitchen
+
+The owner: "I want to be able to do this for other people manually too ... the video where we can see the before and after, you can already upload that into where it's supposed to be ... fill out all the stats and the grocery list ... send her a little notification that she can make her video herself."
+
+- **One page, one button** (`eat-gift.js`): somebody's profile > … > Only you > Fill their Kitchen. The same food tiles as in the Kitchen, strict or gentle, a video from the phone if there is one, a note to their phone if ticked.
+- **The plan, the numbers and the shopping list are never sent.** Only the meals are; the person's own phone works the rest out, so there is one truth.
+- **An empty Kitchen fills itself, a full one asks first** ("Use these" / "Keep mine"). Answers the person gave (allergies, age, budget, way) always stay. They can change, refuse or delete everything, the video too.
+- **Never sent by anybody: illnesses, medicine, blood results, allergies, or why a way was chosen.** The server drops them. The Kitchen asks the person.
+- **The meals are wiped on the server once the phone has them.** The video is a private file of that person, opened with an address that works for an hour; it goes with the account.
+- **The note is one notification,** never at night, only with notifications on, without food, numbers or names.
+- **Under 18 nothing changes:** no calories, no film, whoever filled it in.
+- **A prepared list is a private link** (`#kf=…`). What stands behind the # never reaches a server, and it is taken out of the address at once. No such link, name or list ever goes into this repo.

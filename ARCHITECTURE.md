@@ -543,3 +543,4 @@ The page that turns the Kitchen's day into one Studio job. Data from `eat-core.j
 
 The overnight 3D video: figure, world, text, and the parts of `handoff.js` that differ for it (`prev`, `make`, `note`). Rules in `studio/connect-core.js` (`AX`, `ax...`), server `studio-mcp` (`axNew`, `axIn`, `job_simple`). Does nothing while `AX.pack` is empty.
 - **Kitchen shopping list (1 Jan 2027):** `eat-shop.js` (`LowiShop`; the sums are pure and run in Node) needs `LowiKitchen.kit` (words, prices, pictures, the plan of this person), `eat-core.js` and `eat-recipes.js`. Loaded right after `eat-kitchen.js`.
+- **Filling in somebody's Kitchen (1 Jan 2027):** `eat-gift.js` (`LowiEatGift`) loads after `eat-shop.js`, draws its row through `owner-admin.js` and uses `LowiKitchen.kit` (tiles, words, paint). `eat-kitchen.js` asks it for `box()`, `film()`, `look()` and `gone()`; `lis-push.js` opens the Kitchen for `q = "kitchen"`.

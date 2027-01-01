@@ -10,8 +10,8 @@ test('before anything is known: tap what you eat, or tell your assistant; no mad
 });
 test('after that everything is on one page: the next meal, the day two ways, every meal; no day page behind a tap', () => {
   /* changed the same evening (the owner: "the make an AI video bento box should be kind of highlighted the most"): the video stands first */
-  /* and later that evening the shopping list right under it ("she wants to go grocery shopping today") */
-  assert.match(code, /wrap\(fh \+ \(calm \? shop : ''\) \+ nextHTML\(p, o, young, calm\) \+ \(calm \? '' : shop\) \+ news \+ askHTML\(p, young\)/); assert.match(code, /mealsHTML\(pl, young\)/); assert.doesNotMatch(code, /page\('day'/); assert.match(code, /data-ek="how"/);
+  /* and later that evening the shopping list right under it ("she wants to go grocery shopping today"); m173: between them the line that somebody filled it in (eat-gift.js) */
+  assert.match(code, /wrap\(fh \+ \(calm \? gift \+ shop : ''\) \+ nextHTML\(p, o, young, calm\) \+ \(calm \? '' : gift \+ shop\) \+ news \+ askHTML\(p, young\)/); assert.match(code, /mealsHTML\(pl, young\)/); assert.doesNotMatch(code, /page\('day'/); assert.match(code, /data-ek="how"/);
 });
 test('nothing moves by itself: no clock, no spinner, no bar, and no line that promises when something comes', () => {
   assert.doesNotMatch(code, /setInterval/); assert.doesNotMatch(CSS, /animation(?!:none)|@keyframes/); assert.doesNotMatch(JS, /almost done|fast fertig|casi listo/i); assert.match(code, /a\.seen \? t\('mSeen', \{ t: hm\(a\.seen\) \}\)/, 'read only when it really was');
@@ -43,7 +43,7 @@ test('the Fakeaway week names the dish, never a weekday that is not today', () =
 });
 test('a tapped product tip opens the Community, not a room that is gone', () => { const P = R('lis-push.js'); assert.match(P, /\(q === "scan" \|\| \/\^scan:\/\.test\(String\(q\)\)\) \{ tab\("foryou"\);/); assert.doesNotMatch(P, /LowiSymHome/); });
 test('the age is asked before anybody is shown less food, and a day under 1,200 kcal is never called good without a word', () => {
-  assert.match(code, /if \(o\.who\.age == null\) return/); assert.ok(code.indexOf('if (o.who.age == null)') < code.indexOf('return wrap(fh + (calm ? shop')); assert.match(code, /< 1200/); assert.match(S.little[0], /too little/);
+  assert.match(code, /if \(o\.who\.age == null\) return/); assert.ok(code.indexOf('if (o.who.age == null)') < code.indexOf('return wrap(fh + (calm ? gift + shop')); assert.match(code, /< 1200/); assert.match(S.little[0], /too little/);
 });
 test('the app\'s own AI is not used here: no microphone, no upload, no lowi-ai; what fails is the red box with a way on', () => {
   assert.doesNotMatch(code, /lowi-ai|getUserMedia|MediaRecorder|type="file"/); assert.match(code, /functions\/v1\/eat-in/); assert.match(code, /const[^;]*B = W\.LowiNotice && W\.LowiNotice\.box/); assert.ok(!/eat-talk/.test(R('index.html') + R('sw.js')), 'the quick way is parked, not loaded');

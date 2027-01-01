@@ -40,7 +40,7 @@ test('the photo gone is enough: the XP come back by themselves', () => {
 test('the notification: only that person, not at night, once, and a tap opens the page', () => {
   assert.match(PUSH, /!on\(r, "c"\)/); assert.match(PUSH, /return !quiet\(L\.h, qs, qe\)/); assert.match(PUSH, /q: "penalty"/); const b = IDX.split('async function penalties()')[1].split('\n}')[0];
   assert.match(b, /uid=eq\." \+ x\.user_id/); assert.ok(b.indexOf('method: "PATCH"') > 0 && b.indexOf('method: "PATCH"') < b.indexOf('await push('), 'claimed before it is sent'); assert.match(IDX, /if \(b\.a === "penalty"\) return J\(await penalties\(\)\);/);
-  assert.match(IDX, /try \{ await penalties\(\); \}[^\n]*\n\s*if \(AUTO_OFF/, 'the cron sends what had to wait'); assert.match(R('lis-push.js'), /q === "penalty"/);
+  assert.match(IDX, /try \{ await penalties\(\); \}[^\n]*\n(?:[^\n]*await kitchens\(\);[^\n]*\n)?\s*if \(AUTO_OFF/, 'the cron sends what had to wait'); assert.match(R('lis-push.js'), /q === "penalty"/);
 });
 test('in the app: one red card once, away from the game, the camera and the start', () => {
   assert.match(J, /tell\(evId\(r\)\); W\.LowiNotice\.show\(t\('nS'/); for (const c of ['gate-up', 'lr-on', 'rd-camon', 'g1-touring']) assert.ok(J.includes("'" + c + "'"), c); assert.ok(!/setInterval/.test(J));

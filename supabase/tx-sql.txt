@@ -1,1 +1,1 @@
-supabase/tx/studio_day_film_20270101.sql
+supabase/tx/studio_axiom_20270101.sql

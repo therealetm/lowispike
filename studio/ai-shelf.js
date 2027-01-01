@@ -218,17 +218,23 @@
   function asksOf() { var H = W.StudioHelper; return H && H.list ? H.list() : []; }
   /* ---------- what was used (31 Dec 2026, late, Emmanuel: "my hourly thingy got reset, but I'm not ... seeing that it got a reset ... I want
      everything to be tracked, like a status bar") ---------- the clips of this hour, the seconds of the week, the last 24 hours. A tap: how it adds up. */
+  /* 1 Jan 2027 (Emmanuel: "so a normal adult understands it in 5 seconds"): how much you get, how much is left, what it buys. Free and Power
+     each show only their own numbers; Power has no number of seconds, because the assistant names none. */
   function usedHTML(w, L0, f, page) {
-    var P = W.StudioPlan, u = USED ? C.usedOf(USED.jobs, USED.hour, Date.now() + SKEW) : null, o = '', h, p, hm = function (at) { return C.hmOf(at, L0, Date.now() + SKEW); };
+    var P = W.StudioPlan, known = !!(P && P.known && P.known()), p = known ? P.get() : null, pro = !!(p && p.more), at = Date.now() + SKEW, mine = USED ? USED.jobs.filter(function (j) { return !p || !p.others || p.others.indexOf(String(j.id)) < 0; }) : [], o = '', hr = '', hm = function (x) { return C.hmOf(x, L0, at); }, h, u, nb;
+    if (!USED && !known && !f.length) return '';
     var line = function (name, val, pct, note, cls) { return '<span class="cs-usr' + (cls ? ' ' + cls : '') + '"><span><b>' + esc(name) + '</b><b>' + esc(val) + '</b></span>' + (pct == null ? '' : '<span class="cs-aib"><i style="width:' + Math.min(100, Math.round(pct)) + '%"></i></span>') + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>'; };
-    var pro = !!(P && P.known && P.known() && P.get().more), wk = '', hr = '';      /* 31 Dec 2026: Pro and Free have their own numbers: about ten an hour was measured with Pro, 45 s a week is the free plan */
-    if (u) { h = u.hour; hr = line(w('usH'), pro || h.wait ? w('usHn', {d: h.n, a: h.max}) : String(h.n), pro || h.wait ? h.n / h.max * 100 : null, !pro && !h.wait && !h.free ? '' : h.wait ? w('usWait', {t: hm(h.back)}) : h.free ? w('usFree', {t: hm(h.free)}) : h.back ? w('usNext', {t: hm(h.back)}) : w('usAll'), h.wait ? 'is-full' : h.free ? 'is-free' : ''); }
-    if (!page && P && P.known && P.known()) { p = P.get(); wk = line(w('lmWeek'), p.more ? '' : p.used + ' / ' + p.week + ' s', p.more ? null : p.used / p.week * 100, p.more ? w('lmMore', {u: p.used}) : w('lmLeft', {l: p.left, w: p.week}), !p.more && p.left <= 0 ? 'is-full' : ''); }
-    o = pro ? hr + wk : wk + hr;
-    if (u) o += '<span class="cs-usd"><small>' + esc(w('usD')) + '</small><span>' + [['prev', 'usPrev'], ['done', 'usDone'], ['pics', 'usPics'], ['clips', 'usClips']].map(function (k) { return '<span><b>' + u.day[k[0]] + '</b><small>' + esc(w(k[1])) + '</small></span>'; }).join('') + '</span></span>';
-    if (page) return o ? '<section class="ho-al cs-used"><h2>' + esc(w('usT')) + '</h2>' + o + '<small>' + esc(pro ? w('usHow', {a: C.HOUR}) : w('usHowF')) + '</small></section>' : '';
-    if (!o && !f.length) return '';
-    return '<section class="bx-t bx-low cs-used"><strong>' + esc(w('usT')) + '</strong>' + (P && P.pickHTML ? P.pickHTML() : '') + '<button type="button" class="cs-usb" data-h="plan">' + o + (f.length ? '<small>' + esc(f.join(' · ')) + '</small>' : '') + '</button></section>';
+    if (USED) { u = C.usedOf(mine, USED.hour, at); h = u.hour; hr = line(w('usH'), pro ? w('usHn', {d: h.n, a: h.max}) : String(h.wait ? C.usedOf(mine, null, at).hour.n : h.n), pro ? h.n / h.max * 100 : null, h.wait ? w('usWait', {t: hm(h.back)}) : h.free ? w('usFree', {t: hm(h.free)}) : !pro ? '' : h.back ? w('usNext', {t: hm(h.back)}) : w('usAll'), h.wait ? 'is-full' : h.free ? 'is-free' : ''); }
+    if (pro) {
+      o = '<p class="cs-vs1">' + esc(w('vsP', {x: C.GEN, a: C.HOUR})) + '</p>' + hr;
+      if (u) o += '<span class="cs-usd"><small>' + esc(w('usD')) + '</small><span>' + [['clips', 'usClips'], ['prev', 'usPrev'], ['done', 'usDone'], ['pics', 'usPics']].map(function (k) { return '<span><b>' + u.day[k[0]] + '</b><small>' + esc(w(k[1])) + '</small></span>'; }).join('') + '</span></span>';
+    } else {
+      nb = function (x) { return x.replace(/(\d) /g, '$1\u00a0'); }; o = '<p class="cs-vs1"><b>' + esc(nb(w('vs1'))) + '</b> ' + esc(nb(w('vs2'))) + '</p>';   /* a number keeps its unit on its line */
+      if (p) { var d = Math.min(p.used, p.week); o += '<div class="cs-usr cs-vsl' + (p.left <= 0 ? ' is-full' : '') + '"><span class="cs-aib"><i style="width:' + Math.round(d / p.week * 100) + '%"></i></span><b>' + esc(nb(w('vsUse', {u: d, l: p.left}))) + '</b></div>'; }
+      o += '<div class="cs-vsq"><b>' + esc(w('vsQ')) + '</b><ul>' + ['vsa', 'vsb', 'vsc', 'vsd'].map(function (k) { return '<li><b>' + esc(w(k)) + '</b> <small>(' + esc(w(k + 'W')) + ')</small><span>' + esc(w(k + 'S')) + '</span></li>'; }).join('') + '</ul></div><p class="cs-vst">' + esc(w('vsTip')) + '</p>' + hr;
+    }
+    if (page) return o;
+    return '<section class="bx-t bx-low cs-used"><strong>' + esc(w('usT')) + '</strong>' + (P && P.pickHTML ? P.pickHTML() : '') + o + (f.length ? '<small>' + esc(f.join(' · ')) + '</small>' : '') + '<button type="button" class="cs-nwm" data-h="plan">' + esc(w('vsMore')) + ' ›</button></section>';
   }
   function nowHTML() {
     var l = liveOf(), L0 = C.langOf ? C.langOf(S.L) : 'en', w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, q = WHO ? asksOf() : [], rest = l.slice(1), run = function (x) { var b = barOf(x.j); return !b || !b.on ? 2 : b.wait || b.silent || b.stopped ? 1 : 0; }, us; if (!l.length && !q.length && !(WHO && (JOBS.length || W.StudioPlan && W.StudioPlan.known()))) return '';

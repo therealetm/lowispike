@@ -6287,3 +6287,12 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 **Decision:** Every game played to the end pays 20 XP for finishing and 1 XP for every 100 light, 60 at most (before: 1 per 100 light, 2 to 20). Played with the body twice that, on the treadmill three times. The extra for a new best (up to 100) and for the top three (10) stays. Still no limit a day, one event id per game (`ride:<day>:<n>`); a game left early pays nothing.
 
 **Consequences:** About nine full games with the finger are worth one perfect plate of food (500). XP already paid stays. The Ranking shows "+20 to 60" and says how it adds up.
+
+## 1 Jan 2027: "Your video seconds", each plan with its own numbers only
+
+**Status:** Accepted (owner's brief, 1 Jan 2027: "so a normal adult understands it in 5 seconds ... Every number must say what it buys ... never another plan's usage against this plan's limit".)
+
+**Decision:** The box "What you used" is now "Your video seconds". Free says, in this order: 45 seconds a week, what that is in clips, how many are used and left (directly below, moved up so the three questions are answered at once), what each of the four kinds of video costs, the tip about posting again, the clips of this hour. Power (the button said "Pro") names no number of seconds, because the assistant names none: up to 6 clips in one job, about 10 an hour, the break goes on by itself, then this hour and the last 24 hours. The page behind it ("What you have left") shows the same box from the same function (`StudioShelf.usedPage`).
+Every booked video remembers the plan that was chosen (`studio_video_seconds.pro`); the free week, also at the server's stop, counts free seconds only. What was booked before is sorted once: Power chosen now, or more than 45 s in seven days, was not the free plan (an estimate).
+
+**Consequences:** No invented allowance for Power. A full hour says "Hourly limit reached" with the time it is free again. The sentences are the owner's, without long dashes (house rule).

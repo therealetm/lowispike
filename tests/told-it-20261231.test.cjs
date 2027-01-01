@@ -22,7 +22,7 @@ test('the message to the assistant opens the link first; the phone is told once 
   const F = R('supabase/functions/studio-mcp/index.ts'); assert.equal((F.match(/await begun\(uid, /g) || []).length, 4); assert.match(F, /phase: "begun"/); assert.match(R('supabase/tx/studio_job_sent_20261231.sql'), /approved_by is distinct from 'always'/);
 });
 test('Free or Pro: two buttons on the front page and on the page behind it, and each has only its own numbers', () => {
-  const P = R('studio/plan.js'), A = R('studio/ai-shelf.js'); assert.match(P, /role="radiogroup"/); assert.match(P, /'<section class="ho-al wk-top">' \+ pickHTML\(\)/); assert.match(A, /P\.pickHTML \? P\.pickHTML\(\)/);
-  assert.match(A, /o = pro \? hr \+ wk : wk \+ hr/); assert.match(A, /pro \|\| h\.wait \? w\('usHn'/, 'about ten an hour was measured with Pro'); assert.match(P, /if \(!p\.more\) o \+= '<section class="ho-al wk-how">/); assert.doesNotMatch(P, /lmSw/, 'no second switch');
+  const P = R('studio/plan.js'), A = R('studio/ai-shelf.js'); assert.match(P, /role="radiogroup"/); assert.match(P, /'<section class="ho-al wk-top cs-used"><h2>' \+ esc\(t\('usT'\)\) \+ '<\/h2>' \+ pickHTML\(\)/); /* 1 Jan 2027: under its headline */ assert.match(A, /P\.pickHTML \? P\.pickHTML\(\)/);
+  assert.match(A, /pro \? w\('usHn', \{d: h\.n, a: h\.max\}\) : String\(/, 'about ten an hour was measured with the paid plan: free shows the clips only'); /* 1 Jan 2027: what each plan shows is tests/video-seconds-20270101.test.cjs */ assert.match(P, /if \(!p\.more\) o \+= '<section class="ho-al wk-how">/); assert.doesNotMatch(P, /lmSw/, 'no second switch');
 });
-test('every new word in three languages', () => { for (const k of ['st_told', 'toldAt', 'toldSince', 'toldNo', 'ntBeg', 'ntBegB', 'plQ', 'plLimP', 'plFineP', 'usHowF']) { assert.equal(new Set(C.TX[k]).size, 3, k); for (const x of C.TX[k]) assert.ok(x); } });
+test('every new word in three languages', () => { for (const k of ['st_told', 'toldAt', 'toldSince', 'toldNo', 'ntBeg', 'ntBegB', 'plQ', 'vsP', 'plFineP', 'usHowF']) { assert.equal(new Set(C.TX[k]).size, 3, k); for (const x of C.TX[k]) assert.ok(x); } });

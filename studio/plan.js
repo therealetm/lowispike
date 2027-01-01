@@ -48,7 +48,7 @@
     for (i = 0; i < C.PLAN.loops; i++) { b = (p.more ? p.week : p.left) - i * C.PLAN.sec; a = p.more ? b : b - n; out += '<span class="wk-s"><i class="is-take" style="width:' + pct(b).toFixed(1) + '%"></i><i class="is-left" style="width:' + pct(a).toFixed(1) + '%"></i></span>'; }
     return '<span class="wk-bar' + (p.used + n > p.week ? ' is-over' : '') + '" aria-hidden="true">' + out + '</span>';
   }
-  function leftText() { var p = get(); return p.more ? t('lmMore', {u: p.used}) : t('lmLeft', {l: p.left, w: p.week}); }
+  function leftText() { var p = get(); return p.more ? t('lmMore') : t('lmLeft', {l: p.left, w: p.week}); }
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2"/><path d="M4.500 9A8 8 0 1 1 4 13"/><path d="M4 4.500V9h4.500"/></svg>';
   function tileHTML() { var p = get(); return '<button type="button" class="bx-t bx-low bx-k-violet wk-tile" data-h="plan" aria-label="' + esc(t('lmT') + ': ' + (p.more ? leftText() : t('lmLeftA', {l: p.left, w: p.week}))) + '"><span class="bx-i wk-i" aria-hidden="true">' + ICON + '</span><span class="wk-tx"><b>' + esc(t('lmWeek')) + '</b><small>' + esc(leftText()) + '</small>' + barHTML(0) + '</span></button>'; }
 
@@ -63,8 +63,8 @@
   function pageHTML() {
     var p = get(), o = '', site = H.get.replace(/^https:\/\//, ''), A = AS(), m = W.StudioMember && W.StudioMember.state ? W.StudioMember.state() : null;
     if (A) o += '<section class="ho-al wk-top">' + A.bar('ai') + ['lmAi1', 'lmAi2', 'lmAi3'].map(function (k) { return '<p>' + esc(t(k)) + '</p>'; }).join('') + (m && m.open === false && m.member === false && !m.owner ? '<p>' + esc(t('lmAi4')) + '</p><button type="button" class="wk-go" data-pl="join">' + esc(t('lmAiB')) + '</button>' : '') + '</section>';
-    o += '<section class="ho-al wk-top">' + pickHTML() + (msg ? '<p class="cx-msg is-on" role="status">' + esc(msg) + '</p>' : '') + '<h2>' + esc(t('lmWeek')) + '</h2><p class="wk-big">' + esc(leftText()) + '</p>' + (p.more ? '' : barHTML(0)) + (p.more ? '' : p.back.slice(0, 3).map(function (b) { return '<p class="wk-note">' + esc(t('lmBack', {x: b.sec, d: day(b.at)})) + '</p>'; }).join('')) + '<p>' + esc(t(p.more ? 'plLimP' : 'lmLim')) + '</p></section>';
-    if (W.StudioShelf && W.StudioShelf.usedPage) o += W.StudioShelf.usedPage();      /* 31 Dec 2026: the clips of this hour, the last 24 hours */
+    /* 1 Jan 2027: the same words as the box on the front page (StudioShelf.usedPage), so both can never say two things */
+    o += '<section class="ho-al wk-top cs-used"><h2>' + esc(t('usT')) + '</h2>' + pickHTML() + (msg ? '<p class="cx-msg is-on" role="status">' + esc(msg) + '</p>' : '') + (W.StudioShelf && W.StudioShelf.usedPage ? W.StudioShelf.usedPage() : '') + (p.more ? '' : p.back.slice(0, 3).map(function (b) { return '<p class="wk-note">' + esc(t('lmBack', {x: b.sec, d: day(b.at)})) + '</p>'; }).join('')) + '<small>' + esc(t(p.more ? 'usHow' : 'usHowF', {a: C.HOUR})) + '</small></section>';
     if (!p.more) o += '<section class="ho-al wk-how"><ul class="wk-sum">' + ['lm1', 'lm2', 'lm3'].map(function (k) { return '<li><strong>' + esc(t(k)) + '</strong><small>' + esc(t(k + 's')) + '</small></li>'; }).join('') + '</ul></section>';
     o += '<section class="ho-al"><h2>' + esc(t('lmPrevT')) + '</h2><p>' + esc(t('lmPrevS')) + '</p></section>';
     if (H.code) o += '<section class="ho-al"><h2>' + esc(t('lmTokT')) + '</h2><p>' + esc(t('lmTokS', {c: H.code, g: site})) + '</p><p>' + esc(t('lmTokN')) + '</p><a class="ld-btn ld-btn--block ld-btn--glass" data-pl="get" href="' + esc(H.get) + '" target="_blank" rel="noopener"><span>' + esc(t('hoGet')) + '</span></a><button type="button" class="wk-go" data-pl="code">' + esc(t(coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code})) + '</button></section>';

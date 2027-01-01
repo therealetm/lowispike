@@ -3001,3 +3001,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026 (night): "Scan yourself": every picture can be taken by hand or chosen from the phone; cheeks, smile and black pictures fixed.
 - 31 Dec 2026 (night): "Retry with {assistant}" on a finished video: the assistant watches it, says in its chat what went wrong and fixes it after the yes there.
 - 1 Jan 2027: the game pays 20 to 60 XP for every finished game (before 2 to 20).
+- 1 Jan 2027: the Studio box "Your video seconds" says what the seconds buy; Free and Power never mix.

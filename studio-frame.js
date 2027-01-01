@@ -123,6 +123,12 @@
         const go = () => { if (!isOpen() || ++n > 80) { clearInterval(askT); return; } try { const V = fr && fr.contentWindow && fr.contentWindow.StudioShelf; if (V && V.open && !fr.classList.contains('rdsf-wait')) { clearInterval(askT); V.open(String(id)); } } catch (e) { clearInterval(askT); } };
         askT = setInterval(go, 250); go(); return true;
     }
+    /* 1 Jan 2027, "What I eat in a day" (the Kitchen): o = {day, key} or {job: id}, always over the page it came from */
+    function day(o, how) {
+        if (!open()) return false; if (wrap) lay(how && how.from); clearInterval(askT); let n = 0;
+        const go = () => { if (!isOpen() || ++n > 80) { clearInterval(askT); return; } try { const M = fr && fr.contentWindow && fr.contentWindow.StudioDayFilm; if (M && M.open && !fr.classList.contains('rdsf-wait')) { clearInterval(askT); M.open(o); } } catch (e) { clearInterval(askT); } };
+        askT = setInterval(go, 250); go(); return true;
+    }
     /* 29 Dec 2026, "More photos of you" under your own profile picture: the Studio with that page open */
     function me() {
         if (!open()) return false; clearInterval(askT); let n = 0;
@@ -166,5 +172,5 @@
     });
     W.addEventListener('resize', fit);
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
-    W.LowiStudioFrame = { on: () => flag, open, close, food, video, me, destroy, isOpen, warm, _fit: fit };
+    W.LowiStudioFrame = { on: () => flag, open, close, food, video, me, destroy, isOpen, warm, day, _fit: fit };
 })();

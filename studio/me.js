@@ -305,7 +305,7 @@
     if (ST.step === 'in') return '<p class="cx-lead me-si">' + esc(t('signIn')) + '</p>' + btn('sign', t('signB'), 'ld-btn--primary ld-btn--block');
     if (ST.step === 'fail') return '<p class="cx-msg is-on" role="status">' + esc(t('fail')) + '</p>' + btn('again', t('next'), 'ld-btn--primary ld-btn--block');
     var some = ME.photos.length || ME.sample || ME.places.length;
-    return '<p class="cx-lead">' + esc(t(ST.only ? 'plLead' : 'lead')) + '</p>' + (ST.only ? placeHTML() : ST.ask ? (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + (ST.askP ? placeHTML() : '') : (W.StudioScan ? W.StudioScan.card() : '') + facesHTML() + placeHTML() + voiceHTML() + (W.StudioTalk ? W.StudioTalk.card() : '')) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
+    return '<p class="cx-lead">' + esc(t(ST.only ? 'plLead' : 'lead')) + '</p>' + (ST.only ? placeHTML() : ST.ask ? (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + (ST.mute ? '' : voiceHTML())) + (ST.askP ? placeHTML() : '') : (W.StudioScan ? W.StudioScan.card() : '') + facesHTML() + placeHTML() + voiceHTML() + (W.StudioTalk ? W.StudioTalk.card() : '')) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
       (some && !ST.ask ? '<button type="button" class="st-quiet' + (ST.sure === 'all' ? ' is-sure' : '') + '" data-me="wipe">' + esc(t(ST.sure === 'all' ? 'wipeSure' : 'wipe')) + '</button>' : '') + msg('all') +
       (ST.ask ? '<div class="cx-foot">' + btn('next', t('next'), 'ld-btn--primary ld-btn--block', !!ST.busy || !!REC) + (ST.needFace === false || ST.only ? '' : '<button type="button" class="st-quiet me-alone" data-me="alone">' + esc(t('alone')) + '</button>') + '</div>' : '');
   }
@@ -343,7 +343,7 @@
     var b = e.target.closest ? e.target.closest('[data-me]') : null; if (!b || !ST) return; var k = b.getAttribute('data-me'), i = +b.getAttribute('data-i');
     if (k === 'yes') { ST.yes = b.checked === true; if (ST.yes && ST.msg) say('voice', ''); return; }
     if (k === 'alone') return finish({alone: true});
-    if (k === 'next') { var mP = ST.needFace !== false && !ME.photos.length, mV = !ME.who; if (!mP && !mV) { if (ST.busy) return; return keepPlace().then(function (ok) { if (ok && ST) finish({alone: false}); }); } say(mP ? 'photo' : 'who', t(mP ? 'needP' : 'needV')); var s = body().querySelectorAll('.me-s')[(mP ? 0 : 1) ^ (ST.voice1 ? 1 : 0)]; if (s) s.scrollIntoView({block: 'center'}); return; }
+    if (k === 'next') { var mP = ST.needFace !== false && !ME.photos.length, mV = !ST.mute && !ME.who; if (!mP && !mV) { if (ST.busy) return; return keepPlace().then(function (ok) { if (ok && ST) finish({alone: false}); }); } say(mP ? 'photo' : 'who', t(mP ? 'needP' : 'needV')); var s = body().querySelectorAll('.me-s')[(mP ? 0 : 1) ^ (ST.voice1 ? 1 : 0)]; if (s) s.scrollIntoView({block: 'center'}); return; }
     if (k === 'sign') return W.StudioMember && W.StudioMember.sheet('ai');
     if (k === 'again') return fill();
     if (k === 'rec') return rec();
@@ -375,13 +375,13 @@
   function fill() {
     var me = ST; me.step = 'busy'; paint();
     var SP = W.StudioSpace, a = W.StudioAcc && W.StudioAcc.cur && W.StudioAcc.cur();
-    Promise.all([load(true), SP && SP.load && a ? SP.load(a).catch(function () { }) : null]).then(function () { if (ST !== me) return; me.have = haves(); me.voice1 = me.ask && !ME.who && (ME.photos.length > 0 || me.needFace === false); me.step = 'on'; if (!ME.who && whoOf()) return set({voice: {who: whoOf(), type: typeOf()}}).then(function () { if (ST === me) paint(); }, function () { if (ST === me) paint(); }); paint(); if (me.go === 'place') { me.go = ''; var w = body().querySelector('.me-where'); if (w) w.scrollIntoView({block: 'start'}); } },
+    Promise.all([load(true), SP && SP.load && a ? SP.load(a).catch(function () { }) : null]).then(function () { if (ST !== me) return; me.have = haves(); me.voice1 = me.ask && !me.mute && !ME.who && (ME.photos.length > 0 || me.needFace === false); me.step = 'on'; if (!ME.who && whoOf()) return set({voice: {who: whoOf(), type: typeOf()}}).then(function () { if (ST === me) paint(); }, function () { if (ST === me) paint(); }); paint(); if (me.go === 'place') { me.go = ''; var w = body().querySelector('.me-where'); if (w) w.scrollIntoView({block: 'start'}); } },
       function (e) { if (ST !== me) return; me.step = gate(e) ? 'in' : 'fail'; paint(); });
   }
   /* o: {ask: true, face: false} from ready(); nothing: just the page */
   function open(o) {
     o = o || {}; if (ST) P.close(PID);
-    ST = {step: 'busy', ask: o.ask === true, needFace: o.face !== false, have: [], busy: '', msg: o.msg || '', at: o.msg ? 'photo' : '', sure: '', own: false, yes: false, done: o.done || null, askP: o.place === true, only: o.only === true, add: false, pk: o.place === true ? '' : 'kitchen', go: o.at || ''};
+    ST = {step: 'busy', ask: o.ask === true, needFace: o.face !== false, have: [], busy: '', msg: o.msg || '', at: o.msg ? 'photo' : '', sure: '', own: false, yes: false, done: o.done || null, askP: o.place === true, mute: o.voice === false, only: o.only === true, add: false, pk: o.place === true ? '' : 'kitchen', go: o.at || ''};
     P.push(PID, {title: t('title'), html: '', cls: 'cx-page me-page', onClose: function () { hush(); stopRec(true); clearTimeout(sureT); var f = ST && ST.done; ST = null; if (f) f(null); }, render: function (b) { b.addEventListener('click', tap); }});
     fill();
   }
@@ -433,9 +433,10 @@
     o = o || {}; var face = o.face !== false;
     return load(true).then(function () { return auto(face); }).then(function () {
       /* night: where it is filmed is asked once; after that the card and the page of the video say it */
-      var rest = (!face || ME.photos.length > 0) && !!ME.who, askP = o.place !== false && !ME.places.length && !ls(PL);
+      /* 1 Jan 2027: voice: false = nobody speaks in this video (the film of a day), so no voice is asked for */
+      var rest = (!face || ME.photos.length > 0) && (o.voice === false || !!ME.who), askP = o.place !== false && !ME.places.length && !ls(PL);
       if (o.quiet || (rest && !askP)) return {alone: face && !ME.photos.length};
-      if (askP) ls(PL, '1'); return new Promise(function (ok) { open({ask: true, face: face, place: askP, only: rest, done: ok}); });
+      if (askP) ls(PL, '1'); return new Promise(function (ok) { open({ask: true, face: face, place: askP, only: rest, voice: o.voice, done: ok}); });
     }, function () { return {alone: false}; });      /* signed out, no member, no net: the page that sends says so in its own words */
   }
   /* the stored photos as files, for the room "Make a video" on a new phone */

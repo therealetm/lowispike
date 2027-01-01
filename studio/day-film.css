@@ -1,0 +1,9 @@
+/* studio/day-film.css (1 Jan 2027): the page "What I eat in a day" (day-film.js). Dark boxes, white words, nothing under 15 px. */
+.df-lead{margin:0 4px 12px;font-size:17px;line-height:1.4;color:#fff}
+.df-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.df-sum{display:grid;align-content:start;gap:4px;min-width:0;padding:12px;border-radius:13px;background:rgba(255,255,255,.06);font-size:15px;line-height:1.3;color:#e8edf2;overflow-wrap:anywhere}
+.df-sum b{font-size:16px;color:#ffb3a7}.df-sum.df-f b{color:#7ff0d8}.df-sum strong{font-size:21px;line-height:1.15;color:#fff}
+.df-list h2{margin:0 0 6px;font-size:18px;color:#fff}.df-list ul{margin:0;padding:0;list-style:none}
+.df-list li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.3;color:#e8edf2;overflow-wrap:anywhere}
+.df-list li i{font-style:normal;color:#fff}.df-list li b{color:#7ff0d8}.df-list p{margin:8px 0 0;font-size:15px;color:#e8edf2}
+.df-note{margin:10px 4px;font-size:15px;line-height:1.45;color:#e8edf2}

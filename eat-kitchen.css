@@ -84,6 +84,8 @@
 .ek .ek-row.ek-row{display:flex;align-items:center;gap:12px;min-height:56px;text-align:left;font:inherit}
 .ek-row>span{flex:1;min-width:0}.ek-row b{font-size:16px;font-weight:800}.ek-row small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:#e8edf2}
 .ek button:focus-visible,.ek textarea:focus-visible,.ek input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* 1 Jan 2027: the day as one video: upright, whole, never higher than the screen */
+.ek-film0{grid-column:1/-1;display:grid;min-width:0}.ek-film0:empty{display:none}.ek-film video{display:block;max-width:100%;max-height:62vh;aspect-ratio:9/16;margin:10px auto;border-radius:14px;background:#000;object-fit:contain}
 /* the Fakeaway week (challenge-week.js) as a page: its own pane lies in the page, the page scrolls */
 .ek-chal{max-width:720px;margin:0 auto}
 .ek-chal .cwk-pane{position:relative;inset:auto;top:auto;z-index:auto;animation:none}

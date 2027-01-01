@@ -1010,12 +1010,14 @@ async function app(req: Request): Promise<Response> {
       /* 29 Dec 2026: two kinds. talk_video (the "Make a video" room) also answers where the person's photos go. */
       const kind = b.kind === "talk_video" ? "talk_video" : "food_video";
       /* 29 Dec 2026 (night): a food video carries the 3 best viral scripts of the swipe file, in full, in the person's language */
-      const w = kind === "food_video" ? await wordsFor(me.uid, me.owner) : null;
+      /* 1 Jan 2027: the Kitchen's film of a day (connect-core dayJobOf): the same way as a food video, but nobody speaks, so no scripts */
+      const day = b.kind === "day_film";
+      const w = kind === "food_video" && !day ? await wordsFor(me.uid, me.owner) : null;
       /* night: where it is filmed is decided when the video is ordered, so a later change of the place never touches it */
       b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like, typeof b.where === "string" ? b.where : "");
       /* 30 Dec 2026: on the free plan only the best 15 seconds of a food video move, so it fits the week; the person can choose otherwise at the preview */
       if (kind === "food_video") b.loop = (await planRow(me.uid)).more === true ? 0 : CC.PLAN.sec;
-      const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
+      const payload = day ? CC.dayJobOf(b) : kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
       /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */
       const made = await call("studio_job_create", { p_uid: me.uid, p_kind: kind, p_title: payload.title, p_payload: CC.leanOf(payload) }) as Row | null;
@@ -1030,6 +1032,11 @@ async function app(req: Request): Promise<Response> {
       if (!made || made.error) return out(req, made?.error === "limit" ? 429 : made?.error === "members" ? 403 : 400, { error: made?.error === "members" ? "members_only" : String(made?.error || "fail") });
       return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }
+    if (b.action === "day_film") {      /* 1 Jan 2027: the newest film of a day, for the Kitchen's page: where it stands, and the file to play */
+      const f = CC.dayFilmOf(await jobsOf(me.uid)) as Row | null; if (!f) return out(req, 200, { ok: true, film: null });
+      const at = f.path ? await signedAll([String(f.path)]) : {} as Record<string, string>;
+      return out(req, 200, { ok: true, film: { id: f.id, state: f.state, key: f.key, done: f.done, url: at[String(f.path)] || "" } });
+    }
     if (b.action === "jobs_pull") {
       const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]), [hour, talk] = await Promise.all([call("studio_hour_get", { p_uid: me.uid }).catch(() => null), talkOf(me.uid)]);
       const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || "")).concat(CC.clipsOf(j).map((c: Row) => me.uid + "/" + j.id + "/" + c.name))));
@@ -1042,7 +1049,7 @@ async function app(req: Request): Promise<Response> {
            night) the person sees their own words on their own page too: as j.words, not inside the reports */
         const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) delete reps.route; for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x) delete x.sync; if (x && x.words) { if (!j.words) j.words = String(x.words); const y = { ...x }; delete y.words; reps[k] = y; } }
         /* the page needs who said it first, and the whole text of each script: the picker shows it before anything is made */
-        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
+        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(CC.isDay(p) ? CC.dayText(p) : p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, CC.isDay(p) ? 2400 : 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
       });
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */

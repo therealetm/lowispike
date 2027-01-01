@@ -36,7 +36,7 @@
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
   function slim(j) {
     var fs = (j.files || []).filter(function (f) { return f && f.kind; }), v = film(fs), p = fs.filter(function (f) { return f.kind === 'image'; })[0];
-    return {lk: C.reviewOf && C.reviewOf(j) || null /* Retry was tapped */, pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
+    return {lk: C.reviewOf && C.reviewOf(j) || null /* Retry was tapped */, ed: C.editOf && C.editOf(j) || null /* Edit was tapped */, ee: C.editedOf && (C.editedOf(j) || {}).at || '' /* a cut is here */, pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
   }
   function keep() { put('list', {u: WHO, l: JOBS.slice(0, 60), al: AL}); }
   /* just sent to the assistant: the tile is there before the server is asked again */
@@ -44,7 +44,7 @@
   /* sent back to be made again: it is new once more when it comes */
   function again(id) { var o = get('seen'); if (o[id]) { delete o[id]; put('seen', o); } }
   /* sent back in the assistant's chat (31 Dec 2026, night): the note "your video is ready" may come once more too */
-  function fresh(was, is) { is.forEach(function (j) { if (j.state !== 'approved' || !j.r || !was.some(function (x) { return x.id === j.id && x.state === 'official_ready'; })) return; again(j.id); try { var k = 'lowi.studio.ai.told.v1', o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o[j.id + ':official']) { delete o[j.id + ':official']; localStorage.setItem(k, JSON.stringify(o)); } } catch (e) { } }); }
+  function fresh(was, is) { is.forEach(function (j) { if (j.ee && was.some(function (x) { return x.id === j.id && x.ee !== j.ee; })) again(j.id); if (j.state !== 'approved' || !j.r || !was.some(function (x) { return x.id === j.id && x.state === 'official_ready'; })) return; again(j.id); try { var k = 'lowi.studio.ai.told.v1', o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o[j.id + ':official']) { delete o[j.id + ':official']; localStorage.setItem(k, JSON.stringify(o)); } } catch (e) { } }); }
   function age(j) { var a = Date.now() - new Date(j.at).getTime(); return isFinite(a) ? a : FRESH; }
   function done(j) { return (C.DONE_STATES || ['ready', 'posted']).indexOf(j.state) >= 0 && (j.video || j.still); }
   function asks(j) { return j.state === 'preview_ready' && j.video; }
@@ -190,21 +190,21 @@
   function nextOf() { return liveOf()[0] || null; }
   /* everything that is going on, what needs the person first */
   function liveOf() {
-    var old = get('seen'), out = [], rank = {look: 0, stop: 1, retry: 2, tell: 2, give: 3, done: 4, make: 5};
+    var old = get('seen'), out = [], rank = {look: 0, stop: 1, retry: 2, edit: 2, tell: 2, give: 3, done: 4, make: 5};
     mine(); JOBS.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).forEach(function (j) {
-      var s = C.stepOf ? C.stepOf({look: j.lk, sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
-      if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && s.k !== 'retry' && age(j) > 96 * HOUR) return;
+      var s = C.stepOf ? C.stepOf({look: j.lk, edit: j.ed, sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
+      if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && s.k !== 'retry' && s.k !== 'edit' && age(j) > 96 * HOUR) return;
       out.push({j: j, s: s});
     });
-    return out.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return rank[a[0].s.k] - rank[b[0].s.k] || a[1] - b[1]; }).map(function (x) { return x[0]; });
+    return out.map(function (x, i) { return [x, i]; }).sort(function (a, b) { var r = function (x) { return x.s.k === 'edit' && !x.s.mine ? 5 : rank[x.s.k]; }; return r(a[0]) - r(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
   }
   function nextHTML() {
-    var x = nextOf(); if (!x) return ''; var j = x.j, s = x.s, L0 = C.langOf(S.L), w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, pics = get(PK), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', b = s.k === 'make' || s.k === 'stop' ? barOf(j) : null, off = !!b && (b.wait || b.silent || b.stopped), bar = '', i;
+    var x = nextOf(); if (!x) return ''; var j = x.j, s = x.s, L0 = C.langOf(S.L), w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, pics = get(PK), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', b = s.k === 'make' || s.k === 'stop' ? barOf(j) : null, en = s.k === 'edit' ? C.editNews(j.ed, L0, Date.now() + SKEW) : null, off = !!b && (b.wait || b.silent || b.stopped), bar = '', i;
     for (i = 1; i <= 4; i++) bar += '<i class="' + (i < s.n ? 'is-was' : i === s.n ? 'is-now' : '') + '"></i>';
     return '<section class="bx-t cs-next bx-k-teal' + (s.mine ? '' : ' is-calm') + '" data-v="' + esc(j.id) + '" aria-label="' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '"><small class="cs-nx0">' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '</small><div class="cs-nx1">' + (img ? '<span class="cs-nxp" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
-      '<div><h2>' + esc(b && s.k === 'make' ? w(C.headOf(b), {m: C.GEN}) : off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('nx_make') : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : b.told ? C.toldSay(b, L0, Date.now() + SKEW) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
+      '<div><h2>' + esc(en ? en.head : b && s.k === 'make' ? w(C.headOf(b), {m: C.GEN}) : off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(en ? en.sub : !b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('nx_make') : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : b.told ? C.toldSay(b, L0, Date.now() + SKEW) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
       (b && !off ? '<div class="cs-nxb"><span class="cs-aib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + b.pct + '"><i style="width:' + b.pct + '%"></i></span><b>' + b.pct + ' %</b></div>' : '') + '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + (b && b.told ? w('st_told') : b && s.k === 'make' ? w('paM' + s.n) : b ? w(C.headOf(b), {m: C.GEN}) : w('pa' + s.n))) + '</small></div>' +
-      '<button type="button" class="bx-btn" data-h="aiJob" data-id="' + esc(j.id) + '">' + esc(w(s.k === 'make' ? 'pgLook' : s.k === 'look' || s.k === 'done' ? 'nxB_look' : 'nxB_do')) + '</button></section>';
+      '<button type="button" class="bx-btn" data-h="aiJob" data-id="' + esc(j.id) + '">' + esc(w(s.k === 'make' || en && !s.mine ? 'pgLook' : s.k === 'look' || s.k === 'done' ? 'nxB_look' : 'nxB_do')) + '</button></section>';
   }
   /* ---------- the report under it (31 Dec 2026, late, Emmanuel: "There should be an overview of everything that's happening in the backend,
      like a status report") ---------- every other video with its step, how much is done, the time left or the last word; the texts that are
@@ -212,7 +212,7 @@
   var RLIM = 5, FILM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.500" width="12" height="17" rx="3"/><path d="M10.500 9.500v5l4-2.500z"/></svg>';
   function rowHTML(x, pics, w, L0) {
     var j = x.j, s = x.s, b = barOf(j), on = !!(b && b.on), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', off = on && (b.wait || b.silent || b.stopped), ns = on ? C.newsOf(b, L0, Date.now() + SKEW) : {head: w('nx_' + s.k), sub: w(s.k === 'done' ? 'nxS_done' : 'pa' + s.n)}, nm = nameOf(j);
-    if (!on && s.k !== 'done') ns.sub = w('paN', {a: s.n});
+    if (s.k === 'edit') ns = C.editNews(j.ed, L0, Date.now() + SKEW); else if (!on && s.k !== 'done') ns.sub = w('paN', {a: s.n});
     return '<button type="button" class="cs-nwr" data-h="aiJob" data-id="' + esc(j.id) + '"><span class="cs-nwp"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)">' : '>' + FILM) + '</span><span class="cs-nwx"><small class="cs-nwn"><span>' + esc(nm) + '</span>' + (s.mine ? '<em>' + esc(w('nwYou')) + '</em>' : '') + '</small><b>' + esc(ns.head) + '</b>' + (ns.sub ? '<small>' + esc(ns.sub) + '</small>' : '') + (on && !off ? '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span>' : '') + '</span>' + '<i class="cs-nwg" aria-hidden="true">›</i></button>';
   }
   function asksOf() { var H = W.StudioHelper; return H && H.list ? H.list() : []; }

@@ -42,5 +42,6 @@ test('ways in: the Settings > Tutorial row and the Community Walkthrough card sh
     const SS = require('../home-settings-sleep-v2.js');
     assert.match(read('home-settings-sleep-v2.js'), /tutorial: \{ has: \(\) => !!\(root\.LowiTutorial && fn\(root\.LowiTutorial, 'start'\) && !root\.LowiTutorial\.off\)/);
     assert.ok(SS.TX.en.tutorial, 'the label stays for when it comes back');
-    assert.match(read('community-rooms-ui.js'), /const cards=\[\['intro','👋','obC1','obC1s'\]\]\.concat\(W\.LowiTutorial&&W\.LowiTutorial\.off\?\[\]:\[\['walk'/);
+    /* 1 Jan 2027: the Community's walkthrough card went with its welcome; the Settings row is the way in */
+    assert.doesNotMatch(read('community-rooms-ui.js'), /const cards=/);
 });

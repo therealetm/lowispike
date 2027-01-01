@@ -6304,3 +6304,10 @@ Every booked video remembers the plan that was chosen (`studio_video_seconds.pro
 **Decision:** 1. A photo of one plain food shows "Snack" instead of a percent, in every place a percent stands (`LowiAmpel.of`), and is in no average. 2. The points are said before sending: +10 XP, then "Snack points used for today. A full plate pays up to 500." 3. EITHER the photo check OR the name is enough to make it a snack (before: the check's word alone). 4. The owner alone has "Not a meal" under "Same meal again?" in Report message: the photo stays and counts as a snack, what it had paid more than what still stands that day goes back, without a message to the person; one tap undoes it.
 
 **Consequences:** Nothing is blocked and a snack costs nothing; the 100 XP penalty stays for the same meal posted twice. The points move when the person's phone opens the app. A real meal later that day still reaches its full percent. The words never blame anybody.
+
+## 1 Jan 2027: after signing up you are in; no second questionnaire
+
+**Why:** the owner went through the app as a new member. Right after setup the Community opened its own four pages (rules, questions, a second profile, where to start), in another style: "it feels redundant ... you make them feel like, okay, I finished the signing in, registering, but then comes another thing ... we don't want to annoy them".
+**Decision:** Those pages are gone, in code and on screen. Nothing opens by itself after the account is made. The Community rules are agreed to once, in the line under the two sign-up buttons (`one-door.js`), where a tap opens them in place; the menu and the settings keep them as one plain page. Questions are asked in setup only. Old answers stay on the phone unread.
+**Also fixed from the same walk:** Back from "Add food" left an empty black page over the Kitchen (the closed page kept its own display rule); a food video made in a private tab is kept as bytes instead of failing with "this phone is too full"; the blue block behind the tab bar on Studio pages; the empty grey tile at "You in the video".
+**Guard:** `tests/new-member-20270101.test.cjs`.

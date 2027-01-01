@@ -60,6 +60,10 @@ html.od-open #lwBX { display: none !important; }   /* the page has its own Back,
 .od-links { display: flex; flex-direction: column; align-items: center; } .od-fix:not(:empty) ~ .od-links .od-lf { display: none; }
 .od-link { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; padding: 0 12px; border: 0; background: none; color: var(--od-k); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .od-fine { margin: 18px 0 0; font-size: 14px; line-height: 1.45; color: #a9bdb9; } .od-fine a { color: #dcecea; text-decoration: underline; text-underline-offset: 2px; }
+/* 1 Jan 2027: the Community rules open right under the line that names them */
+.od-fine .od-rl { display: inline; padding: 0; border: 0; background: none; font: inherit; color: #dcecea; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.od-rules { margin: 12px 0 0; padding: 14px 16px 14px 34px; border-radius: 18px; border: 1px solid rgba(94,234,212,.34); background: linear-gradient(160deg, rgba(94,234,212,.14), rgba(20,20,20,0) 60%), #121414; color: #fff; font-size: 15px; line-height: 1.4; }
+.od-rules[hidden] { display: none; } .od-rules li + li { margin-top: 8px; } .od-rules li::marker { color: #7ff5e2; font-weight: 700; }
 .od-page :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .od-wait { display: grid; place-items: center; min-height: 160px; } .od-spin { width: 48px; height: 48px; border-radius: 50%; border: 5px solid #1b2b29; border-top-color: var(--od-k); animation: odSpin 1s linear infinite; } @keyframes odSpin { to { transform: rotate(360deg); } }
 

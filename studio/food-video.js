@@ -27,11 +27,17 @@
     });
   }
   function list() { return db('readonly', function (m) { return m.getAll(); }).then(function (a) { return (Array.isArray(a) ? a : []).map(C.revive).filter(Boolean).sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); }); }); }
-  function files(id) { return db('readonly', function (_m, f) { return f.get(String(id)); }); }
+  /* 1 Jan 2027: Safari keeps no Blob in a private tab (the save failed and the page said the phone was full). A file that cannot be kept as
+     a Blob is kept as its bytes and becomes a Blob again when it is read. */
+  function isBlob(v) { return !!(v && typeof v === 'object' && typeof v.arrayBuffer === 'function' && typeof v.size === 'number'); }
+  function bytes(out) { var o = {}, ks = Object.keys(out || {}); return Promise.all(ks.map(function (k) { var v = out[k]; if (!isBlob(v)) { o[k] = v; return null; } return v.arrayBuffer().then(function (b) { o[k] = {__b: b, type: v.type || ''}; }); })).then(function () { return o; }); }
+  function blobs(out) { if (!out || typeof out !== 'object') return out; var o = {}; Object.keys(out).forEach(function (k) { var v = out[k]; o[k] = v && v.__b ? new Blob([v.__b], {type: v.type}) : v; }); return o; }
+  function files(id) { return db('readonly', function (_m, f) { return f.get(String(id)); }).then(blobs); }
   function drop(id) { return db('readwrite', function (m, f) { m.delete(String(id)); f.delete(String(id)); }); }
   function putMeta(j) { return db('readwrite', function (m) { m.put(j, j.id); }); }
   function keep(j, out) {
-    return db('readwrite', function (m, f) { m.put(j, j.id); f.put(out, j.id); }).then(function (r) {
+    var put = function (o) { return db('readwrite', function (m, f) { m.put(j, j.id); f.put(o, j.id); }); };
+    return put(out).then(function (r) { return r || bytes(out).then(put, function () { return null; }); }).then(function (r) {
       if (!r) return false;
       return list().then(function (a) { return Promise.all(a.slice(KEEP).map(function (x) { return drop(x.id); })); }).then(function () { return true; });
     });

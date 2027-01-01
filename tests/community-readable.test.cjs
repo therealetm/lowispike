@@ -81,17 +81,12 @@ test('channels: real newest message, unread count and replies are shown as they 
   assert.equal(r[1].p, 'Ben: @you nice'); assert.equal(r[1].n, 1); assert.ok(!r[1].dis);
 });
 
-test('welcome sheet: 4 steps (welcome + rules one card, slim batch 7), rules agree, no affiliate question or card since Studio was removed (4 Nov 2026), every line in EN/DE/ES, shown once', () => {
+test('Community rules: one plain page, no steps, no questions, nothing opens by itself (1 Jan 2027, replaces the 4-step welcome), every line in EN/DE/ES', () => {
   const js = read('community-rooms-ui.js');
-  assert.match(js, /obStep:\['\{i\} of 4','\{i\} von 4','\{i\} de 4'\]/);
-  assert.match(js, /if\(obI===0\)return[^\n]*\n[^\n]*rm-ob-rules/, 'rules sit on the welcome card'); assert.match(js, /obI===0\?tr\('obAgree'\)/);
-  assert.doesNotMatch(js, /cards\.unshift\(\['aff'/); assert.doesNotMatch(js, /showView\('aff'\)/); assert.doesNotMatch(js, /chip\('aff'/);
-  assert.doesNotMatch(js, /\['obK1','obK2','obK3'/, 'no Creation / Affiliates lines in the welcome');
-  /* 14 Dec 2026: still shown once (lowi.cm.welcome.v1 read, then remembered in obSeen); it now also waits for an account */
-  assert.match(js, /function maybeWelcome\(\)\{if\(ob\|\|obSeen[^\n]*if\(lsGet\(OBK\)\)\{obSeen=true;return;\}/);
+  assert.doesNotMatch(js, /obStep|obQ1|obAgree|maybeWelcome|lsSet\(/, 'the questionnaire is gone');
   const block = js.slice(js.indexOf('const OT={'), js.indexOf('Object.assign(T,OT);'));
   const keys = block.match(/\b(ob[A-Za-z0-9]+):\[/g).map(k => k.slice(0, -2));
-  assert.ok(keys.length >= 50, 'keys ' + keys.length);
+  assert.deepEqual(keys, ['obClose', 'obR', 'obR1', 'obR2', 'obR3', 'obR4', 'obR5']);
   for (const k of keys) assert.ok(new RegExp(k + ":\\['(?:[^'\\\\]|\\\\.)+','(?:[^'\\\\]|\\\\.)+','(?:[^'\\\\]|\\\\.)+'\\]").test(block), 'EN/DE/ES ' + k);
   assert.match(js, /W\.LowiCommunityWelcome=\{open:openWelcome/);
   assert.match(js, /\['welcome','📜',tr\('mWelcome'\)\]/);

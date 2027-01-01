@@ -16,7 +16,7 @@ function ui(lang) {
 test('the Community tab is called Circle in every language', () => {
   const js = R('community-rooms-ui.js');
   assert.match(js, /room:\['Circle','Circle','Circle'\]/);
-  assert.match(js, /obK1:\['Circle: [^']+','Circle: [^']+','Circle: [^']+'\]/);
+  assert.doesNotMatch(js, /\bobK1\b/, 'the welcome that listed the rooms is gone since 1 Jan 2027');
   assert.ok(ui('de'), 'community-rooms-ui.js still loads');
 });
 

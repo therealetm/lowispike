@@ -10,12 +10,10 @@ const path = require('path');
 const js = fs.readFileSync(path.join(__dirname, '..', 'community-rooms-ui.js'), 'utf8');
 const me = fs.readFileSync(path.join(__dirname, '..', 'community-me.js'), 'utf8');
 
-test('C-08: welcome card carries the rules, 4 steps', () => {
-    assert.match(js, /if\(obI===0\)return[^\n]*\n[^\n]*rm-ob-rules-h[^\n]*obR1/);
-    assert.match(js, /obI===0\?tr\('obAgree'\)/);
-    assert.match(js, /aria-valuemax="4"/);
-    assert.match(js, /const last=obI===3/);
-    assert.match(js, /if\(obI===2\)\{const f=/, 'profile step is the third');
+test('C-08: the rules are one page (since 1 Jan 2027 without any step or question)', () => {
+    assert.match(js, /<ol class="rm-ob-rules">/);
+    assert.match(js, /\['obR1','obR2','obR3','obR4','obR5'\]/);
+    assert.doesNotMatch(js, /aria-valuemax="4"|data-ob="next"|data-q=/);
 });
 
 test('C-06: no Chat settings row in the Community menu, Profile keeps the way in', () => {

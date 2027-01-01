@@ -1008,7 +1008,7 @@
         const x = (W.LowiGroceryCore && W.LowiGroceryCore.XP) || {}, n = [x.hintBarcode, x.hintPhoto, x.ownBarcode, x.ownPhoto, x.find].map(Number).filter(v => v > 0);
         return '<button type="button" class="kg-btn kg-wide kg-scan" data-kg="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 8.500v7M11 8.500v7M13.500 8.500v7M16 8.500v7"/></svg><span>' + esc(t('scanB')) + '</span>' + (n.length ? '<em>' + esc(t('scanX', { a: Math.min.apply(null, n), b: Math.max.apply(null, n) })) + '</em>' : '') + '</button>';
     }
-    function shut() { proofCall('sheetChange', null, ''); const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; const b = roomBody(); if (b && ov.__top) b.scrollTop = ov.__top; if (ov) ov.__top = 0; }
+    function shut() { proofCall('sheetChange', null, ''); const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; sh.className = 'kg-sheet'; /* 1 Jan 2027: Add food's own class kept the empty page on screen: a black Kitchen after Back */ } sheet = ''; const b = roomBody(); if (b && ov.__top) b.scrollTop = ov.__top; if (ov) ov.__top = 0; }
     function roomBody() { return ov && ov.closest ? ov.closest('.w3-body') : null; }
     const money = v => { const n = parseFloat(String(v || '').replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
 

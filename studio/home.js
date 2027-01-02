@@ -393,7 +393,7 @@
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
     /* 30 Dec 2026: "How the Studio works" (studio/tour.js): the first thing a new person sees here, on whatever tab; gone once started or put away */
     var th = HUBEL.querySelector('.stt-host'), tt = W.StudioTour ? W.StudioTour.topHTML() : ''; if (th.__k !== tt) { th.__k = tt; th.innerHTML = tt; }
-    /* 2 Jan 2027: the invite code, on every tab, until it is put away (invite.js) */
+    /* 2 Jan 2027: the invite code, on every tab, until it is put away or the assistant has worked for them (invite.js) */
     var mh = HUBEL.querySelector('.mg-host'), mt = W.LowiInvite ? W.LowiInvite.strip() : ''; if (mh.__k !== mt) { mh.__k = mt; mh.innerHTML = mt; }
     if (HT === 'school' && !school()) HT = firstTab();
     HUBEL.setAttribute('data-tab', HT);

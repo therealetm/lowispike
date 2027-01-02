@@ -18,7 +18,7 @@
 .cpd .cpd-btn:active{transform:scale(.98)}.cpd a:focus-visible,.cpd button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cpd-text{box-sizing:border-box;width:100%;padding:14px;border:1px solid rgba(255,255,255,.4);border-radius:16px;background:#0b1513;color:#fff;font-family:inherit;font-size:17px;font-weight:500;line-height:1.4;user-select:text;-webkit-user-select:text;resize:none}
 .cpd-msg{margin:0;font-size:18px;font-weight:700;color:#ffd0d0}.cpd-msg:empty{display:none}
-.cpd-get{display:block;align-self:center;padding:12px 14px;font-size:17px;color:#d7f5e0!important;text-underline-offset:4px}
+.cpd-get{display:block;border:0;background:none;font-family:inherit;text-decoration:underline;cursor:pointer;align-self:center;padding:12px 14px;font-size:17px;color:#d7f5e0!important;text-underline-offset:4px}
 .cpd--done{justify-content:center}
 @media (max-width:359px){.cpd{gap:11px}.cpd-ok{width:70px;height:70px;border-radius:22px}.cpd-ok svg{width:46px;height:46px}.cpd li{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.cpd-ok{animation:none}}

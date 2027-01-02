@@ -6624,3 +6624,11 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - **The code, the address and "still gives tokens" are on the server** (`invite_code`): the owner changes them in the Studio under Only you > Invite code, without a release. Off means: no code and no promise anywhere, the box only leads to the assistant.
 - **What is counted:** taps, once per phone and code (copied, opened, has it already), as daily sums without anything about the person. Who really joined is known only to the assistant's own app; the page says so and never shows taps as people who joined.
 - The picture is drawn from the app's own creatures (`media/muse-friends.webp`), not bought.
+
+## 2027-01-02: The invite code stands only in the Studio, and only for who needs it
+
+**Status:** Accepted (Emmanuel: "that's in two places ... just have it in the Creator Studio ... ideally for the ones ... that haven't already used" it). Replaces the places named in "The invite code is on the front page"; everything else there stays.
+
+- The box is gone from the chat, Today and the Kitchen. It stands at the top of the Studio.
+- It goes away by itself for an account the assistant has worked for (a job opened or sent back, or the assistant is connected), and by its X. The page "Copied!" shows the card inside the Studio; outside it is one link that opens it.
+- Same day ("Why is there still an emoji?"): where the photo of a usual meal is missing, the Kitchen shows the better dish alone (vlog card) or only the words (the list), never an emoji in a picture's place. The 60 photos show by themselves once they are in (`USUAL` in `eat-pics.js`).

@@ -1,9 +1,11 @@
 /* invite.js (2 Jan 2027, DECISIONS.md "The invite code is on the front page"): the owner's invite code for the assistant, where nobody can
    miss it. The owner: "no wonder people are not signing in with my code. It's not even there. It should be somewhere in the front page,
    unmissable", "obviously in our design, but just like [they have] it".
-   One slim box (strip) at the top of the chat, Today, the Kitchen and the Studio; a tap opens the page (card): our creatures, the code as big
+   Since the same day it stands only in the Studio, and only for somebody who has not used the assistant yet ("that's in two places ... just have
+   it in the Creator Studio ... ideally for the ones that haven't already used [it]"): used() is told when the assistant has worked for them.
+   One slim box (strip) at the top of the Studio; a tap opens the page (card): our creatures, the code as big
    as it fits, three short steps, one button. Its X, or "I have it already", puts it away on this phone for good. The page that says "Copied!"
-   (copied.js) shows the same card to somebody who has no assistant yet.
+   (copied.js) shows the same card inside the Studio, and a link to it elsewhere, to somebody who has no assistant yet.
    The code, the address and whether it still gives tokens come from the server (supabase/tx/invite_code_20270102.sql), so the owner can change
    them in the Studio under "Only you" without a release; OWN is only what stands here until the answer is in. When a code no longer gives
    tokens (gift false) nothing promises them any more: the same box then only leads to the assistant.
@@ -31,7 +33,7 @@
   var core = {OWN: OWN, T: T, HOURS: HOURS, clean: clean, say: say};
   var D = W && W.document; if (!D || W.LowiInvite) return core;
 
-  var BASE = 'https://vnfwmifmsfecascwaody.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd', K1 = 'lowi.invite.v1', K2 = 'lowi.invite.have', K3 = 'lowi.invite.told';
+  var BASE = 'https://vnfwmifmsfecascwaody.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd', K1 = 'lowi.invite.v1', K2 = 'lowi.invite.have', K3 = 'lowi.invite.told', K4 = 'lowi.invite.used';
   var NOW = null, AT = 0, UP = null, SRC = (D.currentScript && D.currentScript.src) || '', IMG = (SRC ? SRC.replace(/[^/]*$/, '') : '') + 'media/muse-friends.webp';
   function ls(k, v) { try { if (v === undefined) return W.localStorage.getItem(k); W.localStorage.setItem(k, v); } catch (e) { } return null; }
   try { NOW = clean(JSON.parse(ls(K1) || 'null')); } catch (e) { }
@@ -46,7 +48,11 @@
   /* the other places that name the code read it from these two (studio/connect-core.js HELPER, store/shop-core.js MUSE): one truth. Without tokens no code */
   function give() { var g = get(), a = W.StudioConnectCore && W.StudioConnectCore.HELPER, b = W.LowiShopCore && W.LowiShopCore.MUSE; if (a) { a.code = g.gift ? g.code : ''; a.get = g.url; } if (b) { b.code = g.gift ? g.code : ''; b.url = g.url; } }
   function changed() { give(); D.querySelectorAll('[data-mg-slot]').forEach(fill); if (UP && !UP.own) UP.paint(); try { W.dispatchEvent(new CustomEvent('lowi:invite')); } catch (e) { } }
-  function have() { return ls(K2) === '1'; }
+  function who() { try { var u = JSON.parse(ls('lowi.auth') || 'null'); return String(u && u.user && u.user.id || ''); } catch (e) { return ''; } }
+  function have() { var u = who(); return ls(K2) === '1' || !!u && ls(K4) === u; }
+  /* the assistant has worked for this account: it opened a job, sent something back or is connected */
+  function used() { var u = who(); if (!u || ls(K4) === u) return; ls(K4, u); changed(); }
+  function usedBy(l) { if ((l || []).some(function (j) { return j && (j.started_at || j.preview_at || j.official_at || /^(working|preview_ready|approved|official_ready)$/.test(j.state || '')); })) used(); }
   function told(kind) { var c = get().code, k = c + ':' + kind, a = (ls(K3) || '').split(' '); if (a.indexOf(k) >= 0) return; ls(K3, a.concat(k).slice(-12).join(' ').trim()); rpc('invite_tap', {p_code: c, p_kind: kind}).catch(function () { }); }
 
   var SV = function (p, n) { return '<svg viewBox="0 0 24 24" width="' + (n || 22) + '" height="' + (n || 22) + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
@@ -107,13 +113,9 @@
   }
   function ownSub() { return N ? say('oR', li(), {a: +N.copy || 0, b: +N.open || 0}) : say('oR0', li()); }
 
-  /* the chat: between its tabs and the messages, never on them */
-  var tries = 0;
-  function chat() { var r = D.getElementById('cpRoom'), e = D.querySelector('.mg-chat'); if (!r || !r.parentNode) return false; if (!e) { e = D.createElement('div'); e.className = 'mg-chat'; e.setAttribute('data-mg-slot', ''); } if (e.nextSibling !== r) r.parentNode.insertBefore(e, r); fill(e); return true; }
   function slot() { return '<div data-mg-slot>' + strip() + '</div>'; }
-  W.LowiInvite = {get: get, strip: strip, card: card, open: open, slot: slot, have: have, take: take, refresh: changed, owner: owner, ownTitle: function () { return say('oT', li()); }, ownSub: ownSub, counts: counts, core: core};
-  (function again() { if (chat() || ++tries > 60) return; setTimeout(again, 1000); })();
-  W.addEventListener('storage', function (e) { if (e.key === K1) try { NOW = clean(JSON.parse(e.newValue || 'null')); } catch (x) { } if (e.key === K1 || e.key === K2 || e.key === 'lowispike.lang') changed(); });
+  W.LowiInvite = {get: get, strip: strip, used: used, usedBy: usedBy, card: card, open: open, slot: slot, have: have, take: take, refresh: changed, owner: owner, ownTitle: function () { return say('oT', li()); }, ownSub: ownSub, counts: counts, core: core};
+  W.addEventListener('storage', function (e) { if (e.key === K1) try { NOW = clean(JSON.parse(e.newValue || 'null')); } catch (x) { } if (e.key === K1 || e.key === K2 || e.key === K4 || e.key === 'lowispike.lang') changed(); });
   D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible') load(); }); setTimeout(load, 1200); give();
   return core;
 });

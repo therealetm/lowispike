@@ -400,7 +400,7 @@
   function links(fresh) {
     if (shut()) return Promise.resolve(0);
     if (!fresh && LK.p && Date.now() - LK.at < 60000) return LK.p;
-    LK.at = Date.now(); LK.p = call({action: 'link_state'}).then(function (j) { LK.n = j && Array.isArray(j.links) ? j.links.length : j && j.on ? 1 : 0; return LK.n; }, function () { LK.at = 0; return 0; });
+    LK.at = Date.now(); LK.p = call({action: 'link_state'}).then(function (j) { LK.n = j && Array.isArray(j.links) ? j.links.length : j && j.on ? 1 : 0; if (LK.n && W.LowiInvite && W.LowiInvite.used) W.LowiInvite.used(); return LK.n; }, function () { LK.at = 0; return 0; });
     return LK.p;
   }
   /* ---------- "Always approve" (29 Dec 2026, night) ----------

@@ -53,7 +53,7 @@ test('"Put my text on it": the finished video as one part with its text, never t
   for (const k of ['mkText', 'mkTextS']) assert.match(P, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
 });
 test('both ways back take the new answers: every check a text video asks for is one the tool knows, and the finished text too', () => {
-  /* 30 Dec 2026, later: the whole spoken text of a preview comes the same way, so there is room for it (LIMITS.words). Before: LIMITS.jobText. */ const src = R('studio/connect-core.js'), en = /checked: \{type: 'array', maxItems: 12, items: \{type: 'string', enum: \[([^\]]+)\]/.exec(src)[1];
-  for (const j of [job({}), job({ burn: false, placePic: true })]) for (const c of CC.checksOf(j, null).concat(CC.officialChecksOf(j))) assert.ok(en.includes("'" + c.key + "'"), c.key);
+  /* 30 Dec 2026, later: the whole spoken text of a preview comes the same way, so there is room for it (LIMITS.words). Before: LIMITS.jobText. */ const src = R('studio/connect-core.js'); /* 2 Jan 2027: no list of allowed words any more: it left out the vlog's (home, pairs) and the word of our program, so a vlog could not come back through the tool. The server reads them (gateOf) */ assert.match(src, /checked: \{type: 'array', maxItems: 12, items: \{type: 'string', maxLength: 24\}/);
+  for (const j of [job({}), job({ burn: false, placePic: true })]) for (const c of CC.checksOf(j, null).concat(CC.officialChecksOf(j))) assert.ok(c.key.length <= 24, c.key);
   assert.match(src, /words: \{type: 'string', maxLength: LIMITS\.words/);
 });

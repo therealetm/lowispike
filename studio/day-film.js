@@ -24,7 +24,7 @@
     alone: ['Without me, only the food', 'Ohne mich, nur das Essen', 'Sin mí, solo la comida'],
     un: ['Usual day', 'Tag wie immer', 'Día de siempre'], fr: ['Friendly day', 'Besserer Tag', 'Día mejor'], carbs: ['{x} g carbs', '{x} g Kohlenhydrate', '{x} g de hidratos'],
     list: ['In the video', 'Im Video', 'En el vídeo'], est: ['All numbers are estimates. The video says so too.', 'Alle Zahlen sind geschätzt. Das steht auch im Video.', 'Todos los números son estimaciones. El vídeo también lo dice.'],
-    go: ['Make my vlog', 'Meinen Vlog machen', 'Hacer mi vlog'], goS: ['{n} makes it. You see a free preview first. Nothing is posted by itself.', '{n} macht ihn. Du siehst zuerst eine kostenlose Vorschau. Nichts wird von selbst gepostet.', '{n} lo hace. Primero ves una vista previa gratis. Nada se publica solo.'],
+    go: ['Make my vlog', 'Meinen Vlog machen', 'Hacer mi vlog'], goS: ['First {n} makes a preview with pictures. You tap Approve. Then you get the real video. Nothing is posted by itself.', 'Zuerst macht {n} eine Vorschau mit Bildern. Du tippst auf Freigeben. Dann kommt das richtige Video. Nichts wird von selbst gepostet.', 'Primero {n} hace una vista previa con imágenes. Tú tocas Aprobar. Después llega el vídeo de verdad. Nada se publica solo.'],
     priv: ['These meals, numbers and photos go to your Studio and to {n}. Until now the meals were only on this phone.', 'Diese Mahlzeiten, Zahlen und Fotos gehen an dein Studio und an {n}. Bisher waren die Mahlzeiten nur auf diesem Handy.', 'Estas comidas, números y fotos van a tu Studio y a {n}. Hasta ahora las comidas solo estaban en este móvil.'],
     mute: ['Nobody speaks in it. Add a sound when you post it.', 'Niemand spricht darin. Den Ton wählst du beim Posten.', 'Nadie habla en él. El sonido lo eliges al publicar.'],
     guest: ['Making this video belongs to the Creator Studio.', 'Dieses Video gehört zum Creator Studio.', 'Este vídeo es parte del Creator Studio.'], join: ['See the Creator Studio', 'Creator Studio ansehen', 'Ver el Creator Studio']
@@ -48,12 +48,12 @@
       (ST.msg ? '<p class="df-msg" role="alert">' + esc(ST.msg) + '</p>' : '') + '<p class="df-sub">' + esc(t('only')) + '</p></section>';
   }
   function html() {
-    var no = guest(), PL = W.StudioPlan, all = C.daySec(ST.rows.length), g = !no && ST.me === 'on' && V() ? V().get() : null, ok = !!(g && g.have.front) || !V(), ask = !!(g && !g.have.front && g.old.length && !ST.noOld);   /* "Is this you?" is answered first */
+    var no = guest(), PL = W.StudioPlan, all = C.needOf({payload: {workflow: 'day-two-ways', day: ST.rows}}).need, g = !no && ST.me === 'on' && V() ? V().get() : null, ok = !!(g && g.have.front) || !V(), ask = !!(g && !g.have.front && g.old.length && !ST.noOld);   /* "Is this you?" is answered first */
     /* the person, the button, then what it is about: the button is never below the fold */
     return '<div class="bx df-box">' + (no ? '<p class="df-note">' + esc(t('guest')) + '</p><button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-df="join"><span>' + esc(t('join')) + '</span></button>'
         : meBox() + (ask ? '' : '<button type="button" class="ld-btn ld-btn--block ' + (ok ? 'ld-btn--primary' : 'ld-btn--glass') + '" data-df="go"' + (ST.busy || ST.put || ST.me === 'busy' ? ' disabled' : '') + '><span>' + esc(t('go')) + '</span></button>' + (ok && V() ? '' : '<button type="button" class="st-quiet" data-df="alone">' + esc(t('alone')) + '</button>') + '<p class="df-note">' + esc(t('goS')) + '</p>')) +
       '<section class="bx-t bx-k-amber df-list"><h2>' + esc(t('h2')) + '</h2><div class="df-two">' + sum('u') + sum('f') + '</div><ul>' + ST.rows.map(function (x) { return '<li><span>' + esc(x.u.n) + '</span><i aria-hidden="true">→</i><b>' + esc(x.f.n) + '</b></li>'; }).join('') + '</ul><p>' + esc(t('est')) + '</p></section>' +
-      (no ? '' : (PL ? PL.lineHTML(PL.get().more ? all : C.PLAN.sec) : '') + '<p class="df-note">' + esc(t('mute')) + ' ' + esc(t('priv')) + '</p>') + '</div>';
+      (no ? '' : (PL ? PL.lineHTML(all) : '') + '<p class="df-note">' + esc(t('mute')) + ' ' + esc(t('priv')) + '</p>') + '</div>';
   }
   function paint() { var el = P.get(PID), b = el && el.querySelector('.st-pg-b'); if (b && ST) b.innerHTML = html(); }
   function open(o) {

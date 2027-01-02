@@ -11,7 +11,7 @@ test('before anything is known: tap what you eat, or tell your assistant; no mad
 test('after that everything is on one page: the next meal, the day two ways, every meal; no day page behind a tap', () => {
   /* changed the same evening (the owner: "the make an AI video bento box should be kind of highlighted the most"): the video stands first */
   /* and later that evening the shopping list right under it ("she wants to go grocery shopping today"); m173: between them the line that somebody filled it in (eat-gift.js) */
-  assert.match(code, /wrap\(fh \+ \(calm \? gift \+ shop : ''\) \+ nextHTML\(p, o, young, calm\) \+ \(calm \? '' : gift \+ shop\) \+ news \+ askHTML\(p, young\)/); assert.match(code, /mealsHTML\(pl, young\)/); assert.doesNotMatch(code, /page\('day'/); assert.match(code, /data-ek="how"/);
+  assert.match(code, /wrap\(fh \+ \(calm \? gift \+ shop : ''\) \+ nextHTML\(p, o, young, calm\) \+ \(calm \? '' : gift \+ shop\) \+ mealsHTML\(pl, young\) \+ addHTML\(\) \+ news \+ askHTML\(p, young\)/) /* 2 Jan 2027: what you eat now beside what is better, and how more comes in, before any number ("people don't understand what they're seeing") */; assert.match(code, /mealsHTML\(pl, young\)/); assert.doesNotMatch(code, /page\('day'/); assert.match(code, /data-ek="how"/);
 });
 test('nothing moves by itself: no clock, no spinner, no bar, and no line that promises when something comes', () => {
   assert.doesNotMatch(code, /setInterval/); assert.doesNotMatch(CSS, /animation(?!:none)|@keyframes/); assert.doesNotMatch(JS, /almost done|fast fertig|casi listo/i); assert.match(code, /a\.seen \? t\('mSeen', \{ t: hm\(a\.seen\) \}\)/, 'read only when it really was');
@@ -65,7 +65,7 @@ test('the day as an AI video is the one bright box with the one filled button; t
   assert.match(film, /<\/i>'\) \+ '<em>/, 'the words stand under the frame, not on the picture');
 });
 test('every meal box has the same picture place: the photo, or a symbol of the same size, never the photo of another dish', () => {
-  assert.match(code, /face = src \? '<img src=/); assert.match(code, /: '<i class="ek-sg" data-emoji aria-hidden="true">'/); assert.match(CSS, /\.ek-sg\{[^}]*aspect-ratio:4\/3/); assert.match(CSS, /\.ek-m img\{width:100%;height:auto;aspect-ratio:4\/3/);
+  /* 2 Jan 2027: two plates in one box (half()) */ assert.match(code, /const half = .*\(src \? '<img src=/); assert.match(CSS, /\.ek-h img,\.ek \.ek-h \.ek-sg\{[^}]*aspect-ratio:4\/3/); assert.match(code, /: '<i class="ek-sg" data-emoji aria-hidden="true">'/); assert.match(CSS, /\.ek-sg\{[^}]*aspect-ratio:4\/3/); assert.match(CSS, /\.ek-m img\{width:100%;height:auto;aspect-ratio:4\/3/);
   const P = require('../eat-pics.js'), doc = R('docs/FOOD-PICTURES.md'), E = require('../eat-core.js'), idOf = n => (P.OWN.find(x => x[1].test(n)) || [])[0];
   for (const [id] of P.OWN) assert.ok(doc.includes('. `' + id + '` '), id + ' is in the list for the pictures');
   for (const x of E.PICK.filter(x => x.k === 'ok')) { assert.strictEqual(new Set(x.n.map(idOf)).size, 1, x.id); assert.ok(idOf(x.n[0]), x.id); }

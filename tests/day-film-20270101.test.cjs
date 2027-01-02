@@ -34,26 +34,26 @@ test('the server takes only meals with numbers, cleans the names and adds up by 
 });
 test('the second half is the first half again with another plate, in every language, and nobody speaks', () => {
     for (const lang of ['en', 'de', 'es']) {
-        const j = C.dayJobOf({ day: DAY }, { lang }); assert.ok(C.isDay(j) && C.isMute(j)); assert.equal(j.shots.length, 6); assert.equal(j.lines.length, 9);
-        assert.match(j.shots[3].picture, /^The very picture still-1\.png again, only the food is another one: Cottage cheese rolls/); assert.equal(j.lines.reduce((a, x) => a + x.seconds, 0).toFixed(1), (8 + 6 * 2.4).toFixed(1));
-        const last = j.lines[8]; assert.match(last.big, lang === 'en' ? /2,470 kcal/ : /2\.470 kcal/); assert.match(last.small, /32 g/); assert.ok(last.last); assert.doesNotMatch(JSON.stringify(j.lines), /undefined|null|NaN/);
+        const j = C.dayJobOf({ day: DAY }, { lang }); assert.ok(C.isDay(j) && C.isMute(j)); assert.equal(j.shots.length, 6); /* 2 Jan 2027: the words and sums go to our own program as one file (before: payload.lines, laid on by the assistant) */ assert.equal(j.film.meals.length, 3); assert.ok(!('lines' in j));
+        assert.match(j.shots[3].picture, /^The very picture still-1\.png again, only the food is another one: Cottage cheese rolls/); assert.equal(C.daySec(3), Math.round(9.5 + 6 * 3));
+        assert.equal(j.film.sum.u.kcal, 2470); assert.equal(j.film.sum.f.carbs, 32); assert.ok(j.film.words.est); assert.deepEqual(j.film.sep, lang === 'en' ? [',', '.'] : ['.', ',']); assert.doesNotMatch(JSON.stringify(j.film), /undefined|null|NaN/);
         assert.match(j.rules.join(' '), /never scolds/); assert.match(j.rules.join(' '), /no health sentence/); assert.match(j.rules.join(' '), /looks the same in both/);
     }
 });
 test('stored are the facts only, and the whole job comes back from them', () => {
     const j = C.dayJobOf({ day: DAY, key: 'dabc', loop: 15, me: false }, { lang: 'de' }), l = C.leanOf(j), f = C.fullOf(l, null);
-    for (const k of ['rules', 'shots', 'lines', 'check', 'encode', 'usual']) assert.ok(!(k in l), k); assert.ok(JSON.stringify(l).length < 2000); assert.deepEqual(f, j);
+    for (const k of ['rules', 'shots', 'film', 'check', 'encode', 'usual']) assert.ok(!(k in l), k); assert.ok(JSON.stringify(l).length < 2000); assert.deepEqual(f, j);
 });
-test('a preview needs every picture and every check; the free plan moves 15 seconds of it', () => {
-    const j = C.dayJobOf({ day: DAY, loop: 15 }, {}), keys = C.checksOf(j, null).map(c => c.key), st = n => Array.from({ length: n }, (_, i) => 'still-' + (i + 1) + '.png');
-    /* 1 Jan 2027, night: one home, never the car */ assert.deepEqual(keys, ['person', 'home', 'pairs', 'food', 'text', 'row', 'real']); assert.ok(C.gateOf(j, null, st(5), keys, 'preview', {})); assert.ok(C.gateOf(j, null, st(6), keys.slice(1), 'preview', {})); assert.equal(C.gateOf(j, null, st(6), keys, 'preview', {}), null);
-    const n = C.needOf({ payload: j, reports: {} }); assert.equal(n.all, 22); assert.equal(n.need, 15);
+test('a preview needs every picture, every check and the word of our program; every meal moves, on the free plan too', () => {
+    const j = C.dayJobOf({ day: DAY, loop: 15 }, {}), keys = C.checksOf(j, null).map(c => c.key), w = C.dayWord(j, 'preview'), st = n => Array.from({ length: n }, (_, i) => 'still-' + (i + 1) + '.png');
+    /* 1 Jan 2027, night: one home, never the car */ assert.deepEqual(keys, ['person', 'home', 'pairs', 'food', 'text', 'row', 'real']); assert.ok(C.gateOf(j, null, st(5), keys, 'preview', {})); assert.ok(C.gateOf(j, null, st(6), keys.slice(1), 'preview', {})); assert.ok(C.gateOf(j, null, st(6), keys, 'preview', {}).cut); assert.equal(C.gateOf(j, null, st(6), keys.concat(w), 'preview', {}), null);
+    const n = C.needOf({ payload: j, reports: {} }); /* 2 Jan 2027: before, 15 seconds moved and the rest stayed pictures ("that's not even the video. That's just pictures") */ assert.equal(n.all, 28); assert.equal(n.need, 18); assert.equal(n.loop, 0); assert.ok(C.needOf({ payload: C.dayJobOf({ day: Array(7).fill(DAY[0]) }, {}) }).need <= C.PLAN.week, 'the longest day fits the week of the free plan');
 });
 test('the newest film is the one that counts, its cut before the plain file, and a deleted one is none', () => {
     const p = C.leanOf(C.dayJobOf({ day: DAY, key: 'dk' }, {})), f = (of) => ({ kind: 'video', of, path: 'u/' + of + '.mp4' });
     assert.equal(C.dayFilmOf([{ id: '1', state: 'queued', payload: { workflow: 'viral-words-over-food' } }]), null);
     const l = [{ id: 'a', state: 'official_ready', created_at: '2027-01-01T10:00:00Z', payload: p, files: [f('preview'), f('official'), f('edited')] }, { id: 'b', state: 'deleted', created_at: '2027-01-02T10:00:00Z', payload: p, files: [] }];
-    assert.deepEqual(C.dayFilmOf(l), { id: 'a', state: 'official_ready', key: 'dk', path: 'u/edited.mp4', done: true });
+    assert.deepEqual(C.dayFilmOf(l), { id: 'a', state: 'official_ready', key: 'dk', path: 'u/edited.mp4', done: true, pics: true }); /* 2 Jan 2027: pics = taken before every meal had to move */ l[0].reports = { official: { cut: 1 } }; assert.ok(!('pics' in C.dayFilmOf(l)));
     l.push({ id: 'c', state: 'working', created_at: '2027-01-03T10:00:00Z', payload: p, files: [] }); assert.deepEqual(C.dayFilmOf(l), { id: 'c', state: 'working', key: 'dk', path: '', done: false });
 });
 test('the pages: made only after a tap, says what goes along, plays in place without autoplay, three languages', () => {

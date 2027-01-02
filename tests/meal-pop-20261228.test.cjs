@@ -113,6 +113,7 @@ test('it is loaded, cached offline, and the brackets, the dim and the small-phon
 });
 test('three languages say it all; no health promise and no unfinished word', () => {
     for (const k of Object.keys(P.T)) { assert.strictEqual(P.T[k].length, 3, k); assert.ok(P.T[k].every(Boolean), k); }
-    assert.deepStrictEqual([P.t('share', 'de'), P.t('share', 'es'), P.t('edit', 'es')], ['Rezept mit der Community teilen', 'Compartir receta con la comunidad', 'Ajustar la comida']);
+    assert.deepStrictEqual([P.t('share', 'de'), P.t('share', 'es'), P.t('edit', 'es')], ['Rezept mit der Community teilen', 'Compartir receta con la comunidad', 'Editar la comida']);
     assert.doesNotMatch(JSON.stringify(P.T), /insulin|blood|Blutzucker|glucosa|healthy|gesund|saludable|undefined/i);
 });
+/* changed 2 Jan 2027: German and Spanish say plainly "Mahlzeit bearbeiten" / "Editar la comida" (the owner's own word), DECISIONS.md "A meal can be edited" */

@@ -188,27 +188,27 @@
        made it (with Follow), the LOWiSCORE block (lowi-ampel.js: the percent, the food that pulls it down with a safer one), one action row (Recipe, Save, Share), the numbers
        from the photo, what is on the plate, the recipe, the tip. The DOM side is meal-detail.js (LowiMeal). ---------- */
     const PAGE = {
-        en: { score: 'LOWiSCORE', recipe: 'Recipe', save: 'Save', saved: 'Saved', share: 'Share', follow: 'Follow', following: 'Following', fix: 'Fix the name',
+        en: { score: 'LOWiSCORE', recipe: 'Recipe', save: 'Save', saved: 'Saved', share: 'Share', follow: 'Follow', following: 'Following', fix: 'Edit', own: 'Written by {n}.', fixRec: 'Edit the recipe',
             level: 'Level {lv}', nums: 'Numbers from the photo', kcal: 'kcal', protein: 'protein', net: 'net carbs', fibre: 'fibre', plate: 'On the plate',
-            ing: 'Ingredients', for2: 'for 2', steps: 'Steps', shop: 'Add to my shopping list', onList: 'On your shopping list', recNote: 'Recipe written from the photo. Amounts are rough.',
+            ing: 'Ingredients', for2: 'for 1', steps: 'Preparation', shop: 'Add to my shopping list', onList: 'On your shopping list', recNote: 'Recipe written from the photo. Amounts are rough.',
             foodsOnly: 'These are the foods the photo check saw. Written steps are not ready for this meal yet.',
             writing: 'Writing the recipe…', notReady: 'The recipe isn’t ready. Try again later.', retry: 'Try again', offline: 'No connection. The recipe loads when you’re back online.',
             limit: 'That was a lot of new recipes for today. Recipes already written still open.', gone: 'This meal was deleted.', visitorRec: 'The recipe shows here once someone in LOWiSPIKE opened it.',
             visitor: 'See every recipe, free', getApp: 'Get LOWiSPIKE', savedToast: 'Saved to your recipe book', unsaved: 'Removed from Saved', snackK: 'One food', snackMean: 'One food alone is a snack, so it has no percent.', noNums: 'No numbers for this meal. It was shared before meal details were saved.',
             back: 'Back', shareA: 'Share this meal as a picture', photoMissing: 'Photo not available', followA: 'Follow the meals of {n}', followingA: 'You follow the meals of {n}. Tap to stop',
             profileA: '{n}, open their page', mean: 'of this plate is insulin-friendly', down: 'Brings the % down', swap: 'Try instead:', prev: 'Previous meal', next: 'Next meal', count: 'Meal {i} of {n}', grill: 'The same, grilled instead of breaded', making: 'One moment…', shareFail: 'Couldn’t make the picture. The link is shared instead.', pageA: 'Meal: {d}' },
-        de: { score: 'LOWiSCORE', recipe: 'Rezept', save: 'Speichern', saved: 'Gespeichert', share: 'Teilen', follow: 'Folgen', following: 'Folge ich', fix: 'Name ändern',
+        de: { score: 'LOWiSCORE', recipe: 'Rezept', save: 'Speichern', saved: 'Gespeichert', share: 'Teilen', follow: 'Folgen', following: 'Folge ich', fix: 'Bearbeiten', own: 'Geschrieben von {n}.', fixRec: 'Rezept bearbeiten',
             level: 'Level {lv}', nums: 'Zahlen aus dem Foto', kcal: 'kcal', protein: 'Eiweiß', net: 'Netto-KH', fibre: 'Ballaststoffe', plate: 'Auf dem Teller',
-            ing: 'Zutaten', for2: 'für 2', steps: 'Schritte', shop: 'Auf meine Einkaufsliste', onList: 'Auf deiner Einkaufsliste', recNote: 'Rezept aus dem Foto geschrieben. Mengen sind ungefähr.',
+            ing: 'Zutaten', for2: 'für 1', steps: 'Zubereitung', shop: 'Auf meine Einkaufsliste', onList: 'Auf deiner Einkaufsliste', recNote: 'Rezept aus dem Foto geschrieben. Mengen sind ungefähr.',
             foodsOnly: 'Das sind die Lebensmittel, die der Foto-Check erkannt hat. Geschriebene Schritte gibt es für diese Mahlzeit noch nicht.',
             writing: 'Rezept wird geschrieben…', notReady: 'Das Rezept ist noch nicht fertig. Versuch es später noch einmal.', retry: 'Nochmal', offline: 'Keine Verbindung. Das Rezept lädt, sobald du wieder online bist.',
             limit: 'Das waren viele neue Rezepte für heute. Schon geschriebene Rezepte öffnen sich weiter.', gone: 'Diese Mahlzeit wurde gelöscht.', visitorRec: 'Das Rezept steht hier, sobald es jemand in LOWiSPIKE geöffnet hat.',
             visitor: 'Alle Rezepte sehen, kostenlos', getApp: 'LOWiSPIKE holen', savedToast: 'In deinem Rezeptbuch gespeichert', unsaved: 'Aus Gespeichert entfernt', snackK: 'Ein Lebensmittel', snackMean: 'Ein Lebensmittel allein ist ein Snack, darum ohne Prozent.', noNums: 'Keine Zahlen zu dieser Mahlzeit. Sie wurde geteilt, bevor Details gespeichert wurden.',
             back: 'Zurück', shareA: 'Diese Mahlzeit als Bild teilen', photoMissing: 'Foto nicht verfügbar', followA: 'Den Mahlzeiten von {n} folgen', followingA: 'Du folgst den Mahlzeiten von {n}. Tippen zum Beenden',
             profileA: '{n}, Seite öffnen', mean: 'von diesem Teller ist insulinfreundlich', down: 'Zieht die % runter', swap: 'Lieber:', prev: 'Vorherige Mahlzeit', next: 'Nächste Mahlzeit', count: 'Mahlzeit {i} von {n}', grill: 'Dasselbe, gegrillt statt paniert', making: 'Einen Moment…', shareFail: 'Das Bild ging nicht. Stattdessen wird der Link geteilt.', pageA: 'Mahlzeit: {d}' },
-        es: { score: 'LOWiSCORE', recipe: 'Receta', save: 'Guardar', saved: 'Guardado', share: 'Compartir', follow: 'Seguir', following: 'Siguiendo', fix: 'Corregir el nombre',
+        es: { score: 'LOWiSCORE', recipe: 'Receta', save: 'Guardar', saved: 'Guardado', share: 'Compartir', follow: 'Seguir', following: 'Siguiendo', fix: 'Editar', own: 'Escrita por {n}.', fixRec: 'Editar la receta',
             level: 'Nivel {lv}', nums: 'Números de la foto', kcal: 'kcal', protein: 'proteína', net: 'carbohidratos netos', fibre: 'fibra', plate: 'En el plato',
-            ing: 'Ingredientes', for2: 'para 2', steps: 'Pasos', shop: 'Añadir a mi lista de la compra', onList: 'En tu lista de la compra', recNote: 'Receta escrita a partir de la foto. Las cantidades son aproximadas.',
+            ing: 'Ingredientes', for2: 'para 1', steps: 'Preparación', shop: 'Añadir a mi lista de la compra', onList: 'En tu lista de la compra', recNote: 'Receta escrita a partir de la foto. Las cantidades son aproximadas.',
             foodsOnly: 'Estos son los alimentos que vio el análisis de la foto. Aún no hay pasos escritos para esta comida.',
             writing: 'Escribiendo la receta…', notReady: 'La receta aún no está lista. Inténtalo más tarde.', retry: 'Reintentar', offline: 'Sin conexión. La receta se carga cuando vuelvas a estar en línea.',
             limit: 'Han sido muchas recetas nuevas por hoy. Las ya escritas se siguen abriendo.', gone: 'Esta comida fue eliminada.', visitorRec: 'La receta aparece aquí cuando alguien en LOWiSPIKE la haya abierto.',
@@ -364,16 +364,17 @@
         h += '<div class="lm-scroll"><div class="lm-col">';
         h += '<figure class="lm-hero">' + (src ? '<img alt="" decoding="async" src="' + esc(src) + '">' + aiPill(src, l) : '') + '<figcaption class="lm-miss" hidden>' + esc(pt('photoMissing', l)) + '</figcaption></figure>' + navHTML(o.pos, o.total, l);
         if (title) h += '<h1 class="lm-title">' + esc(title) + '</h1>';
-        /* who made it: a tap opens their page; Follow on someone else's meal, Fix the name on your own; a visitor sees no button */
+        /* 2 Jan 2027: your own meal says Edit right under its name, a button as wide as the page (before: a small "Fix the name") */
+        const edit = !o.public && post.mine && o.fix ? '<button type="button" class="lm-fix" data-lm="fix">' + ICON.pen + '<span>' + esc(pt('fix', l)) + '</span></button><section class="lm-fixbox" hidden></section>' : '';
+        /* who made it: a tap opens their page; Follow on someone else's meal; a visitor sees no button */
         if (by) {
             const lv = +post.level > 0 ? pt('level', l, { lv: Math.round(+post.level) }) : '';
             h += '<div class="lm-by"><button type="button" class="lm-who" data-lm="profile" aria-label="' + esc(pt('profileA', l, { n: by })) + '">' + (post.face ? '<span class="lm-face" aria-hidden="true">' + post.face + '</span>' : '') +
                 '<span class="lm-whot"><b>' + esc(by) + '</b>' + (lv ? '<small>' + esc(lv) + '</small>' : '') + '</span></button>';
-            if (!o.public && post.mine && o.fix) h += '<button type="button" class="lm-pill lm-fix" data-lm="fix">' + ICON.pen + '<span>' + esc(pt('fix', l)) + '</span></button>';
-            else if (!o.public && !post.mine && o.canFollow) h += followHTML(!!o.following, by, l);
+            if (!o.public && !post.mine && o.canFollow) h += followHTML(!!o.following, by, l);
             h += '</div>';
-            if (!o.public && post.mine && o.fix) h += '<section class="lm-fixbox" hidden></section>';
         }
+        h += edit;
         /* 30 Dec 2026 (cook-film.js): this dish as a video with you in it, seen without scrolling; the button comes ready made from meal-detail.js,
            never for a visitor */
         if (o.film && !o.public) h += o.film;
@@ -429,7 +430,8 @@
         let h = '<div class="lm-rbox"><h3>' + esc(pt('ing', l)) + (rec.foodsOnly ? '' : '<small>' + esc(pt('for2', l)) + '</small>') + '</h3><ul class="lm-ing">' + rec.ing.map(i => '<li><span>' + esc(i.n) + '</span>' + (i.q ? '<b>' + esc(i.q) + '</b>' : '') + '</li>').join('') + '</ul>';
         if (Array.isArray(rec.steps) && rec.steps.length) h += '<h3>' + esc(pt('steps', l)) + '</h3><ol class="lm-steps">' + rec.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>';
         if (!o.public) h += '<button type="button" class="lm-shop' + (o.onList ? ' on' : '') + '" data-lm="shop"' + (o.onList || o.noList ? ' disabled' : '') + '>' + (o.onList ? ICON.check : ICON.cart) + '<span>' + esc(pt(o.onList ? 'onList' : 'shop', l)) + '</span></button>';
-        return h + '</div><p class="lm-note lm-recnote">' + esc(pt(rec.foodsOnly ? 'foodsOnly' : 'recNote', l)) + '</p>';
+        if (o.edit) h += '<button type="button" class="lm-shop lm-redo" data-lm="fixsteps">' + ICON.pen + '<span>' + esc(pt('fixRec', l)) + '</span></button>';
+        return h + '</div>' + (rec.own && !o.by ? '' : '<p class="lm-note lm-recnote">' + esc(pt(rec.own ? 'own' : rec.foodsOnly ? 'foodsOnly' : 'recNote', l, { n: str(o.by, 40) })) + '</p>');
     }
     /* the visible tap hint next to a spike label: a small "Details" word + chevron */
     const hintHTML = (l) => '<span class="md-hint" aria-hidden="true">' + esc(t('hint', l)) + '<svg viewBox="0 0 10 16" width="7" height="11"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';

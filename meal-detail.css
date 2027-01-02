@@ -126,7 +126,9 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 .lm-page .lm-pill{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;border:0;
   color:var(--lm-on);background:linear-gradient(135deg,var(--lm-acc),var(--lm-acc2));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .lm-page .lm-pill svg{width:16px;height:16px}
-.lm-page .lm-pill.on,.lm-page .lm-fix{color:#fff;background:var(--lm-glass);border:1px solid var(--lm-rim2);box-shadow:none}
+.lm-page .lm-fix{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:12px 0 0;padding:8px 16px;border-radius:16px;border:1.5px solid var(--lm-acc);background:rgba(111,226,210,.16);color:#fff;font-size:17px;font-weight:750;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 22px -8px rgba(111,226,210,.8)}
+.lm-page .lm-fix svg{width:20px;height:20px}.lm-page .lm-fix:active{transform:scale(.98)}
+.lm-page .lm-pill.on{color:#fff;background:var(--lm-glass);border:1px solid var(--lm-rim2);box-shadow:none}
 .lm-page .lm-pill:active{transform:scale(.96)}
 .lm-page .lm-fixbox{margin:8px 0 0}
 .lm-page .lm-fixbox[hidden]{display:none}

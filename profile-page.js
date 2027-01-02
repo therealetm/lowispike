@@ -727,6 +727,8 @@
     }
     const boxed = () => { const all = pages.concat(feedSt ? [feedSt] : [], visitorSt ? [visitorSt] : []); for (let i = all.length - 1; i >= 0; i--) if (alive(all[i]) && onTop(all[i])) return all[i]; return null; };
     const mealUp = () => !!D.querySelector('.lm-page:not(.lm-out), .pp-meal');
+    /* 2 Jan 2027: an own meal was edited (meal-edit.js): its tile says the new name and percent */
+    W.addEventListener('lowi:meal-changed', e => { const d = e.detail || {}; for (const s of new Set(pages.concat(feedSt ? [feedSt] : []))) { const m = (s.list || []).find(x => String(x.id) === String(d.id)); if (!m) continue; m.title = d.title || m.title; m.lvl = d.lvl || m.lvl; m.md = d.md || m.md; try { paint(s); } catch (x) { } } });
     W.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         const st = boxed();

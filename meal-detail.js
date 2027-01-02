@@ -219,7 +219,7 @@
         /* 30 Dec 2026: the foods the photo check saw; without them what the recipe says, when it is written by then */
         const film = pub || !root.LowiCookFilm ? '' : root.LowiCookFilm.button(() => { const d = C.clean(post.md), r = e.st && e.st.post === post ? e.st.rec : null; return { src: post.src, title: post.title || (d && d.name) || '', steps: d && d.items && d.items.length ? d.items.map(x => C.sayName(x.name, l)) : r && r.ing ? r.ing.map(x => x.n) : [] }; });
         const A = root.LowiAmpel, inside = pub || !root.LowiInsideFilm ? '' : root.LowiInsideFilm.tile(A && A.pct ? A.pct(C.clean(post.md), C.lvlOf(post.lvl) || post.lvl || '') : null, C.lvlOf(post.lvl) || '');
-        pg.innerHTML = C.pageHTML(post, { l, film, inside, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix, getUrl: opts.getUrl, pos: many ? e.idx + 1 : 0, total: many ? e.list.length : 0 });
+        pg.innerHTML = C.pageHTML(post, { l, film, inside, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix || canEdit(post, pub), getUrl: opts.getUrl, pos: many ? e.idx + 1 : 0, total: many ? e.list.length : 0 });
         pg.setAttribute('aria-label', C.pt('pageA', l, { d: post.title || '' }));
         if (many) {   /* said once per meal for a screen reader: "Meal 3 of 17: Garlic chicken" */
             const lv = live || D.createElement('p'); if (!live) { lv.className = 'lm-live lm-sr'; lv.setAttribute('role', 'status'); }
@@ -334,9 +334,10 @@
         else { const why = r && r.why; st.recState = (root.navigator && root.navigator.onLine === false) ? 'offline' : why === 'limit' ? 'limit' : st.opts.public ? 'visitor' : 'none'; }
         paintRec(e);
     }
+    const canEdit = (post, pub) => { try { return !pub && !!(root.LowiMealEdit && root.LowiMealEdit.can(post)); } catch (x) { return false; } };
     function paintRec(e) {
         const box = e.el.querySelector('[data-lm-rec]'); if (!box) return; const st = e.st;
-        box.innerHTML = C.recipeHTML(st.rec, { l: st.l, state: st.recState, public: !!st.opts.public, onList: st.onList, noList: !(root.LOWI_SHELF && root.LOWI_SHELF.addIngredients) });
+        box.innerHTML = C.recipeHTML(st.rec, { l: st.l, state: st.recState, public: !!st.opts.public, by: st.post.by || '', edit: canEdit(st.post, !!st.opts.public), onList: st.onList, noList: !(root.LOWI_SHELF && root.LOWI_SHELF.addIngredients) });
     }
     function paintSave(e, on) {
         const b = e.el.querySelector('[data-lm="save"]'); if (!b) return; b.setAttribute('aria-pressed', String(on));
@@ -379,6 +380,12 @@
             const F = root.LowiFollow; if (!F) return; const on = F.isFollowing && F.isFollowing(post.uid);
             try { await (on ? F.unfollow(post.uid) : F.follow(post.uid, post.by)); } catch (x) { }
             const now = !!(F.isFollowing && F.isFollowing(post.uid)); b.outerHTML = C.followHTML(now, post.by || '', st.l); return;
+        }
+        /* 2 Jan 2027 (meal-edit.js): one page for the name, the foods and the preparation; the meal stands there changed when it closes */
+        if ((k === 'fix' || k === 'fixsteps') && canEdit(post, !!st.opts.public)) {
+            root.LowiMealEdit.openPost(post, { at: k === 'fixsteps' ? 'steps' : '', loadRec: async () => { if (st.recState !== 'ready') await loadRec(e, true); for (let i = 0; i < 100 && st.recState === 'loading'; i++) await new Promise(r => setTimeout(r, 300)); return st.rec; },
+                done: r => { if (!e.el.isConnected || e.id !== String(post.id)) return; const keep = r.rec || (r.foodsChanged ? null : st.rec), sc = e.el.querySelector('.lm-scroll'), y = sc ? sc.scrollTop : 0; mount(e, post); if (keep) { e.st.rec = keep; e.st.recState = 'ready'; try { if (e.io) e.io.disconnect(); } catch (x) { } paintRec(e); } const n = e.el.querySelector('.lm-scroll'); if (n) n.scrollTop = y; } });
+            return;
         }
         if (k === 'fix') { const box = e.el.querySelector('.lm-fixbox'); if (box && st.opts.fix) { box.hidden = !box.hidden; if (!box.hidden) st.opts.fix(box, post, () => close(e.el)); } return; }
         if (k === 'save') {

@@ -21,7 +21,7 @@ test('chat photo: the result shows before it is sent, a plain-words fix button, 
   assert.doesNotMatch(c, /if\(pin\.wait\)\{pin\.wait=false;notice='';refresh\(\);sendPhoto\(\);return;\}/);
   /* changed 20 Dec 2026 (food-card, the owner: "too many words"): the composer's words field is a small "Not this?" / "What is it?" */
   /* changed 28 Dec 2026 (the stats popup, the owner: "Edit meal for accuracy (not "Not this?")") */
-  const P = require('../meal-pop-core.js'); assert.deepStrictEqual(P.T.edit, ['Edit meal for accuracy', 'Mahlzeit genauer machen', 'Ajustar la comida']); assert.doesNotMatch(c, /not:'Not this/);
+  const P = require('../meal-pop-core.js'); assert.deepStrictEqual(P.T.edit, ['Edit meal for accuracy', 'Mahlzeit bearbeiten', 'Editar la comida']); /* changed 2 Jan 2027: the owner's own word */ assert.doesNotMatch(c, /not:'Not this/);
   assert.match(c, /words=ai\.st==='plain'&&foodWanted\(\)&&canAsk\(\);/);
   assert.match(c, /r=ai\.res\|\|\{isFood:true,dishes:\[\],confidence:'low'\}/, 'words alone make the meal');
 });

@@ -21,7 +21,7 @@ STATIC.push("foryou.css", "foryou-core.js", "inspo-core.js", "nibblo-core.js", "
 STATIC.push("rubberband.js", "spring.js"); /* Oct 25 iOS feel: shared springs + rubber band, own line */
 STATIC.push("after-meal-checklist-core.js", "after-meal-checklist.js", "after-meal-checklist.css"); /* Oct 25 after-meal checklist: own line */
 STATIC.push("evening-catchup-core.js", "evening-catchup.js", "evening-catchup.css"); /* Oct 26 evening catch-up (MAYA-HANDOFF 0.39): own line */
-STATIC.push("meal-detail-core.js", "meal-detail.js", "meal-detail.css", "cook-film.js", "inside-film.js", "inside-worlds.js"); /* Oct 25 meal details on the spike label: own line */
+STATIC.push("meal-detail-core.js", "meal-detail.js", "meal-detail.css", "meal-edit.js", "meal-edit.css", "next-tap.js", "next-tap.css", "cook-film.js", "inside-film.js", "inside-worlds.js"); /* Oct 25 meal details on the spike label: own line */
 STATIC.push("nibblo-idea-core.js", "nibblo-idea.js", "nibblo-idea.css"); /* Nov 11 Nibblo idea card (the bot left For You) */
 STATIC.push("bot-recipe-core.js", "bot-recipe.js", "bot-recipe.css"); /* Oct 26 Community recipe cards: Open / Cook / Save / Add to kitchen (MAYA-HANDOFF 0.18) */
 STATIC.push("community-remove-core.js", "community-remove.js", "community-remove.css"); /* Oct 25 admin Remove from community: own line */

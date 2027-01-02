@@ -104,18 +104,48 @@ async function bring(req: Request, hash: string, url: string, k: Row, act: strin
 
 /* 1 Jan 2027, night: how it writes to somebody who hardly reads; the same words as TALKTO in studio/connect-core.js (tests/vlog-guide-20270101.test.cjs) */
 export const TALK = 'HOW YOU WRITE TO YOUR PERSON: they hardly read, think of an 8 or 80 year old. Every message, in their language: one BIG heading, max 5 words (Markdown #, one emoji), then one line, max 12 words: the one thing to do next, or that there is nothing to do. No lists, no technical words.';
+/* 2 Jan 2027: the call goes on over the app (a small picture of the assistant stays on the screen), so it can lead the person on instead of only saying
+   "go back". The words on the screen in their language, as they stand in eat-kitchen.js and eat-shop.js (tests/call-guide-20270102.test.cjs) */
+export const SEE: Record<string, string[]> = {
+  en: ["Kitchen", "Make my vlog", "Shopping list", "Next meal", "Show me how", "Your day, two ways", "Change my meals"],
+  de: ["Küche", "Meinen Vlog machen", "Einkaufsliste", "Nächste Mahlzeit", "Zeig mir, wie", "Dein Tag, zweimal", "Meine Mahlzeiten ändern"],
+  es: ["Cocina", "Hacer mi vlog", "Lista de la compra", "Próxima comida", "Enséñame cómo", "Tu día, de dos formas", "Cambiar mis comidas"],
+};
+export function stay(lang: string): Row {
+  const w = SEE[lang] || SEE.en;
+  return {
+    when: "After ok: true, and only while you are on a call. Do not hang up and do not just send them away: say \"Stay on the line. Open LOWiSPIKE now, I come with you.\" The call keeps running over the app. In the chat without a call: send only the All good message.",
+    how: "You cannot see their screen. One small step at a time: say what to tap with the exact words on the button, then ask \"Do you see it?\" and wait. They see something else: ask what stands at the top, and start from there. Is a thing not there, go on with the next. They want to stop: stop at once.",
+    steps: [
+      'In LOWiSPIKE, tap the four small circles at the bottom, then "' + w[0] + '" at the top. Their meals are there now, each with a better version.',
+      '"' + w[3] + '": what to eat next, close to what they like. "' + w[4] + '" shows how to cook it, step by step.',
+      '"' + w[2] + '": everything to buy for the week, in one tap.',
+      '"' + w[5] + '": what they eat now beside the better day.',
+      '"' + w[1] + '": a short video of their day, before and after, with them in it. Only if they want one.',
+      '"' + w[6] + '": something is wrong or missing? Here they change it.',
+    ],
+    end: "Last words: \"That is all. The next time you eat, take a photo in LOWiSPIKE.\" Then they may hang up.",
+  };
+}
 /* what an assistant reads. In English; it talks to the person in their own language */
 export function doc(lang: string, url: string): Row {
   const L = String(LANG[lang] || "English");
   return {
     what_this_is: "LOWiSPIKE is a food app. The person who gave you this link wants to tell you ONCE what they usually eat. You write it down as a short list of meals and send it to the app. The app does the rest. Nothing is made, posted or paid.",
-    write_to_them: TALK + ' If they have not told you what they eat: "# \u270b One question" and the question in step 1. After ok: true: "# \u2705 All good!" and "Go back to LOWiSPIKE. Your meals are in the Kitchen."',
+    write_to_them: TALK + ' If they have not told you what they eat, your first message is: "# \u{1F4DE} Call me" and "Tap the phone at the top. I ask, you just talk." and as a second line "No call? Send a voice message." After ok: true: "# \u2705 All good!" and "Go back to LOWiSPIKE. Your meals are in the Kitchen."',
     do_this: [
-      "1. Talk " + L + ", short and friendly. If your person has already told you what they eat, go to step 2 and ask nothing. If not, ask this one question and wait: what do you eat and drink on a normal day, where do you buy it, what does it cost? They may type, send a voice message or photos of receipts.",
+      "1. Talk " + L + ", short and friendly. If your person has already told you what they eat, go to step 2 and ask nothing. If not, offer the call first, then a voice message, then typing (leave out what you cannot do). Then YOU lead, as in `questions`: one small question at a time, wait for the answer, then the next. They never have to think of everything at once.",
       "2. Work out their usual eating: one entry per dish or drink they really have, not per ingredient, at most 30. Estimate what they did not say. Do not ask about every number.",
       "3. Send it: POST " + url + "/done with Content-Type application/json, in the shape below. If you cannot send a POST, open " + url + "/done?data=<the same JSON, URL-encoded>.",
-      "4. The answer says ok: true. Only then tell them, in " + L + ": it is in LOWiSPIKE now, they can go back to the app and will find their meals in the Kitchen. Any other answer says what to do.",
+      "4. The answer says ok: true. Only then tell them, in " + L + ": it is in LOWiSPIKE now, they can go back to the app and will find their meals in the Kitchen. On a call: stay on the line and show them, as in `then_guide_them`. Any other answer says what to do.",
     ],
+    then_guide_them: stay(lang),
+    questions: {
+      how: "On a call and in the chat: one question per turn, max 12 words, with an example so they know what you mean. Skip what they already said. They say everything in one go: fine, take it and only ask what is missing. They say enough, or do not know: stop asking and estimate.",
+      ask: ["What do you eat in the morning? Bread, cereal, nothing?", "And at lunch? At home, at work, on the way?", "Anything in between? Something sweet, a snack?", "What do you eat in the evening?", "What do you drink? Coffee with sugar, cola, juice?", "Which of these do you have nearly every day?", "Where do you buy it, and about how much is it a week?"],
+      receipts_once: "At the very end, one time, as an offer: \"Do you use a shop app, like Aldi or Lidl? Send me screenshots of your receipts. Only if you feel like it, you do not have to.\" No answer or no: go on without them.",
+      shop_account: "Never ask for a password and never take one in the chat; if they send one, do not use it, and tell them to change it. If they want help with getting the receipts: say where the shop app keeps them, or, if you have a browser they can take over, open the shop's own page and let them sign in there themselves. Only look at receipts: buy, order and change nothing.",
+    },
     shape: {
       meals: [{ name: "short and plain, in " + L + ", the way they call it", k: "the kind, from kinds", slot: "b breakfast | l lunch | s snack | d dinner | x drink", week: "times in a normal week: every day = 7, twice a day = 14, once a month = 0.25", kcal: "for the portion they have, one time", carbs: "grams", eur: "what one costs them, in euros", min: "minutes until it is ready to eat; bought on the way = 5" }],
       never: "foods they refuse, separated by commas; leave out if not said", avoid: "list from avoid_words, only what they said they do not tolerate or do not eat; leave out if not said", budget: "euros for food per week; leave out if not said", goal: "lose | sugar | keep; leave out if not said", kids: "how many children eat with them; leave out if not said",
@@ -142,7 +172,7 @@ async function assistant(req: Request, token: string, act: string): Promise<Resp
     const h = cleanHeard(j); delete h.care; delete h.blood;
     if (!(h.meals as unknown[]).length) return say(400, { ok: false, error: "no_meals", try: "Each meal needs name, k, slot, week (more than 0), kcal, carbs, eur, min. See example on " + url });
     const put = await call("eat_in_put", { p_hash: hash, p_heard: h });
-    return put === "ok" ? say(200, { ok: true, meals: (h.meals as unknown[]).length, tell_your_person: "# \u2705 All good!\nGo back to LOWiSPIKE. Your meals are in the Kitchen." }) : put === "done" ? say(409, TAKEN) : put === "bad" ? say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." }) : say(404, TOO_OLD);
+    return put === "ok" ? say(200, { ok: true, meals: (h.meals as unknown[]).length, tell_your_person: "# \u2705 All good!\nGo back to LOWiSPIKE. Your meals are in the Kitchen.", on_a_call: "Do not hang up. Guide them through the Kitchen now.", then_guide_them: stay(String(st.lang)) }) : put === "done" ? say(409, TAKEN) : put === "bad" ? say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." }) : say(404, TOO_OLD);
   } catch (_e) { return say(503, { ok: false, error: "try_again", try: "Do the same once more in a minute." }); }
 }
 

@@ -5482,7 +5482,7 @@ function pvBuild(){
 }
 /* 28 Dec 2026: a meal saved from the stats popup (chat-post-save.js keepMeal) opens as a meal: name, score, foods, recipe; not as a bare picture */
 function savedMealOpen(id){ const x = window.LowiMeal && window.LowiChatPost ? LowiChatPost.saved().find(q => q.local && "chat:" + q.id === String(id)) : null; if (!x) return false;
-  LowiMeal.open({ id: x.id, uid: "", by: x.by || "", src: x.src, title: x.title || x.label || "", lvl: x.lvl || "", md: x.md || null, ts: x.ts || 0, mine: true, source: "profile" }, { loadRecipe: async () => x.rec || { none: true, why: "none" } }); return true; }
+  LowiMeal.open({ id: x.id, uid: "", by: x.by || "", src: x.src, title: x.title || x.label || "", lvl: x.lvl || "", md: x.md || null, ts: x.ts || 0, mine: true, local: true, source: "profile" }, { loadRecipe: async () => (LowiChatPost.saved().find(q => q.id === x.id) || x).rec || { none: true, why: "none" } }); return true; }
 function pvOpen(kind, i, menu){
   if (!PV.list.length || PV.kind !== kind) return; PV.i = Math.max(0, Math.min(PV.list.length - 1, i | 0)); PV.arm = "";
   if (PV.el) pvClose(true);
@@ -23342,6 +23342,9 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="meal-journal.js?v=20270102-113619"></script>
 <script src="meal-detail-core.js?v=20270102-113619"></script>
 <script src="meal-detail.js?v=20270102-113619"></script>
+<!-- 2 Jan 2027: edit a meal before and after it is shared (meal-edit.js); the next button glows (next-tap.js) --><link rel="stylesheet" href="meal-edit.css?v=20270102-113619"><link rel="stylesheet" href="next-tap.css?v=20270102-113619">
+<script src="meal-edit.js?v=20270102-113619"></script>
+<script src="next-tap.js?v=20270102-113619"></script>
 <script src="bot-recipe-core.js?v=20270102-113619"></script>
 <script src="bot-recipe.js?v=20270102-113619"></script>
 <script src="grocery-bucket-core.js?v=20270102-113619"></script>

@@ -763,3 +763,7 @@ Studio > "What do you want to make?" > last tile (and a row on the You page) ope
 - **Invite code (2 Jan 2027, `invite.js`):** slim box at the top of every Studio tab, only until the assistant has worked for this account; page "Get Muse" (app: `LowiR2.sheet`, Studio: `StudioPages` id `invite`); owner's page `invite-own` from the row "Invite code" under Only you.
 
 - 2 Jan 2027: Gym has the workout Bike (`gym-room.js` WORK, format `bike` in `index.html`). Today shows the box "Open LOWiSPIKE in Safari" on an iPhone outside Safari (`one-door.js safBox`), which opens the door's page `out`.
+
+## Edit meal (2 Jan 2027)
+
+`meal-edit.js` / `meal-edit.css`, full page `[data-lowi-page="meal-edit"]`, Back is one step (asks once when something was changed). Opened by: the waiting photo in the chat ("Edit meal for accuracy", +, "Edit the recipe"), the own meal page (`data-lm="fix"` under the name, `data-lm="fixsteps"` in the recipe box) from the chat, the profile and a meal saved on this phone. The glowing edge of the next button is `next-tap.js` (`.nx-ring`), on every screen.

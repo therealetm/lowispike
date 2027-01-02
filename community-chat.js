@@ -1043,7 +1043,15 @@ function popFit(){try{const el=D.getElementById('csPhoto'),c=el&&el.closest('.cm
 function popDrop(){clearPhoto();notice='';refresh();}
 /* one step out: a page inside the popup goes back to the stats, the stats drop the photo */
 function fixClose(pin){if(!pin||!pin.view){popDrop();return;}pin.view='';pin.fx=null;popStack();refresh();}
-function fixOpen(pin,k){pin.view=k==='add'||(k==='say'&&pin.ai&&pin.ai.st==='ok')?'edit':k;pin.fx=null;pin.foc=k==='add'||k==='say'?'.cs-fc-in[data-k="'+k+'"]':'';popStack();refresh();}
+/* 2 Jan 2027 (meal-edit.js, DECISIONS.md "A meal can be edited, before and after it is shared"): Edit is one full page with the name, the foods,
+   and the preparation; the view inside the popup stays only for when that page is not there */
+function editPage(pin,k){const E=W.LowiMealEdit,ai=pin.ai||{};if(!E||!E.open||ai.st!=='ok'||!canAsk())return false;const r0=pin.rec&&pin.rec.st==='ok'?pin.rec:null;
+ return !!E.open({src:pin.url||pin.preview,title:ai.title||ai.base,foods:(ai.res&&ai.res.dishes)||[],rec:r0,loadRec:()=>popRecipe(pin).then(r=>r&&r.st==='ok'?r:null),at:k,l:LC(),save:async r=>{
+  if(pendingPhoto!==pin)throw new Error('fail');
+  if(r.foodsChanged){const card=foodCard(Object.assign({},ai.res,{isFood:true,dishes:r.foods,total:null,title:r.title,desc:'',verdictBlock:null}));if(!card)throw new Error('fail');pin.ai=card;popFresh(pin);}else{pin.ai.title=r.title;pin.saved=false;}
+  if(r.rec){const rec=pin.rec={st:'ok',ing:r.rec.ing,steps:r.rec.steps,title:r.title,own:true};rec.job=Promise.resolve(rec);pin.list='';pin.saved=false;}
+  popDraw(pin);}});}
+function fixOpen(pin,k){if((k==='edit'||k==='add'||k==='steps')&&editPage(pin,k))return;if(k==='steps')k='edit';pin.view=k==='add'||(k==='say'&&pin.ai&&pin.ai.st==='ok')?'edit':k;pin.fx=null;pin.foc=k==='add'||k==='say'?'.cs-fc-in[data-k="'+k+'"]':'';popStack();refresh();}
 function fixWire(el,pin){
  el.querySelectorAll('.cs-fc-in').forEach(inp=>{const k=inp.dataset.k;inp.addEventListener('input',()=>{(pin.txt=pin.txt||{})[k]=inp.value;});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fixGo(pin,k);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fixClose(pin);}});});
@@ -1052,7 +1060,7 @@ function fixWire(el,pin){
  if(pin.pop){pin.pop=false;const c=el.querySelector('.smp');if(c)c.classList.add('smp-pop');}
  if(pin.foc){const q=pin.foc;pin.foc='';const b=el.querySelector(q);if(b)setTimeout(()=>{try{b.focus({preventScroll:true});if(b.scrollIntoView)b.scrollIntoView({block:'nearest'});}catch(e){}},30);}
  el.querySelectorAll('[data-csfix]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const k=b.dataset.csfix;
-  if(k==='again'){lookFood(pin,null,true);return;}if(k==='x'){fixClose(pin);return;}if(k==='add'||k==='say'||k==='edit'){fixOpen(pin,k);return;}
+  if(k==='again'){lookFood(pin,null,true);return;}if(k==='x'){fixClose(pin);return;}if(k==='add'||k==='say'||k==='edit'||k==='steps'){fixOpen(pin,k);return;}
   if(k==='rm'){fixRemove(pin,+b.dataset.i);return;}if(k==='go'){fixGo(pin,b.dataset.k);return;}
   if(k==='rec'){fixOpen(pin,'recipe');popRecipe(pin);return;}if(k==='recgo'){pin.rec=null;popRecipe(pin);return;}if(k==='vid'){popVideo(pin);return;}
   if(k==='tick'){const i=popItems(pin)[+b.dataset.i];if(i){(pin.off=pin.off||{})[i.n]=i.on;popDraw(pin);}return;}
@@ -1121,6 +1129,11 @@ function foodDetail(ai,title){const MD=W.LowiMealDetailCore;if(!MD||!MD.fromLog)
    decode no longer ends the check before it starts; it gets the same time as Log meal (FOOD_MS) and one quiet second try when it was
    slow, unreachable or failed, like Log meal (food-photo-ai.js AUTO_RETRY). What went wrong is kept in pin.ai.why for the chip. */
 const FOOD_RETRY=['slow','net','failed','busy'];
+/* 2 Jan 2027, for meal-edit.js: the card of a list of foods, its whitelisted detail, and what the chat does when an own meal was changed */
+W.LowiChatFood={card:foodCard,clean:(card,title)=>{const MD=W.LowiMealDetailCore,d=foodDetail(card,title);return MD&&d?MD.clean(d):null;},
+ changed:(id,body,md,card)=>{const row=((W.LowiCommunityHost&&W.LowiCommunityHost.messages&&W.LowiCommunityHost.messages())||[]).find(x=>String(x.id)===String(id));if(row){row.t=body;row.md=md;}
+  /* the day's log follows (no new meal, no XP) */
+  try{const V=W.LowiVitalsBridge,tot=card&&card.total,mac={};if(tot)['kcal','protein','carbs','sugar','fiber','fat'].forEach(k=>{if(tot[k]!=null&&isFinite(+tot[k]))mac[k]=+tot[k];});const p=K.photo(body,scope),t=String((p&&p.meal&&p.meal.name)||'').slice(0,100);if(V&&V.editMeal&&t)V.editMeal(Object.assign({id:'chat:'+id,t},tot?{macros:mac}:{}));}catch(e){}refresh();}};
 async function lookFood(pin,file,again){const src=(pin&&pin.blob)||file;if(!pin||!src||!foodWanted())return;const A=W.LowiFoodAI;pin.ai={st:'look'};refresh();let res=null,why='';
  try{let img=await A.prep(null,src);if((!img)&&file&&src!==file)img=await A.prep(null,file);if(!img||pendingPhoto!==pin)throw Object.assign(new Error('failed'),{code:'failed'});
   const go=()=>A.analyse(img,{lang:LC(),timeout:FOOD_MS,reuse:true,askConsent:!!again});
@@ -1187,7 +1200,7 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
   body=(tag?tag+' ':'')+K.photoBody(pin.src,cap);if(!K.photo(body,scope))throw new Error('url');}
   if(tag&&body.length>600)body=body.slice(tag.length+1);/* the server takes 600 letters: the photo goes first, the @name last */
   if(pendingPhoto===pin)clearPhoto();const left=K.afterCaption(ds.draft,draftState().draft);draft(left.text,left.reply);const inp=D.getElementById('cmInput');if(inp)inp.value=left.text;notice='';photoBusy=false;
-  if(bot){boxNow(body);botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{if(food)logChatMeal(food,body,pin.id);store.tag(pin.id,{pay:sel?false:pinPay(pin)});await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);}}
+  if(bot){boxNow(body);botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{if(food)logChatMeal(food,body,pin.id);store.tag(pin.id,{pay:sel?false:pinPay(pin)});await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);/* 2 Jan 2027: the preparation they wrote themselves goes with it */if(md&&food&&pin.rec&&pin.rec.own&&W.LowiMealEdit)W.LowiMealEdit.saveRecipe(pin.id,LC(),{title:String(food.title||food.base||''),ing:pin.rec.ing,steps:pin.rec.steps,own:true});}}
  catch(e){photoBusy=false;notice=boxed(pin.id)?'':tr('photoFailed');}
  photoBusy=false;refresh();}
 /* 29 Nov 2026 (Emmanuel: "He even send his food in the group but it didn't update the gap"): your own food photo sent in the chat is

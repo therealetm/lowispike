@@ -3034,3 +3034,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2027-01-02: the invite code stands at the top of Chat, Today, Kitchen and Studio; the owner changes it under Only you (m184).
 - 2027-01-02: the invite box only in the Studio, gone once the assistant has worked for the account (m185).
 - 2027-01-02: bike as equipment and workout; iPhones outside Safari are led to Safari (m186).
+- 2027-01-02: a meal can be edited before and after sharing, preparation included; the next button glows; the assistant offers a call and leads through the Kitchen (m187).

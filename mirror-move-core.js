@@ -332,8 +332,8 @@
         const x = (mirror ? 1 - p.x : p.x) * vw * s + ox, y = p.y * vh * s + oy;
         return { x, y, v: p.visibility == null ? (p.v == null ? 1 : p.v) : p.visibility };
     }
-    /* camera mode only where tracking is reliable enough to help: not in bed, not on the treadmill */
-    const cameraOk = fmt => fmt !== 'bed' && fmt !== 'walk' && fmt !== 'lift';
+    /* camera mode only where tracking is reliable enough to help: not in bed, not on the treadmill or a bike */
+    const cameraOk = fmt => fmt !== 'bed' && fmt !== 'walk' && fmt !== 'lift' && fmt !== 'bike';
 
     return { MOVES, ROUTINES, HINTS, BED, plan, poseAt, ghost, defaultAnchor, measure, userPose, match, Flow, toView, txt, cameraOk, angDiff, alt, hold, REST };
 });

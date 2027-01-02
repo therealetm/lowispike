@@ -3033,3 +3033,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2027-01-02: the food vlog is made by our own program (`studio/vlog/vlog.py`), every meal moves, a preview says that it is one; the Kitchen shows "now" and "instead" side by side (m183).
 - 2027-01-02: the invite code stands at the top of Chat, Today, Kitchen and Studio; the owner changes it under Only you (m184).
 - 2027-01-02: the invite box only in the Studio, gone once the assistant has worked for the account (m185).
+- 2027-01-02: bike as equipment and workout; iPhones outside Safari are led to Safari (m186).

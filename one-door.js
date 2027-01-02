@@ -78,6 +78,12 @@
         outT: ['Open LOWiSPIKE in {b}', 'Öffne LOWiSPIKE in {b}', 'Abre LOWiSPIKE en {b}'],
         outS: ['There you stay logged in and can put the app on your phone.', 'Dort bleibst du angemeldet und kannst dir die App aufs Handy legen.', 'Ahí sigues dentro y puedes poner la app en tu móvil.'],
         outGo: ['Open in {b}', 'In {b} öffnen', 'Abrir en {b}'],
+        /* 2 Jan 2027: an iPhone in Chrome, Firefox or Edge: to Safari, where the app goes on the phone like an app */
+        outSa: ['There LOWiSPIKE goes on your phone like an app.', 'Dort kommt LOWiSPIKE wie eine App auf dein Handy.', 'Ahí LOWiSPIKE se pone en tu móvil como una app.'],
+        outSi: ['There LOWiSPIKE goes on your phone like an app. Log in once more with the same email.', 'Dort kommt LOWiSPIKE wie eine App auf dein Handy. Melde dich dort noch einmal mit derselben E-Mail an.', 'Ahí LOWiSPIKE se pone en tu móvil como una app. Entra otra vez con el mismo correo.'],
+        outCp: ['Copy the link', 'Link kopieren', 'Copiar el enlace'], outOk: ['Copied. Now open Safari and paste it at the top.', 'Kopiert. Öffne jetzt Safari und füg ihn oben ein.', 'Copiado. Abre Safari y pégalo arriba.'], outNo: ['Copying did not work. Open Safari and type lowispike.com', 'Kopieren ging nicht. Öffne Safari und tippe lowispike.com ein.', 'No se pudo copiar. Abre Safari y escribe lowispike.com'],
+        outBadC: ['It did not open. Tap “Copy the link”, open Safari and paste it at the top.', 'Es ging nicht auf. Tippe auf „Link kopieren“, öffne Safari und füg ihn oben ein.', 'No se abrió. Toca «Copiar el enlace», abre Safari y pégalo arriba.'],
+        safT: ['Open LOWiSPIKE in Safari', 'Öffne LOWiSPIKE in Safari', 'Abre LOWiSPIKE en Safari'], safS: ['Then you can put it on your phone like an app', 'Dann kommt es wie eine App auf dein Handy', 'Así lo pones en tu móvil como una app'], safX: ['Put this away', 'Das hier wegräumen', 'Quitar esto'],
         outStay: ['Stay here', 'Hier weitermachen', 'Seguir aquí'],
         outBad: ['It did not open. Tap ••• at the top, then “Open in browser”.', 'Es ging nicht auf. Tippe oben auf ••• und dann auf „Im Browser öffnen“.', 'No se abrió. Toca ••• arriba y luego «Abrir en el navegador».'],
         /* new */
@@ -220,6 +226,9 @@
     const standalone = () => { try { return !!(W.LIS_NATIVE || W.navigator.standalone || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
     const phone = () => { const d = env().device; return d === 'ios' || d === 'android'; };
     const canHome = () => !!host() && !standalone() && phone() && !env().inapp;
+    /* 2 Jan 2027 ("Wir müssen die Leute wieder lenken zu Safari"): an iPhone or iPad in another browser than Safari */
+    const away = () => { const e = env(); return e.device === 'ios' && /^(crios|iosother)$/.test(e.browser || '') && !standalone(); };
+    const fresh = () => { const v = W.LowiR2 && W.LowiR2.visitor; try { return v ? !!v() : true; } catch (e) { return true; } };   /* a guest's own things would stay behind in this browser: they make the account here first */
     const wasAsked = () => { try { return !!W.localStorage.getItem(ASKED); } catch (e) { return false; } };
     const setAsked = () => { try { W.localStorage.setItem(ASKED, String(Date.now())); } catch (e) { } };
     const signed = () => { const h = host(); try { return !!(h && h.signedIn && h.signedIn()); } catch (e) { return false; } };
@@ -260,7 +269,7 @@
             '<img class="od-logo" alt="LOWiSPIKE" width="34" height="34" src="' + esc(appHref('icon-192.png')) + '"></header>' +
             '<main class="od-main"><h2 class="od-why" id="odWhy" tabindex="-1" data-noi18n></h2><p class="od-sub" id="odSub" data-noi18n></p>' +
             on('start', '<div class="od-extra"></div>' + pick('new', 'isNew', 'isNewS', ' pri') + pick('have', 'have', 'haveS') + '<div class="od-prov" id="odProv"></div>', 'od-start') +
-            on('out', '<button type="button" class="od-btn pri" data-od="out">' + esc(t('outGo', { b: brow() }, l)) + '</button><button type="button" class="od-btn quiet" data-od="stay">' + esc(t('outStay', null, l)) + '</button>') +
+            on('out', '<button type="button" class="od-btn pri" data-od="out">' + esc(t('outGo', { b: brow() }, l)) + '</button>' + (away() ? '<button type="button" class="od-btn" data-od="outcopy">' + esc(t('outCp', null, l)) + '</button><p class="od-said" role="status"></p>' : '') + '<button type="button" class="od-btn quiet" data-od="stay">' + esc(t('outStay', null, l)) + '</button>') +
             /* one form for every step: the app's own doSignin / doSignup read form.name, form.email and form.password. Fields of other
                steps are only hidden, so what was typed stays and the phone can offer to save the password. */
             '<form class="od-form r2-form od-on" data-noi18n data-on="name mail pw login forgot" novalidate autocomplete="on" hidden>' +
@@ -295,7 +304,7 @@
         el.querySelectorAll('.od-on').forEach(n => { n.hidden = (' ' + n.getAttribute('data-on') + ' ').indexOf(' ' + step + ' ') < 0; });
         const why = el.querySelector('#odWhy'), sub = el.querySelector('#odSub'), k = HEAD[step], v = { b: brow(), e: f.email.value.trim() };
         if (step === 'start') { why.textContent = whyText(s.opts.why, s.opts.n, l); sub.textContent = subOf(s.opts, l); }
-        else if (k) { why.textContent = t(k[0], v, l); sub.innerHTML = fill(esc(TX[step === 'how' && s.carry ? 'howS' : k[1]][li(l)]), { b: esc(v.b), e: '<b>' + esc(v.e) + '</b>' }); }
+        else if (k) { why.textContent = t(k[0], v, l); sub.innerHTML = fill(esc(TX[step === 'how' && s.carry ? 'howS' : step === 'out' && away() ? (signed() ? 'outSi' : 'outSa') : k[1]][li(l)]), { b: esc(v.b), e: '<b>' + esc(v.e) + '</b>' }); }
         why.hidden = step === 'meet'; sub.hidden = step === 'meet' || !sub.textContent;
         const pr = progress(step, (canHome() && !wasAsked()) || step === 'home' || step === 'how'), bar = el.querySelector('.od-prog'), show = !!pr && s.way !== 'have' && !s.alone;
         bar.classList.toggle('off', !show);
@@ -448,6 +457,8 @@
         else if (a === 'forgot') setStep(s, 'forgot');
         else if (a === 'stay') { s.stay = true; begin(s); }
         else if (a === 'out') out(s);
+        else if (a === 'outcopy') { const p = s.el.querySelector('.od-said'), say1 = ok => { if (p) p.textContent = t(ok ? 'outOk' : 'outNo', null, s.l); }; try { W.navigator.clipboard.writeText(joinUrl()).then(() => say1(true), () => say1(false)); } catch (e) { say1(false); } }
+        else if (a === 'here') setStep(s, 'home');
         else if (a === 'rules') { const r = s.el ? s.el.querySelector('.od-rules') : b.closest('.od-page').querySelector('.od-rules'), on = r.hidden; r.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (on) try { r.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
         else if (a === 'eye') { const i = f.password, see = i.type === 'password'; i.type = see ? 'text' : 'password'; b.setAttribute('aria-pressed', String(see)); b.textContent = t(see ? 'hide' : 'show', null, s.l); try { i.focus({ preventScroll: true }); } catch (e) { } }
         else if (a === 'oauth') { if (h && h.oauth) { b.disabled = true; Promise.resolve().then(() => h.oauth(b.getAttribute('data-p'))).catch(() => { b.disabled = false; say(s, t('offline', null, s.l)); }); } }
@@ -457,17 +468,18 @@
     }
     /* the first question of the way they are on */
     function begin(s) {
-        if (host() && env().inapp && !s.stay) return setStep(s, 'out');
+        if (host() && !s.stay && (env().inapp || (away() && fresh()))) return setStep(s, 'out');
         const f = s.el.querySelector('form.od-form');
         if (s.way === 'have') return setStep(s, 'login', { focus: s.opts.focus });
         if (s.way === 'new') { let nm = ''; try { nm = String((host() && host().name && host().name()) || '').trim(); } catch (e) { } if (nm) { f.name.value = nm; return born(s, { focus: s.opts.focus }); } return setStep(s, 'name', { focus: s.opts.focus }); }
         setStep(s, 'start');
     }
     /* TikTok, Instagram ...: the same address in the phone's own browser. Some of them block the jump: then the way by hand stands in the red box */
+    const joinUrl = () => appHref('./').split('#')[0] + '#join';
     function out(s) {
-        const u = appHref('./').split('#')[0] + '#join';
+        const u = joinUrl();
         try { W.location.href = env().device === 'android' ? 'intent://' + u.replace(/^https?:\/\//, '').replace('#join', '') + '#Intent;scheme=https;package=com.android.chrome;end' : 'x-safari-' + u; } catch (e) { }
-        setTimeout(() => { if (cur !== s || s.step !== 'out' || D.hidden) return; const p = s.el.querySelector('[data-on="out"]'); if (p && !p.querySelector('.od-err')) { const e = D.createElement('div'); e.className = 'od-err'; e.setAttribute('role', 'alert'); e.textContent = t('outBad', null, s.l); p.insertBefore(e, p.firstChild); } }, 1600);
+        setTimeout(() => { if (cur !== s || s.step !== 'out' || D.hidden) return; const p = s.el.querySelector('[data-on="out"]'); if (p && !p.querySelector('.od-err')) { const e = D.createElement('div'); e.className = 'od-err'; e.setAttribute('role', 'alert'); e.textContent = t(away() ? 'outBadC' : 'outBad', null, s.l); p.insertBefore(e, p.firstChild); } }, 1600);
     }
     function back(s) {
         if (!s || cur !== s) return;
@@ -506,10 +518,17 @@
         if (!host() || standalone() || !phone() || (once && (wasAsked() || env().inapp))) return false;
         if (cur) return false;
         const s = build({}); s.alone = true; s.homeSeen = true; if (once) setAsked();
-        if (env().inapp) { s.alone = true; s.stay = false; setStep(s, 'out', { push: false }); const st = s.el.querySelector('[data-od="stay"]'); if (st) { st.setAttribute('data-od', 'later'); st.textContent = t('later', null, s.l); } }
+        if (env().inapp || away()) { s.alone = true; s.stay = false; setStep(s, 'out', { push: false }); const st = s.el.querySelector('[data-od="stay"]'); if (st) { const aw = away(); st.setAttribute('data-od', aw ? 'here' : 'later'); st.textContent = t(aw ? 'outStay' : 'later', null, s.l); } }
         else setStep(s, 'home', { push: false });
         return true;
     }
+    /* one slim box at the top of Today for who uses the app on an iPhone outside Safari; a tap opens the page, its X puts it away for good */
+    const SAF = 'lowi.safari.box';
+    function safBox() {
+        let no = false; try { no = W.localStorage.getItem(SAF) === '0'; } catch (e) { } if (no || !away() || !host()) return '';
+        return '<div class="od-saf" data-noi18n><button type="button" class="od-saf-go" data-od-saf="go"><b>' + esc(t('safT')) + '</b><small>' + esc(t('safS')) + '</small></button><button type="button" class="od-saf-x" data-od-saf="x" aria-label="' + esc(t('safX')) + '">' + '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+    }
+    D.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-od-saf]'); if (!b) return; e.preventDefault(); if (b.getAttribute('data-od-saf') === 'x') { try { W.localStorage.setItem(SAF, '0'); } catch (x) { } const p = b.closest('.od-saf'); if (p) p.remove(); } else install(); });
     function shut(s, quiet) {
         if (!s || cur !== s) return; cur = null;
         W.removeEventListener('keydown', s.key, true);
@@ -555,5 +574,5 @@
     /* setup is done (it comes right after a new account): what they wanted goes on when this page is through */
     W.addEventListener('lowi:setup-done', () => setTimeout(() => { if (!cur && signed()) resume(); }, 600));
 
-    W.LowiOneDoor = { open, close, isOpen: () => !!cur, step: () => (cur ? cur.step : ''), closedAt: () => closedAt, handle, resume, pending, barHTML, visitor, room, head, after, install, arrived, providers: loadProviders, core, _keep: keep, _kept: kept };
+    W.LowiOneDoor = { open, close, isOpen: () => !!cur, step: () => (cur ? cur.step : ''), closedAt: () => closedAt, handle, resume, pending, barHTML, visitor, room, head, after, install, arrived, safBox, away, providers: loadProviders, core, _keep: keep, _kept: kept };
 })(typeof window !== 'undefined' ? window : {}, typeof document !== 'undefined' ? document : {});

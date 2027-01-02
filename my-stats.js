@@ -193,7 +193,7 @@
         const seg = [['w', L('My week', 'Meine Woche', 'Mi semana')], ['m', L('My month', 'Mein Monat', 'Mi mes')]]
             .map(([k, t]) => '<button type="button" role="tab" class="ms-sg' + (view === k ? ' on' : '') + '" data-ms="view" data-v="' + k + '" aria-selected="' + (view === k) + '">' + esc(t) + '</button>').join('');
         /* 2 Jan 2027: the invite code stands first until it is put away (invite.js) */
-        return '<div class="ms-day">' + xpHTML() + threeHTML(C.dayView(d, now)) + '</div>' +
+        return (W.LowiOneDoor && W.LowiOneDoor.safBox ? W.LowiOneDoor.safBox() : '') /* iPhone outside Safari, 2 Jan 2027 */ + '<div class="ms-day">' + xpHTML() + threeHTML(C.dayView(d, now)) + '</div>' +
             '<section class="ms-past"><div class="ms-seg" role="tablist" aria-label="' + esc(L('Show the week or the month', 'Woche oder Monat zeigen', 'Ver la semana o el mes')) + '">' + seg + '</div>' +
             '<div class="ms-view ms-v-' + view + '">' + (view === 'm' ? monthHTML(d, C.monthView(d, now)) : weekHTML(C.weekView(d, now))) + '</div></section>' +
             /* a word from another room (say()): the last thing in the room, held just above the tab bar while it shows (my-stats.css) */

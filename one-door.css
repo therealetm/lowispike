@@ -36,6 +36,12 @@ html.od-open #lwBX { display: none !important; }   /* the page has its own Back,
 
 /* buttons and fields */
 .od-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; margin: 0; padding: 8px 18px; border-radius: 20px; border: 0; font: inherit; font-size: 20px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; text-align: center; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.od-on[data-on="out"] [data-od="outcopy"] { margin-top: 10px; color: #06201c; background: #d5f7ef; }
+.od-said { margin: 8px 0 0; font-size: 17px; line-height: 1.35; font-weight: 650; text-align: center; color: #9be8d8; } .od-said:empty { display: none; }
+.od-saf { display: flex; align-items: stretch; margin: 0 0 8px; border-radius: 20px; border: 1px solid rgba(94, 234, 212, .55); background: linear-gradient(135deg, #12302c, #0c1513); color: #fff; }
+.od-saf button { appearance: none; margin: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+.od-saf .od-saf-go { flex: 1; min-width: 0; min-height: 62px; padding: 10px 0 10px 16px; text-align: left; } .od-saf b { display: block; font-size: 18px; line-height: 1.2; font-weight: 750; } .od-saf small { display: block; margin-top: 2px; font-size: 15px; line-height: 1.3; color: #d8efea; opacity: 1; }
+.od-saf .od-saf-x { flex: none; display: grid; place-items: center; width: 48px; } .od-saf button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 .od-btn svg { width: 22px; height: 22px; flex: none; }
 .od-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); }
 .od-btn.quiet { margin-top: 10px; color: #fff; background: #1b2b29; font-weight: 700; font-size: 18px; min-height: 54px; }

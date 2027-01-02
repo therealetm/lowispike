@@ -216,7 +216,7 @@
     /* small boxes stand in pairs; an odd one takes the whole row */
     const pairs = l => { l = l.filter(Boolean); return l.length % 2 ? l.slice(0, -1).join('') + l[l.length - 1].replace(' bx-3 ', ' ') : l.join(''); };
     function html() {
-        const p = prof(), close = '<button type="button" class="ek-x" data-ek="close" aria-label="' + esc(t('x')) + '">' + SV(IC.back, 22) + '</button>', wrap = h => '<div class="ek">' + close + '<div class="bx ek-box">' + h + '</div></div>', a = ask();
+        const p = prof(), close = '<button type="button" class="ek-x" data-ek="close" aria-label="' + esc(t('x')) + '">' + SV(IC.back, 22) + '</button>', wrap = h => '<div class="ek">' + close + (W.LowiInvite ? W.LowiInvite.strip() : '') /* the invite code, 2 Jan 2027 */ + '<div class="bx ek-box">' + h + '</div></div>', a = ask();
         if (!E.ready(p)) return wrap('<section class="bx-t bx-high bx-top bx-k-teal ek-start"><h2>' + esc(t('pickH')) + '</h2><p class="ek-lead">' + esc(t('pickS')) + '</p></section>' + hint(p) + tellHTML() + tiles(sel) + '<div class="ek-go' + (live() ? ' is-still' : '') + '"' + (sel.length ? '' : ' hidden') + '><button type="button" class="bx-btn" data-ek="save">' + esc(t('save')) + '</button></div>');
         const o = Object.assign(opt(), { names }), young = E.wayOf(p, o.who) === 'young', way = E.wayOf(p, o.who), news = a && a.got ? '<button type="button" class="bx-t bx-low bx-k-violet ek-row" data-ek="mine"><i class="bx-i" aria-hidden="true">' + SV(IC.ok) + '</i><span><b>' + esc(t('mNew', { c: a.got })) + '</b><small>' + esc(t('mLook')) + '</small></span>' + SV(IC.go, 20) + '</button>' : '';
         if (o.who.age == null) return wrap('<section class="bx-t bx-high bx-top bx-k-amber ek-q">' + askAge() + '</section>' + hint(p) + news + small('mine', 'mine', 'mineS', 'teal', IC.pen).replace(' bx-3 ', ' bx-end '));
@@ -289,12 +289,13 @@
         }).catch(() => { });
     }
     const API = 'https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp';
+    W.addEventListener('lowi:invite', paint);
     W.addEventListener('lowi:studio-frame', e => { if (e.detail && e.detail.open === false && ov) filmLoad(true); });
     function act(a, b, e) {
         const id = b.getAttribute('data-id'), v = b.getAttribute('data-v');
         if (a === 'tile') { if (sheet) { words(); put(E.toggleTile(prof(), id, li())); return gone(); } const i = sel.indexOf(id), on = i < 0; if (on) sel.push(id); else sel.splice(i, 1); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); const s = ov.querySelector('.ek-go'); if (s) s.hidden = !sel.length; sig = ''; }
         else if (a === 'wide') { wide[v] = 1; redraw(); } else if (a === 'save') { if (!sel.length) return; const p = prof(); p.items = E.fromTiles(sel, li()); p.at = Date.now(); sel.length = 0; put(E.clean(p)); paint(); top(); }
-        else if (a === 'tell') tell(); else if (a === 'untell') { const x = live(); askPut(null); err = ''; paint(); if (x && x.reg) door('done', x.k); } else if (a === 'get') { copy(HELPER.code, () => { }); W.open(HELPER.get, '_blank', 'noopener'); } else if (a === 'clear') { err = ''; paint(); } else if (a === 'signin') { err = ''; try { W.LowiOneDoor.open({ why: 'start' }); } catch (x) { } }
+        else if (a === 'tell') tell(); else if (a === 'untell') { const x = live(); askPut(null); err = ''; paint(); if (x && x.reg) door('done', x.k); } else if (a === 'get') { const I = W.LowiInvite; if (I) return I.open(); copy(HELPER.code, () => { }); W.open(HELPER.get, '_blank', 'noopener'); } else if (a === 'clear') { err = ''; paint(); } else if (a === 'signin') { err = ''; try { W.LowiOneDoor.open({ why: 'start' }); } catch (x) { } }
         else if (a === 'how') { const p = prof(), n = E.next(p, Date.now(), Object.assign(opt(), { names, skip })); if (!n) return; if (n.alt) recipe(n.alt.id, n.way === 'slow' ? sideFor(n.x) : null); else youngRecipe(n.x); }
         else if (a === 'turn') { skip += turn(prof(), Object.assign(opt(), { names })); paint(); } else if (a === 'rec') recipe(id, sideOf(b.getAttribute('data-side'))); else if (a === 'span') { span = v; paint(); } else if (a === 'all') { all = true; paint(); } else if (a === 'pick') pickOne(b);
         else if (a === 'asked') { asking = ''; paint(); } else if (a === 'later') { asking = ''; const p = prof(); p.skip.push(v); put(E.clean(p)); paint(); } else if (a === 'mine') mine(); else if (a === 'done') shut(); else if (a === 'weight') { try { W.LowiBodyStats.open(); } catch (x) { } }

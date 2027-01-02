@@ -1,4 +1,5 @@
 'use strict';
+/* 2 Jan 2027: the row "Invite code" stands between the price and the shop (invite.js) */
 /* 13 Dec 2026, fourth pass (Emmanuel: "the most valuable thing ... is the swipe file. And you've hidden it again ... a top bar menu bar
    ... just like in the community ... the camera button ... downloading transcripts, downloading whole YouTube ... big symbols so people
    understand ... other people shouldn't have access to my knowledge ... the downloaded videos should be saved to the phone ... remove
@@ -69,7 +70,7 @@ test('You: account, About you, your work and the owner tools as rows; no AI pict
   const y = fnBody(HOME, 'youHTML');
   for (const k of ['about', 'mWork', 'mTalk', 'texts']) assert.ok(y.includes("row('" + k + "'"), k);
   assert.match(y, /data-h="accounts"/);
-  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(y, /if \(owner\(\)\) o \+= [^\n]*priceRow\(\) \+ shopRow\(\) \+ row\('agent'[^\n]*row\('aiuse'/, 'Monthly price, Shop and sellers (31 Dec 2026), Agent file and AI use for the owner only');
+  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(y, /if \(owner\(\)\) o \+= [^\n]*priceRow\(\) \+ inviteRow\(\) \+ shopRow\(\) \+ row\('agent'[^\n]*row\('aiuse'/, 'Monthly price, Shop and sellers (31 Dec 2026), Agent file and AI use for the owner only');
   for (const f of ['railHTML', 'youHTML', 'dlPaint', 'hubPaint']) assert.doesNotMatch(fnBody(HOME, f), /pics|pme|AI pictures/, f);
   assert.doesNotMatch(HOME, /function menuHTML|function topHTML|function wid\(/, 'the widget menu is gone');
 });

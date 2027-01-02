@@ -192,7 +192,8 @@
         const d = data(), now = Date.now();
         const seg = [['w', L('My week', 'Meine Woche', 'Mi semana')], ['m', L('My month', 'Mein Monat', 'Mi mes')]]
             .map(([k, t]) => '<button type="button" role="tab" class="ms-sg' + (view === k ? ' on' : '') + '" data-ms="view" data-v="' + k + '" aria-selected="' + (view === k) + '">' + esc(t) + '</button>').join('');
-        return '<div class="ms-day">' + xpHTML() + threeHTML(C.dayView(d, now)) + '</div>' +
+        /* 2 Jan 2027: the invite code stands first until it is put away (invite.js) */
+        return (W.LowiInvite ? W.LowiInvite.strip() : '') + '<div class="ms-day">' + xpHTML() + threeHTML(C.dayView(d, now)) + '</div>' +
             '<section class="ms-past"><div class="ms-seg" role="tablist" aria-label="' + esc(L('Show the week or the month', 'Woche oder Monat zeigen', 'Ver la semana o el mes')) + '">' + seg + '</div>' +
             '<div class="ms-view ms-v-' + view + '">' + (view === 'm' ? monthHTML(d, C.monthView(d, now)) : weekHTML(C.weekView(d, now))) + '</div></section>' +
             /* a word from another room (say()): the last thing in the room, held just above the tab bar while it shows (my-stats.css) */
@@ -303,6 +304,7 @@
     ['lowi:meal-logged', 'lowi:meal-removed', 'lowi:state', 'lowi:kitchen', 'lowi:move', 'lowi:mirror-done', 'lowi:reward', 'focus'].forEach(n => W.addEventListener(n, again));
     D.addEventListener('visibilitychange', () => { if (!D.hidden) again(); });
     D.addEventListener('lowi:lang', () => { last = ''; again(); });
+    W.addEventListener('lowi:invite', paint);
     W.LowiMyStats = { mount, slot, paint, act, note: say, view: v => { if (v) setView(v, false); return view; }, state: () => ({ view, mounted: !!(host && host.isConnected) }), data, _html: html, _markFy: markFy };
     /* the widget room may already be open when this file arrives */
     try { const b = D.querySelector('#rdWard3 [data-ms-slot]'); if (b && b.parentNode) mount(b.parentNode); } catch (e) { }

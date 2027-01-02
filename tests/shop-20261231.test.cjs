@@ -83,6 +83,6 @@ test('the page: the AI and its code stand before the purchase; no word alone in 
   assert.match(C.TX.rule[1], /^Neue Provision gilt ab dem nächsten Verkauf nach Erreichen des Milestones\.$/); assert.match(R('store/store.css'), /\.sx-h span\{display:block;white-space:nowrap\}/);
 });
 test('in the Studio: selling for everyone, the files and sellers for the owner; the sales video\'s script has no price', () => {
-  const h = R('studio/home.js'); assert.match(h, /sellRow\(\)/); assert.match(h, /if \(owner\(\)\) h \+= priceRow\(\) \+ shopRow\(\)/); assert.match(h, /k === 'sellers'\) return W\.StudioShop && owner\(\)/);
+  const h = R('studio/home.js'); assert.match(h, /sellRow\(\)/); assert.match(h, /if \(owner\(\)\) h \+= priceRow\(\) \+ inviteRow\(\) \+ shopRow\(\)/); assert.match(h, /k === 'sellers'\) return W\.StudioShop && owner\(\)/);
   const d = R('docs/SALES-VIDEO-DE.md'), say = d.slice(d.indexOf('## Das sagst du'), d.indexOf('## Beim Drehen')); assert.ok(say.length > 600); assert.doesNotMatch(say, /€|US\$|Euro|Dollar|\b49\b|\b277\b/); assert.ok(say.indexOf('W73XF8') > 0 && say.indexOf('W73XF8') < say.lastIndexOf('Tipp'), 'the code before the tap'); assert.match(say, /18 Posts pro Woche/);
 });

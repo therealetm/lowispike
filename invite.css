@@ -1,0 +1,31 @@
+/* invite.css (2 Jan 2027): the invite code (invite.js): the slim box, the page, the owner's page. Words big, white on dark, tap targets 44 px and more. */
+[data-mg-slot][hidden]{display:none!important}
+.mg-strip{box-sizing:border-box;position:relative;display:flex;align-items:stretch;width:100%;margin:0 0 8px;border-radius:20px;border:1px solid rgba(255,215,106,.55);background:radial-gradient(90% 130% at 12% 0,rgba(197,155,255,.34),transparent 62%),radial-gradient(80% 130% at 92% 100%,rgba(255,176,77,.24),transparent 66%),#15121c;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 22px -6px rgba(255,215,106,.55);color:#fff;overflow:hidden}
+.mg-strip .mg-open{appearance:none;flex:1;min-width:0;display:flex;align-items:center;gap:10px;margin:0;padding:8px 0 8px 10px;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.mg-strip .mg-pic{flex:none;width:76px;height:56px;overflow:hidden;border-radius:14px}.mg-strip .mg-pic img{display:block;height:74px;width:auto;max-width:none;margin:-3px 0 0 -106px}
+.mg-strip .mg-tx{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}
+.mg-strip b{font-size:16px;line-height:1.18;font-weight:750;color:#fff}.mg-strip small{grid-column:1;font-size:13.5px;line-height:1.25;color:#ffe9b0!important;opacity:1!important}
+.mg-strip strong{grid-column:2;grid-row:1/span 2;padding:9px 9px;border-radius:12px;background:#ffd76a;color:#211600;font-size:18px;line-height:1;font-weight:850;letter-spacing:.06em}
+.mg-strip .mg-x{appearance:none;flex:none;display:grid;place-items:center;width:44px;min-height:44px;margin:0;padding:0;border:0;background:none;color:#e8e2f2;cursor:pointer}
+.mg-strip button:focus-visible,.mg-card button:focus-visible,.mg-card a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.mg-chat{flex:0 0 auto;position:relative;z-index:3;box-sizing:border-box;width:100%}
+html.cfd-on .mg-chat,html.csp-chal .mg-chat,html.csp-game .mg-chat,html.cs-chat-typing .mg-chat{display:none}
+.mg-card{box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:10px 4px 20px;color:#fff;text-align:center}
+.mg-card .mg-art{display:block;width:100%;height:auto;margin:0 0 -11%}
+.mg-card .mg-code{appearance:none;position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:88px;margin:0;padding:12px 62px;border:1px solid rgba(255,215,106,.8);border-radius:26px;background:linear-gradient(180deg,rgba(58,46,22,.94),rgba(24,19,12,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 34px rgba(0,0,0,.5),0 0 34px -8px rgba(255,215,106,.7);color:#fff;font:inherit;cursor:pointer}
+.mg-card .mg-code strong{font-size:clamp(30px,10vw,44px);line-height:1;font-weight:850;letter-spacing:.14em;color:#ffe08a;white-space:nowrap}
+.mg-card .mg-code i{position:absolute;right:16px;top:50%;display:grid;place-items:center;width:42px;height:42px;margin-top:-21px;color:#fff}
+.mg-said{margin:8px 0 0;font-size:17px;font-weight:650;color:#ffe9b0}.mg-said.is-on{color:#9be38a}
+.mg-card h2{margin:16px 0 0!important;font-size:clamp(25px,7.4vw,32px)!important;line-height:1.12!important;font-weight:800!important;letter-spacing:-.02em;color:#fff!important;outline:0;text-wrap:balance}
+.mg-card .mg-s{margin:8px 0 0!important;font-size:18px;line-height:1.38;color:#eef2f6}.mg-card .mg-s b{display:block;margin-top:4px;color:#ffe08a}
+.mg-card ol{display:grid;gap:10px;margin:16px 0 0!important;padding:14px!important;list-style:none!important;border-radius:20px;background:rgba(255,255,255,.07);text-align:left}
+.mg-card li{display:flex;align-items:center;gap:12px;margin:0;font-size:19px;line-height:1.25;font-weight:650;color:#fff}.mg-card li>b{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:#ffd76a;color:#211600;font-size:19px;font-weight:800}.mg-card li small{display:block;margin-top:2px;font-size:15px;font-weight:500;color:#e6eaf0}
+.mg-go{box-sizing:border-box;display:grid!important;place-items:center;width:100%;min-height:62px;margin:16px 0 0;padding:12px 16px;border:0;border-radius:20px;background:linear-gradient(135deg,#ffe08a,#ffb84d);color:#211600!important;font-family:inherit;font-size:21px;font-weight:800;line-height:1.15;text-align:center;text-decoration:none!important;cursor:pointer}
+.mg-go:active,.mg-code:active{transform:scale(.985)}
+.mg-card .mg-have{appearance:none;display:block;width:100%;min-height:52px;margin:8px 0 0;border:0;background:none;color:#fff;font-family:inherit;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+.mg-card.is-small{margin-top:8px;padding:12px;border-radius:24px;border:1px solid rgba(255,215,106,.4);background:#15121c}
+.mg-own{padding:4px 4px 30px;color:#fff}.mg-f{display:grid;gap:14px}.mg-f label{display:grid;gap:6px;font-size:16px;font-weight:650;color:#fff}
+.mg-f input:not([type=checkbox]){box-sizing:border-box;width:100%;min-height:54px;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:#111;color:#fff;font:inherit;font-size:18px}.mg-f input[name=code]{font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffe08a}
+.mg-f .mg-sw{display:flex;align-items:flex-start;gap:12px;min-height:44px}.mg-sw input{flex:none;width:28px;height:28px;margin:0;accent-color:#ffd76a}.mg-sw small{display:block;margin-top:3px;font-size:15px;font-weight:450;line-height:1.35;color:#e6eaf0}
+.mg-f .mg-go{margin:0}.mg-n{margin-top:22px}.mg-n h2{margin:0 0 10px;font-size:20px;color:#fff}.mg-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:84px}.mg-nums div{padding:12px 8px;border-radius:16px;background:rgba(255,255,255,.08);text-align:center}.mg-nums b{display:block;font-size:30px;line-height:1.1;color:#ffe08a}.mg-nums span{font-size:14px;line-height:1.25;color:#fff}.mg-n>p,.mg-nums p{margin:10px 0 0;font-size:15px;line-height:1.4;color:#e6eaf0}
+@media (max-width:359px){.mg-strip .mg-pic{display:none}.mg-strip b{font-size:14.5px}.mg-strip small{font-size:12.5px}.mg-strip strong{font-size:15px;padding:8px 7px}.mg-strip .mg-x{width:38px}.mg-card .mg-code{padding:12px 50px 12px 12px;min-height:76px}.mg-card .mg-code i{right:8px}}

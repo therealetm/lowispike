@@ -6614,3 +6614,13 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - **A preview says so itself:** a yellow strip from the first to the last second, a yellow last page with the one next step, and the same as the first, biggest box of the app's page, for every video. The button says what happens: "Approve: make the real video". The assistant writes the same two sentences, and says them in a voice note if it can.
 - **A vlog taken before this counts as "only pictures"** in the Kitchen (`day_film` answers `pics`), with one button: make the real video.
 - **The Kitchen says what one sees:** every meal is one box with two plates, "You eat this now" and "Eat this instead", and right below "Do you eat other things too?" with the assistant. Before the numbers, not after them.
+
+## 2027-01-02: The invite code is on the front page
+
+**Status:** Accepted (Emmanuel: "no wonder people are not signing in with my code. It's not even there. It should be somewhere in the front page, unmissable")
+
+- **One slim box with the code** stands first in the chat (between its tabs and the messages), in Today, the Kitchen and the Studio (`invite.js`, `invite.css`). A tap opens one page: our creatures, the code as big as it fits, three steps, one button that copies the code and opens the assistant's page. The page "Copied!" shows the same card to who has no assistant yet, in place of a small link.
+- **Not on the companion's Home** (no permanent controls there). It never opens by itself. Its X, or "I have it already", puts it away on this phone for good.
+- **The code, the address and "still gives tokens" are on the server** (`invite_code`): the owner changes them in the Studio under Only you > Invite code, without a release. Off means: no code and no promise anywhere, the box only leads to the assistant.
+- **What is counted:** taps, once per phone and code (copied, opened, has it already), as daily sums without anything about the person. Who really joined is known only to the assistant's own app; the page says so and never shows taps as people who joined.
+- The picture is drawn from the app's own creatures (`media/muse-friends.webp`), not bought.

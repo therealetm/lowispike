@@ -22,3 +22,4 @@
 .cpd--done{justify-content:center}
 @media (max-width:359px){.cpd{gap:11px}.cpd-ok{width:70px;height:70px;border-radius:22px}.cpd-ok svg{width:46px;height:46px}.cpd li{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.cpd-ok{animation:none}}
+.cpd-inv{margin-top:10px}.cpd-inv>p{margin:0;font-size:20px;font-weight:700;color:#fff}

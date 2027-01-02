@@ -1,4 +1,5 @@
 'use strict';
+/* 2 Jan 2027: the row "Invite code" stands between the price and the shop (invite.js) */
 /* 10 Dec 2026 (owner message 13: "the profile is anxious ... confusing ... old hidden interfaces ... make it sleek like the Workout Lab
    and the Sleep page ... ONE interface ... no manual AI settings, no separate AI chat box ... the generating replaces the texts";
    DECISIONS.md "10 Dec 2026: the Studio is one screen"). The Studio is one screen (studio/home.js) in the Sleep / Workout Lab design
@@ -33,7 +34,7 @@ test('the parts of the screen: the seg, the seconds 5 / 7 / 10 / 15, the parts, 
      pictures need Google billing, off since 30 Nov 2026); its page (picsPage) stays for when billing is on */
   for (const k of ['about', 'swipe', 'know', 'texts']) assert.match(HOME, new RegExp("row\\('" + k + "', '" + k + "'"), k + ' row');
   assert.doesNotMatch(HOME, /row\('pics', 'pics'/, 'no AI pictures row');
-  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(HOME, /if \(owner\(\)\) h \+= priceRow\(\) \+ shopRow\(\) \+ row\('agent'/, 'the owner\'s rows only for the owner (the shop since 31 Dec 2026)');
+  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(HOME, /if \(owner\(\)\) h \+= priceRow\(\) \+ inviteRow\(\) \+ shopRow\(\) \+ row\('agent'/, 'the owner\'s rows only for the owner (the shop since 31 Dec 2026)');
 });
 test('gone, not hidden: the tabs, the pill row, the ☰ menu, the strip, the old views, the AI chat, Texts and style, 📚', () => {
   const html = nocom(HTML);

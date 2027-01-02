@@ -363,7 +363,7 @@
       (W.StudioCreatorCommunity ? (IC.ccom = IC.ccom || W.StudioCreatorCommunity.icon(), row('ccom', 'ccom', W.StudioCreatorCommunity.title(), W.StudioCreatorCommunity.sub())) : '') + sellRow() +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div></section>';
     if (mineRow()) o += '<section class="bx-k-grey"><div class="bx-g bx-rows">' + mineRow() + '</div></section>';
-    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + shopRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
+    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + inviteRow() + shopRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
     return o + '</div>';
   }
   /* 14 Dec 2026: the three tab names fit their capsule in every language. Like an iPhone segmented control the text gets a little
@@ -385,7 +385,7 @@
   function hubPaint() {
     if (DOCK) DOCK.style.display = 'none';
     D.documentElement.classList.add('st-menu');
-    if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="stt-host"></div><div class="st-pane" role="tabpanel"></div>'; }
+    if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="mg-host"></div><div class="stt-host"></div><div class="st-pane" role="tabpanel"></div>'; }
     if (HUBEL.parentNode !== MAIN || MAIN.childNodes.length !== 1) { MAIN.innerHTML = ''; MAIN.appendChild(HUBEL); }
     var top = HUBEL.querySelector('.st-top'), pane = HUBEL.querySelector('.st-pane'), rh = railHTML();
     if (top.__k !== rh && W.LowiCommunityTabs && W.LowiCommunityTabs.busy && W.LowiCommunityTabs.busy()) setTimeout(soon, 600);   /* a tab in the air is not drawn away under the finger (29 Dec 2026) */
@@ -393,6 +393,8 @@
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
     /* 30 Dec 2026: "How the Studio works" (studio/tour.js): the first thing a new person sees here, on whatever tab; gone once started or put away */
     var th = HUBEL.querySelector('.stt-host'), tt = W.StudioTour ? W.StudioTour.topHTML() : ''; if (th.__k !== tt) { th.__k = tt; th.innerHTML = tt; }
+    /* 2 Jan 2027: the invite code, on every tab, until it is put away (invite.js) */
+    var mh = HUBEL.querySelector('.mg-host'), mt = W.LowiInvite ? W.LowiInvite.strip() : ''; if (mh.__k !== mt) { mh.__k = mt; mh.innerHTML = mt; }
     if (HT === 'school' && !school()) HT = firstTab();
     HUBEL.setAttribute('data-tab', HT);
     pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : HT === 'school' ? W.StudioSchool.title() : t('tSwipe'));
@@ -457,6 +459,8 @@
   /* 31 Dec 2026: the shop (studio/shop.js): selling is for everyone, the files and the sellers are the owner's */
   function sellRow() { var X = W.StudioShop; if (!X) return ''; IC.shop = IC.shop || X.icon(); return row('sell', 'shop', X.title(), X.sub()); }
   function shopRow() { var X = W.StudioShop; if (!X) return ''; IC.shop = IC.shop || X.icon(); return row('sellers', 'shop', X.ownTitle(), X.ownSub()); }
+  /* the owner's invite code (invite.js, 2 Jan 2027) */
+  function inviteRow() { var I = W.LowiInvite; return I ? row('invite', 'agent', I.ownTitle(), I.ownSub()) : ''; }
   function rowsHTML() {
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
@@ -464,7 +468,7 @@
     h += schoolRow() + aiRows(false) + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
     h += sellRow() + mineRow();
-    if (owner()) h += priceRow() + shopRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
+    if (owner()) h += priceRow() + inviteRow() + shopRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
   }
   function paint() {
@@ -495,6 +499,7 @@
     drawTiles(); if (VM() && m === 'broll') VM().frames();
     W.scrollTo(0, y); paintGo();
   }
+  if (W.addEventListener) W.addEventListener('lowi:invite', soon);
   function soon() { if (!PEND) PEND = (W.requestAnimationFrame || setTimeout)(paint); }
   function drawTiles() { var v = VM(); if (!v || !MAIN) return; MAIN.querySelectorAll('.st-tile canvas').forEach(function (cv) { var i = +cv.closest('.st-tile').dataset.i; v.drawPart(cv, i); }); }
 
@@ -881,6 +886,7 @@
     if (k === 'about') return aboutPage();
     if (k === 'meVid') return W.StudioMe && W.StudioMe.open();
     if (k === 'sell') return W.StudioShop && W.StudioShop.open();
+    if (k === 'invite') return W.LowiInvite && owner() && W.LowiInvite.owner();
     if (k === 'sellers') return W.StudioShop && owner() && W.StudioShop.owner();
     if (k === 'ccom') return W.StudioCreatorCommunity && W.StudioCreatorCommunity.open();
     if (k === 'accounts') return accountsPage();

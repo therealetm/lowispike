@@ -81,7 +81,7 @@ STATIC.push("page-flags.js"); /* 30 Dec 2026: what is open, as marks on html (no
 STATIC.push("launch-shot.js"); /* 30 Dec 2026: the picture of the chat the next opening starts with */
 STATIC.push("bento-app.css"); /* 30 Dec 2026: Chat, For You and Ranking as boxes */
 STATIC.push("ai-share.js"); /* 30 Dec 2026: what is still free from the app's AI today, chat and Studio */
-STATIC.push("copied.js", "copied.css"); /* 1 Jan 2027: "Copied! Now paste it", app and Studio */
+STATIC.push("copied.js", "copied.css", "invite.js", "invite.css", "media/muse-friends.webp"); /* 1 Jan 2027: "Copied! Now paste it", app and Studio */
 STATIC.push("notice.js", "notice.css"); /* 30 Dec 2026: the one notice and the red box, app and Studio */
 STATIC.push("settings-box.css"); /* 30 Dec 2026: the pages behind Settings as bento boxes */
 

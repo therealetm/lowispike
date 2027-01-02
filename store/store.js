@@ -47,6 +47,7 @@
     if (PAID) return '<section class="bx" id="sxYours"><div class="bx-t bx-high bx-end">' + (PAID === 'sign' ? '<p class="sx-p"><b>' + esc(t('signFiles')) + '</b></p><form id="sxIn" novalidate>' + fields(true) + err() + '<button type="submit" class="sx-btn"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('wait') : t('signIn')) + '</button></form>' : '<p class="sx-p" role="status"><b>' + esc(PAID === 'slow' ? t('slow') : t('wait')) + '</b>' + (PAID === 'slow' ? '<br>' + esc(t('slowS')) : '') + '</p>' + (PAID === 'slow' ? '<button type="button" class="sx-btn is-quiet" data-sx="again">' + esc(t('again')) + '</button>' : '')) + '</div></section>';
     return '';
   }
+  W.addEventListener('lowi:invite', function () { if (BOX) draw(); });   /* the owner changed the code (../invite.js) */
   function draw() {
     var own = ME && ME.owned, mineOn = !!(ME && ME.code && (own || SHOW)), y = W.scrollY, a = D.activeElement, at = a && a.form && BOX.contains(a) ? '#' + a.form.id + ' [name="' + a.name + '"]' : '', pos = null; try { pos = at && a.selectionStart; } catch (e) { }
     BOX.innerHTML = yoursHTML() +
@@ -54,7 +55,7 @@
         (PAGE && PAGE.video ? '<div class="bx-t bx-low"><video class="sx-film" src="' + esc(PAGE.video) + '" controls playsinline preload="metadata"></video></div>' : '') +
         '<div class="bx-t bx-mid">' + '<h2 class="sx-h sx-h2"><span>' + esc(t('getsH')) + '</span></h2>' + list('gets') + '</div>' +
         '<div class="bx-t bx-low bx-end bx-k-yellow"><ul class="sx-facts">' + t('facts').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></section>') +
-      '<section class="bx" id="muse"><div class="bx-t bx-mid bx-end bx-k-violet">' + head('museH') + '<p class="sx-p">' + esc(t('museS')) + '</p><div class="sx-code"><span><small>' + esc(t('code')) + '</small><b>' + C.MUSE.code + '</b></span><button type="button" class="sx-mini" data-sx="code">' + esc(t('copy')) + '</button></div><a class="sx-btn is-quiet" href="' + C.MUSE.url + '" target="_blank" rel="noopener">' + esc(t('museGo')) + '</a></div></section>' +
+      '<section class="bx" id="muse"><div class="bx-t bx-mid bx-end bx-k-violet">' + head('museH') + '<p class="sx-p">' + esc(t('museS')) + '</p>' + (C.MUSE.code ? '<div class="sx-code"><span><small>' + esc(t('code')) + '</small><b>' + esc(C.MUSE.code) + '</b></span><button type="button" class="sx-mini" data-sx="code">' + esc(t('copy')) + '</button></div>' : '') + '<a class="sx-btn is-quiet" href="' + esc(C.MUSE.url) + '" target="_blank" rel="noopener">' + esc(t('museGo')) + '</a></div></section>' +
       (own ? '' : '<section class="bx" id="kaufen"><div class="bx-t bx-high bx-end">' + buyHTML() + '</div></section>') +
       (mineOn ? '<div id="sxMe"></div>' : '') +
       '<section class="bx" id="app"><div class="bx-t bx-mid bx-end bx-k-blue">' + head('appH') + '<p class="sx-p">' + esc(t('appS')) + '</p>' + list('app') + (DOOR.cents ? '<p class="sx-price">' + (DOOR.list > DOOR.cents ? '<s>' + esc(C.money(DOOR.list, DOOR.currency, L)) + '</s> ' : '') + '<b>' + esc(C.money(DOOR.cents, DOOR.currency, L)) + '</b> ' + esc(t('month')) + '</p>' : '') + '<p class="sx-s">' + esc(t('credit')) + ' ' + esc(t('freeApp')) + '</p><a class="sx-btn is-quiet" href="../studio/">' + esc(t('appGo')) + '</a></div></section>' +

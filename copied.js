@@ -19,6 +19,7 @@
     all: ['All good!', 'Alles gut!', '¡Todo bien!'], allS: ['You can do something else now. It comes to LOWiSPIKE by itself.', 'Du kannst jetzt etwas anderes machen. Es kommt von selbst in LOWiSPIKE an.', 'Ahora puedes hacer otra cosa. Llega solo a LOWiSPIKE.'],
     talk: ['Now talk with {n}', 'Jetzt mit {n} reden', 'Ahora habla con {n}'], talkS: ['{n} asks you something. Answer there, then come back.', '{n} fragt dich etwas. Antworte dort und komm dann zurück.', '{n} te pregunta algo. Responde ahí y luego vuelve.'], ok2: ['OK', 'OK', 'OK'],
     hand: ['Copy this yourself', 'Bitte selbst kopieren', 'Cópialo tú'], handS: ['Hold your finger on the text and tap “{c}”. Then open {n} and paste it.', 'Halte den Finger auf den Text und tippe auf „{c}“. Dann {n} öffnen und einfügen.', 'Mantén el dedo en el texto y toca «{c}». Luego abre {n} y pégalo.'],
+    inv: ['No {n} yet?', 'Noch kein {n}?', '¿Aún sin {n}?'],   /* 2 Jan 2027: the code itself, not a small link (invite.js) */
     get: ['No {n} yet? Get it here', 'Noch kein {n}? Hier holen', '¿Aún sin {n}? Consíguelo aquí'], noApp: ['{n} did not open. Tap once more.', '{n} ging nicht auf. Tipp noch einmal.', '{n} no se abrió. Toca otra vez.']
   };
   var CUR = null, LAST = null, ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
@@ -43,7 +44,7 @@
     else if (s === 'back') h = head(false, 'q', 'qS') + steps() + btn('yes', 'yes') + '<a class="cpd-btn is-ghost" data-cpd="open" href="' + esc(o.href) + '" target="_blank" rel="noopener">' + t('no') + '</a>';
     else if (s === 'done') h = o.talk ? head(true, 'talk', 'talkS') + link('go') + btn('end', 'ok2', 'is-ghost') : head(true, 'all', 'allS') + btn('end', 'ok2');
     else h = head(true, 'ok', 'now') + steps() + link('go');
-    return '<div class="cpd cpd--' + s + '" role="status">' + h + '<p class="cpd-msg">' + (CUR.msg ? t(CUR.msg) : '') + '</p>' + (o.get && /^(go|back|hand)$/.test(s) ? '<a class="cpd-get" data-cpd="get" href="' + esc(o.get) + '" target="_blank" rel="noopener">' + t('get') + '</a>' : '') + '</div>';
+    return '<div class="cpd cpd--' + s + '" role="status">' + h + '<p class="cpd-msg">' + (CUR.msg ? t(CUR.msg) : '') + '</p>' + (o.get && /^(go|back|hand)$/.test(s) ? W.LowiInvite && !W.LowiInvite.have() ? '<div class="cpd-inv"><p>' + t('inv') + '</p>' + W.LowiInvite.card(true) + '</div>' : '<a class="cpd-get" data-cpd="get" href="' + esc(o.get) + '" target="_blank" rel="noopener">' + t('get') + '</a>' : '') + '</div>';
   }
   function paint(focus) { if (!CUR) return; CUR.o.put(html()); var h = focus && D.querySelector('.cpd h2'); if (h) try { h.focus({preventScroll: true}); } catch (e) { } }
   function copy() { var me = CUR; return Promise.resolve(me.o.copy(me.o.text)).then(function (ok) { return ok !== false; }, function () { return false; }).then(function (ok) { if (CUR !== me) return; if (!ok) { me.bad = true; if (me.step === 'wait') { me.step = 'hand'; paint(true); } } else { me.bad = false; if (me.step === 'wait' || me.step === 'hand') { me.step = 'go'; paint(true); } } }); }

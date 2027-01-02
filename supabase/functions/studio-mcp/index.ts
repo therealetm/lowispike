@@ -576,6 +576,11 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
   }
   if (film && ph === "official") gate = CC.gateOf(job.payload, null, [], o.checked, "official") as Row | null;      /* night: a finished talking video whose speech was made in it; 30 Dec 2026: a food video that is the approved one */
   let looked: Row = {}; if (sum && !gate) { const w = CC.wholeCheckOf(o.part, whole) as Row; if (w.ok !== true) return { error: "official_not_in_sync", why: w.note, bad: { error: w.missing ? "official_not_looked_at" : "official_not_in_sync", note: w.note } }; looked = { sync: w.sync }; }      /* 31 Dec 2026: the joined one too: start, middle and end */
+  /* 2 Jan 2027: a finished vlog of a day moves. A film of pictures came in as the finished one, because nobody had asked for its clips */
+  if (film && ph === "official" && CC.isDay(job.payload)) {
+    const open2 = CC.dayClips(job) as number[], note = "Not taken yet: every meal needs its own MOVING clip, before and after. Missing here: " + open2.map((n) => "clip-" + n + ".mp4").join(", ") + ". Send each clip first (the job's page says how: \"clips\"), then the film our program makes of them. A film of still pictures is the preview, not the video.";
+    if (open2.length) return { error: "clips_missing", why: note, bad: { error: "clips_missing", note, missing_clips: open2 } }; looked = { cut: 1 };
+  }
   if (gate) { const pics = files.filter((f) => f.kind !== "video"); if (!pics.length && !o.images.length) return { error: "not_checked", why: gate.say, gate }; files.splice(0, files.length, ...pics); }
   if (film && !gate) for (const f of files) if (f.kind === "video") { const x = await filmIn(String(f.path)); long = Number(x.film?.sec) || long; const bad = x.size ? CC.filmGate(job.payload, ph, x.size, x.film, whole) as Row | null : null; if (bad) return { error: bad.error, why: bad.note, bad }; }
   if (film && !gate) await call("studio_job_progress", { p_uid: uid, p_id: job.id, p_stage: "uploading", p_left: null, p_done: null, p_of: null });
@@ -1049,7 +1054,7 @@ async function app(req: Request): Promise<Response> {
       /* night: where it is filmed is decided when the video is ordered, so a later change of the place never touches it */
       b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like, typeof b.where === "string" ? b.where : "");
       /* 30 Dec 2026: on the free plan only the best 15 seconds of a food video move, so it fits the week; the person can choose otherwise at the preview */
-      if (kind === "food_video") b.loop = (await planRow(me.uid)).more === true ? 0 : CC.PLAN.sec;
+      if (kind === "food_video" && !day) b.loop = (await planRow(me.uid)).more === true ? 0 : CC.PLAN.sec;
       if (day) b.place = CC.homeOf(await meRow(me.uid));      /* 1 Jan 2027, night: a day is filmed in one home: their own kitchen, if its photos are saved, never the car */
       const payload = day ? CC.dayJobOf(b) : kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
@@ -1069,7 +1074,7 @@ async function app(req: Request): Promise<Response> {
     if (b.action === "day_film") {      /* 1 Jan 2027: the newest film of a day, for the Kitchen's page: where it stands, and the file to play */
       const f = CC.dayFilmOf(await jobsOf(me.uid)) as Row | null; if (!f) return out(req, 200, { ok: true, film: null });
       const at = f.path ? await signedAll([String(f.path)]) : {} as Record<string, string>;
-      return out(req, 200, { ok: true, film: { id: f.id, state: f.state, key: f.key, done: f.done, url: at[String(f.path)] || "" } });
+      return out(req, 200, { ok: true, film: { id: f.id, state: f.state, key: f.key, done: f.done, ...(f.pics ? { pics: true } : {}), url: at[String(f.path)] || "" } });
     }
     if (b.action === "jobs_pull") {
       const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]), [hour, talk] = await Promise.all([call("studio_hour_get", { p_uid: me.uid }).catch(() => null), talkOf(me.uid)]);
@@ -1084,7 +1089,7 @@ async function app(req: Request): Promise<Response> {
            night) the person sees their own words on their own page too: as j.words, not inside the reports */
         const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) delete reps.route; for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x) delete x.sync; if (x && x.words) { if (!j.words) j.words = String(x.words); const y = { ...x }; delete y.words; reps[k] = y; } }
         /* the page needs who said it first, and the whole text of each script: the picker shows it before anything is made */
-        j.payload = { ...(CC.isAx(p) ? { workflow: p.workflow, seconds: p.seconds, text: p.text, way: p.way, figure: p.figure, world: p.world } : {}), flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(CC.isDay(p) ? CC.dayText(p) : p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, CC.isDay(p) ? 2400 : 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
+        j.payload = { ...(CC.isAx(p) ? { workflow: p.workflow, seconds: p.seconds, text: p.text, way: p.way, figure: p.figure, world: p.world } : {}), flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isDay(p) ? { day: true } : {}), ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(CC.isDay(p) ? CC.dayText(p) : p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, CC.isDay(p) ? 2400 : 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
       });
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
@@ -1121,7 +1126,7 @@ async function app(req: Request): Promise<Response> {
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
       /* 30 Dec 2026: loop: only so many seconds of it move (0: all of it). sure: false = say it first when it goes over the week */
       const j = await jobOf(me.uid, b.id); if (!j) return out(req, 409, { error: "not_there" });
-      const lp = b.loop === undefined ? null : Number(b.loop) > CC.PLAN.sec && CC.sixOf(j) ? Number((CC.sixOf(j) as Row).one) : Number(b.loop) > 0 ? CC.PLAN.sec : 0, p = { ...(j.payload || {}) as Row }; if (lp !== null) { if (lp) p.loop = lp; else delete p.loop; }
+      const lp = b.loop === undefined || CC.isDay(j.payload) ? null : Number(b.loop) > CC.PLAN.sec && CC.sixOf(j) ? Number((CC.sixOf(j) as Row).one) : Number(b.loop) > 0 ? CC.PLAN.sec : 0, p = { ...(j.payload || {}) as Row }; if (lp !== null) { if (lp) p.loop = lp; else delete p.loop; }
       const r = await call("studio_job_approve", { p_uid: me.uid, p_id: b.id, p_need: (CC.needOf({ ...j, payload: p }) as Row).need, p_loop: lp, p_sure: typeof b.sure === "boolean" ? b.sure : null }) as Row | null;
       if (r?.error === "one_render") return out(req, 409, { error: "one_render" });      /* 1 Jan 2027: one render of hours at a time */
       const ax = CC.isAx(j.payload) ? ((j.reports as Row | null)?.preview as Row | undefined)?.ax as Row | undefined : undefined, w = (j.payload as Row | null)?.world as Row | undefined;

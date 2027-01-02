@@ -767,3 +767,4 @@ Studio > "What do you want to make?" > last tile (and a row on the You page) ope
 ## Edit meal (2 Jan 2027)
 
 `meal-edit.js` / `meal-edit.css`, full page `[data-lowi-page="meal-edit"]`, Back is one step (asks once when something was changed). Opened by: the waiting photo in the chat ("Edit meal for accuracy", +, "Edit the recipe"), the own meal page (`data-lm="fix"` under the name, `data-lm="fixsteps"` in the recipe box) from the chat, the profile and a meal saved on this phone. The glowing edge of the next button is `next-tap.js` (`.nx-ring`), on every screen.
+- **Food vlog, 2 Jan 2027 (replaces the one page above; `studio/day-film.js`)**: five pages, each a step of Back: `dayfilm` (photos), `dayfilm-day`, `dayfilm-eat`, `dayfilm-goal` (not without photos or under 18), `dayfilm-end` (sound, the button, the day before and after). From "This is wrong. Start again" (`handoff.js`) the first page is "What was wrong?".

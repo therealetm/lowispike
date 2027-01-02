@@ -294,7 +294,7 @@
                edge (50vw - min(47vw,200px)) to the screen's corner (the safe area + 15px), wherever the field sits */
             '#jtForm .jt-head{display:flex;align-items:center;gap:12px;min-height:50px;margin:0 0 4px}' +
             '#jtForm .jt-back{position:relative;flex:0 0 auto;align-self:flex-start;box-sizing:border-box;width:44px;height:44px;min-height:0;margin:3px 0 3px calc(env(safe-area-inset-left,0px) + 15px - 50vw + min(47vw,200px));padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;' +
-            'color:#fff;background:rgba(10,14,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.42);box-shadow:none;opacity:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease,background-color .12s ease}' +
+            'color:#fff;background:rgba(10,14,22,.9);border:1.5px solid rgba(255,255,255,.85);box-shadow:none;opacity:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease,background-color .12s ease}' +
             '#jtForm .jt-back svg{width:24px;height:24px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.6)) drop-shadow(0 1px 3px rgba(0,0,0,.45))}' +
             '#jtForm .jt-back::after{content:"";position:absolute;inset:-6px;border-radius:50%}' +
             '#jtForm .jt-back:active{transform:scale(.9);background:rgba(255,255,255,.14)}#jtForm .jt-back:focus-visible{outline:2px solid #7fd4ff;outline-offset:3px}' +

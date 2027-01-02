@@ -12,7 +12,7 @@
      anyone, own  {action: 'gift_get'} -> {gift: {id, heard, video, at} | null}         {action: 'gift_done', id, what: 'foods' | 'all'}
    The meals are wiped once the phone has them; the video is a private file with an address that works for an hour.
    Table and functions: supabase/tx/kitchen_gifts_20270101.sql. */
-import { cleanHeard, KINDS, TAGS } from "./eat.ts";
+import { AT, cleanHeard, KINDS, TAGS } from "./eat.ts";
 type Row = Record<string, unknown>;
 const URL0 = Deno.env.get("SUPABASE_URL") || "", ANON = Deno.env.get("SUPABASE_ANON_KEY") || "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -142,20 +142,22 @@ export function doc(lang: string, url: string): Row {
     then_guide_them: stay(lang),
     questions: {
       how: "On a call and in the chat: one question per turn, max 12 words, with an example so they know what you mean. Skip what they already said. They say everything in one go: fine, take it and only ask what is missing. They say enough, or do not know: stop asking and estimate.",
-      ask: ["What do you eat in the morning? Bread, cereal, nothing?", "And at lunch? At home, at work, on the way?", "Anything in between? Something sweet, a snack?", "What do you eat in the evening?", "What do you drink? Coffee with sugar, cola, juice?", "Which of these do you have nearly every day?", "Where do you buy it, and about how much is it a week?"],
+      ask: ["What is your normal day like? Work, school, at home?", "How do you get there? Train, bus, car, on foot?", "What do you eat in the morning? Bread, cereal, nothing?", "And at lunch?", "Anything in between? Something sweet, a snack?", "What do you eat in the evening?", "What do you drink? Coffee with sugar, cola, juice?", "Where do you eat each of them? Kitchen, train, desk, sofa?", "Which of these do you have nearly every day?", "Where do you buy it, and about how much is it a week?"],
       receipts_once: "At the very end, one time, as an offer: \"Do you use a shop app, like Aldi or Lidl? Send me screenshots of your receipts. Only if you feel like it, you do not have to.\" No answer or no: go on without them.",
       shop_account: "Never ask for a password and never take one in the chat; if they send one, do not use it, and tell them to change it. If they want help with getting the receipts: say where the shop app keeps them, or, if you have a browser they can take over, open the shop's own page and let them sign in there themselves. Only look at receipts: buy, order and change nothing.",
     },
     shape: {
-      meals: [{ name: "short and plain, in " + L + ", the way they call it", k: "the kind, from kinds", slot: "b breakfast | l lunch | s snack | d dinner | x drink", week: "times in a normal week: every day = 7, twice a day = 14, once a month = 0.25", kcal: "for the portion they have, one time", carbs: "grams", eur: "what one costs them, in euros", min: "minutes until it is ready to eat; bought on the way = 5" }],
+      meals: [{ name: "short and plain, in " + L + ", the way they call it", k: "the kind, from kinds", slot: "b breakfast | l lunch | s snack | d dinner | x drink", week: "times in a normal week: every day = 7, twice a day = 14, once a month = 0.25", kcal: "for the portion they have, one time", carbs: "grams", eur: "what one costs them, in euros", min: "minutes until it is ready to eat; bought on the way = 5", at: "where they eat it, from at_words; leave out if not said" }],
+      day: { work: AT_WORK, way: AT_WAY, note: "the rest of what they told about their day, short, no names, no addresses; leave out if nothing" },
       never: "foods they refuse, separated by commas; leave out if not said", avoid: "list from avoid_words, only what they said they do not tolerate or do not eat; leave out if not said", budget: "euros for food per week; leave out if not said", goal: "lose | sugar | keep; leave out if not said", kids: "how many children eat with them; leave out if not said",
     },
-    example: { meals: [{ name: "Porridge", k: "porridge", slot: "b", week: 7, kcal: 380, carbs: 62, eur: 0.8, min: 8 }, { name: "Burger & fries", k: "burger", slot: "d", week: 2, kcal: 1050, carbs: 105, eur: 10.5, min: 5 }] },
+    example: { meals: [{ name: "Porridge", k: "porridge", slot: "b", week: 7, kcal: 380, carbs: 62, eur: 0.8, min: 8 }, { name: "Burger & fries", k: "burger", slot: "d", week: 2, kcal: 1050, carbs: 105, eur: 10.5, min: 5, at: "couch" }], day: { work: "desk", way: "train" } },
     kinds: KINDS, kinds_help: "rollsmeal = filled rolls together with a soft drink; roll = any bread or roll; snackbag = pastry or snacks from a bakery; ramen = instant noodles; rice = rice with meat or sauce; ok = food without much starch or sugar (eggs, salad, meat or fish with vegetables, plain yoghurt, water, unsweetened coffee or tea); other = only when nothing fits",
-    avoid_words: TAGS,
+    avoid_words: TAGS, at_words: AT, why_the_day: "From the day and the places the app makes their vlog 'What I eat in a day'. So it shows their real day.",
     leave_out: "Never send medicine, illnesses, pregnancy or blood results, also when they tell you: the app asks for those itself and keeps them on the phone. Give no medical advice.",
   };
 }
+const AT_WORK = "desk | feet (a job on their feet) | school | home; leave out if not said", AT_WAY = "train | bus | car | walk | bike | none; leave out if not said";
 const TOO_OLD = { ok: false, error: "link_too_old", say_to_your_person: "This LOWiSPIKE link is too old. Please tap the button in the Kitchen again and give me the new one." };
 const TAKEN = { ok: false, error: "already_in_the_app", say_to_your_person: "These meals are already in LOWiSPIKE. To tell more, tap the button in the Kitchen again and give me the new link." };
 async function assistant(req: Request, token: string, act: string): Promise<Response> {

@@ -299,7 +299,9 @@
         if (cardBlock) hide.forEach(el => el.classList.remove(SRC));
         if (lift !== bottomPx) { bottomPx = lift; b.style.setProperty('--bx-lift', lift + 'px'); }
     }
-    function schedule() { if (!raf) raf = requestAnimationFrame(update); }
+    /* 2 Jan 2027: a phone that was asleep may never run the frame it was asked for; then the button would stay away for good */
+    let asked = 0;
+    function schedule() { const n = Date.now(); if (raf && n - asked > 600) { cancelAnimationFrame(raf); raf = 0; } if (!raf) { asked = n; raf = requestAnimationFrame(update); } }
     /* a finite CSS animation / transition still running on something that reaches the zone the X sits in (the button's column,
        from its lifted spot down to the bottom), e.g. a card fading in, a pane sliding, the composer changing height. Looping
        glows never count. Hidden at most 1.5 s in a row, so a busy screen can never lose its way out. */

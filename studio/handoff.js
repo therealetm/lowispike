@@ -72,6 +72,16 @@
   function lead(k, o) { return '<p class="cx-lead ho-lead">' + esc(t(k, o)) + '</p>'; }
   function msg() { return '<p class="cx-msg' + (ST.msg ? ' is-on' : '') + '" id="hoMsg" role="status">' + esc(ST.msg || '') + '</p>'; }
   function delBtn() { return '<button type="button" class="st-quiet ho-del" data-ho="del">' + esc(t(ST.sure ? 'hoDelSure' : 'hoDel')) + '</button>'; }
+  /* 2 Jan 2027 (the owner: "add a button 'this is wrong, retry it' in that window, so I can do that before it generates the video"): while a
+     free preview is being made, and under one that is here. A day opens its own questions again (day-film.js), everything else says what is wrong */
+  function freshBtn(j) {
+    var day = j && j.payload && j.payload.redo && W.StudioDayFilm, mid = j && (j.state === 'queued' || j.state === 'working'); if (!j || !(day && (mid || j.state === 'preview_ready')) && !(mid && ST.can.fresh === true && !AXP(j))) return '';
+    return '<section class="ho-fresh">' + btn(day ? 'fresh' : 'wrong', t('frB'), 'ld-btn--glass') + '<p class="ho-fine">' + esc(t('frS')) + '</p></section>';
+  }
+  function fresh() {
+    var j = job(), r = j && j.payload && j.payload.redo, M = W.StudioDayFilm, me = ST; if (!r || !M) return;
+    M.open({again: {id: j.id, day: r.day, life: r.life, goal: r.goal, sound: r.sound, me: r.me, key: r.key, onClose: me.onClose0, onGone: me.onGone}});
+  }
   function video(f) { return '<video class="ho-vid" src="' + esc(f.url) + '" playsinline controls preload="auto"' + (ST.poster ? ' poster="' + esc(ST.poster) + '"' : '') + '></video>'; }
   function picsHTML(l) { return l.length ? '<div class="ho-pics">' + l.map(function (f, i) { return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t('hoPic', {i: i + 1})) + '"><img alt="" loading="lazy" src="' + esc(f.url) + '"></a>'; }).join('') + '</div>' : ''; }
   /* every single picture at once: to post them as pictures to swipe through */
@@ -149,7 +159,7 @@
     /* 31 Dec 2026 (Emmanuel, a screenshot of eight buttons in a column): two answers, yes or change something. The pictures and the words are
        behind "Change something", everything else behind "More". */
     return '<section class="ho-only"><h2>' + esc(t('pvLead')) + '</h2><p>' + esc(retried(j) ? t('rvDone') + ' ' : '') + esc(j.payload && j.payload.day ? t('pvLeadD') + ' ' : '') + esc(t('pvLeadS')) + '</p></section>' + video(v) + sawHTML(j) + rollHTML(j) + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (canChange(j) || canLook(j) || canWords(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') +
-      (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') +
+      (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') + freshBtn(j) +
       '<details class="ho-more"><summary>' + esc(t('hoMore')) + '</summary>' + btn('save', t('pvSave'), 'ld-btn--glass') + CN.alHTML() + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + sigHTML() + delBtn() + '</details>';
   }
   /* 31 Dec 2026 (late): what will lie over the voice, and when, to read before the yes: never a surprise in the finished video */
@@ -301,11 +311,11 @@
   function goPart(j) { return goBtn(ST.url && textOf(j)) + msg() + (H.open ? '<p class="ho-fine ho-near ho-paste">' + (ST.copied ? TICK : '') + '<span>' + esc(t(ST.copied ? 'hoCopied' : 'pgGoS')) + '</span></p>' : ''); }
   /* 30 Dec 2026: nothing goes on until the person does something. So nothing here moves: no clock, no spinner, no "a little longer" */
   function stopHTML(j, b) {
-    if (!b.stopped) return lead('pgOpened') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + goPart(j) + picsHTML(pics(j)) + delBtn();
+    if (!b.stopped) return lead('pgOpened') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + goPart(j) + picsHTML(pics(j)) + (b.phase === 'official' ? '' : freshBtn(j)) + delBtn();
     if (b.phase === 'official' && C.capOf(b.why)) return capHTML(j, b);
     var l = b.phase === 'official' && shots(j).length ? shots(j) : pics(j), q = C.timeOf(b.quiet, L, true);
     return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + '<div class="ho-quiet ho-stop" role="status">' + (b.why ? '<p class="ho-then"><small>' + esc(t('pgWhy')) + '</small> ' + esc(C.whySay(b.why, L)) + '</p>' : '<p class="ho-then">' + esc(b.quiet ? t('pgSilent', {t: q}) : t('pgNoWhy')) + '</p>') + lastLine(b) + '</div>' + goPart(j) +
-      (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgHere')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
+      (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgHere')) + '</h2>' + picsHTML(l) + '</section>' : '') + (b.phase === 'official' ? '' : freshBtn(j)) + delBtn();
   }
   /* 31 Dec 2026: the clips that are here. A tap plays one */
   function clipsHTML(j) { var l = (j.clips || []).filter(function (c) { return c.url; }), st = shots(j), ps = j.parts;
@@ -325,12 +335,12 @@
   }
   function makeHTML(j) {
     var b = bar(j) || {}; b.mute = mute(j) || b.phase === 'official' && !!j.parts; /* 31 Dec 2026: the words are spoken inside the clips: no step "Speaking the text" */ if (j.state === 'approved' && b.on && !b.told && AXP(j)) return AXP(j).make(j, b, axParts(j)); if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
-    if (b.told) return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + '</div>' : barHTML(b, j) + lastLine(b)) + (b.silent ? goPart(j) : '<p class="ho-next">' + esc(t('pgAway')) + '</p>' + msg() + '<details class="ho-more"><summary>' + esc(t('toldNo')) + '</summary>' + goPart(j).replace(msg(), '') + '</details>') + picsHTML(b.phase === 'official' && shots(j).length ? shots(j) : pics(j)) + delBtn();
+    if (b.told) return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + '</div>' : barHTML(b, j) + lastLine(b)) + (b.silent ? goPart(j) : '<p class="ho-next">' + esc(t('pgAway')) + '</p>' + msg() + '<details class="ho-more"><summary>' + esc(t('toldNo')) + '</summary>' + goPart(j).replace(msg(), '') + '</details>') + picsHTML(b.phase === 'official' && shots(j).length ? shots(j) : pics(j)) + (b.phase === 'official' ? '' : freshBtn(j)) + delBtn();
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : shots(j).length ? shots(j) : pics(j);      /* 31 Dec 2026: the collage and the source card among them looked like wrong pictures */
     var rd = b.phase === 'official' ? redo(j) : null;      /* what the assistant found and the person said yes to */
     return lead(b.silent ? 'pgNews' : b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (rd && rd.by && rd.note ? '<p class="ho-then">' + esc(t('ryFound', {x: rd.note})) + '</p>' : '') + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + (b.back ? '<p class="ho-then">' + esc(t('pgTill', {t: C.hmOf(b.back, L, now())})) + '</p>' : '') + '</div>' : barHTML(b, j) + roundHTML(j, b)) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
-      (b.silent ? '' : lastLine(b)) + '<p class="ho-next">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + clipsHTML(j) + delBtn();
+      (b.silent ? '' : lastLine(b)) + '<p class="ho-next">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + (b.phase === 'official' ? '' : freshBtn(j)) + clipsHTML(j) + delBtn();
   }
 
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
@@ -597,8 +607,8 @@
   }
   function wrongHTML(j) {
     var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k === 'lips' ? !w.prev && !!j.parts : k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim()), x = needOf(j, w), out = !w.prev && PL() && ST.can.plan && j.sec && C.fitOf(PL().get(), x).over > 0;
-    var doors = !w.prev ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canRoll(j) ? [['rolls', 'chRoll']] : [], canVoice(j) ? [['voice', 'chVoice']] : [], canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
-    if (w.prev && !canChange(j)) l = [];
+    var doors = !w.prev || w.mid ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canRoll(j) ? [['rolls', 'chRoll']] : [], canVoice(j) ? [['voice', 'chVoice']] : [], canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
+    if (w.prev && !w.mid && !canChange(j)) l = [];
     return '<div class="cx ho ho--wrong">' + lead(w.prev ? 'chQ' : 'rdQ') + doors.map(function (d) { return '<button type="button" class="ld-row ho-pick ho-door" data-ho="' + d[0] + '"><span>' + esc(t(d[1])) + '</span><b aria-hidden="true">›</b></button>'; }).join('') + '<div class="ho-picks" role="group" aria-label="' + esc(t(w.prev ? 'chQ' : 'rdQ')) + '">' + l.map(function (k) {
       var on = w.why.indexOf(k) >= 0; return '<button type="button" class="ld-row ho-pick' + (on ? ' is-on' : '') + '" data-ho="why" data-v="' + k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? TICK : '') + '</i><span>' + esc(why(k, w.prev)) + '</span></button>'; }).join('') + '</div>' +
       (other ? '<textarea class="cx-in ho-note" rows="3" maxlength="' + C.REDO.note + '" aria-label="' + esc(t('rdNote')) + '" placeholder="' + esc(t('rdNote')) + '">' + esc(w.note) + '</textarea>' : '') +
@@ -606,9 +616,9 @@
   }
   function wpaint() { var b = wbody(), j = job(), f; if (!b || !ST || !ST.wrong || !j) return; var a = b.contains(D.activeElement) && D.activeElement.getAttribute('data-v'); b.innerHTML = wrongHTML(j); if (a && (f = b.querySelector('[data-v="' + a + '"]'))) try { f.focus({preventScroll: true}); } catch (e) { } }
   function wrong() {
-    var j = job(), me = ST, prev = !!j && j.state === 'preview_ready'; if (!prev && !canRedo(j)) return; if (((j.reports || {})[prev ? 'change' : 'redo'] || {}).n >= (prev ? C.REDO.again : C.REDO.max)) return say(t(prev ? 'chMax' : 'rdMax'));
+    var j = job(), me = ST, mid = !!j && ST.can.fresh === true && (j.state === 'queued' || j.state === 'working'), prev = mid || !!j && j.state === 'preview_ready'; if (!prev && !canRedo(j)) return; if (((j.reports || {})[prev ? 'change' : 'redo'] || {}).n >= (prev ? C.REDO.again : C.REDO.max)) return say(t(prev ? 'chMax' : 'rdMax'));
     var v = body() && body().querySelector('video'); if (v) try { v.pause(); } catch (e) { }
-    me.wrong = {why: [], note: '', busy: false, msg: '', prev: prev, sure: false};
+    me.wrong = {why: [], note: '', busy: false, msg: '', prev: prev, mid: mid, sure: false};
     P.push(WID, {title: t(prev ? 'chGo' : 'rdGo'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) me.wrong = null; }, render: function (b) {
       b.addEventListener('click', wtap); b.addEventListener('input', function (e) { if (!me.wrong || !e.target.classList.contains('ho-note')) return; me.wrong.note = e.target.value; var g = b.querySelector('[data-ho="redo"]'); if (g) g.disabled = me.wrong.busy || (me.wrong.why.length === 1 && !me.wrong.note.trim()); }); }}); wpaint();
   }
@@ -619,7 +629,7 @@
     if (k !== 'redo') return; var me = ST, j = job(), note = w.why.indexOf('other') >= 0 ? w.note : '', rb; if (!j) return;
     /* 30 Dec 2026 (night): "Text or voice is wrong" on a preview no longer goes straight to a new preview: it opens the
        text picker, where the person sees the text, changes it, and confirms it. Only a confirmed text is made again. */
-    if (w.prev && w.why.indexOf('sound') >= 0 && XC && ST.can.pick) { me.wrong = null; P.close(WID); return openText(); }
+    if (w.prev && !w.mid && w.why.indexOf('sound') >= 0 && XC && ST.can.pick) { me.wrong = null; P.close(WID); return openText(); }
     if (w.prev) { w.busy = true; w.msg = ''; wpaint(); return again({why: w.why, note: note}).catch(function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (!gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'chMax' : 'hoFail'); wpaint(); }); }
     rb = {action: 'job_redo', id: j.id, why: w.why, note: note};
     if (PL() && me.can.plan && j.sec) { if (C.fitOf(PL().get(), needOf(j, w)).over > 0 && !w.sure) { w.sure = true; return wpaint(); } rb.sure = w.sure === true; }
@@ -747,7 +757,7 @@
     if (k === 'save') return save();
     if (k === 'pics') return savePics();
     if (k === 'post') return post();
-    if (k === 'del') return del();
+    if (k === 'del') return del(); if (k === 'fresh') return fresh();
   }
 
   /* o: {make: function -> Promise<job id>} for a new job, {job: id} for one that waits or is ready, or nothing: connect only.

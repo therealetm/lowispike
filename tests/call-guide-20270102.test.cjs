@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), src = R('supabase/functions/eat-in/index.ts');
 const SEE = (() => { const m = /export const SEE[^=]*= (\{[\s\S]*?\n\});/.exec(src); return Function('return ' + m[1])(); })();
 test('a call comes first, then a voice message, and one small question at a time', () => {
-  assert.match(src, /Call me/); assert.match(src, /offer the call first, then a voice message, then typing/); assert.match(src, /one question per turn/); assert.ok(/ask: \["What do you eat in the morning\?/.test(src));
+  assert.match(src, /Call me/); assert.match(src, /offer the call first, then a voice message, then typing/); assert.match(src, /one question per turn/); assert.ok(/ask: \["What is your normal day like\? Work, school, at home\?", "How do you get there\? Train, bus, car, on foot\?", "What do you eat in the morning\?/.test(src) /* 2 Jan 2027, later: the day first, for the vlog */);
 });
 test('receipts are an offer, and a password is never asked for or used', () => {
   assert.match(src, /Only if you feel like it, you do not have to/); assert.match(src, /Never ask for a password and never take one in the chat/); assert.match(src, /let them sign in there themselves/); assert.match(src, /buy, order and change nothing/);

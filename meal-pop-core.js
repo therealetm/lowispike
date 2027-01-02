@@ -38,7 +38,7 @@
         saving: ['Saving…', 'Wird gespeichert…', 'Guardando…'],
         saved: ['Saved to profile', 'Im Profil gesichert', 'Guardada en el perfil'],
         saveFail: ['Could not save it. Free some space on this phone and try again.', 'Konnte nicht speichern. Mach etwas Platz auf dem Handy und versuch es noch mal.', 'No se pudo guardar. Libera espacio en el móvil e inténtalo de nuevo.'],
-        edit: ['Edit meal for accuracy', 'Mahlzeit genauer machen', 'Ajustar la comida'],
+        edit: ['Edit meal for accuracy', 'Mahlzeit bearbeiten', 'Editar la comida'], editR: ['Edit the recipe', 'Rezept bearbeiten', 'Editar la receta'],
         add: ['Add a food', 'Essen dazu', 'Añadir comida'],
         addPh: ['Add a food', 'Essen dazu', 'Añadir comida'],
         say: ['Say what it really is', 'Sag, was es wirklich ist', 'Di qué es en realidad'],
@@ -229,7 +229,7 @@
         const steps = r.steps && r.steps.length ? '<ol class="smp-steps">' + r.steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>'
             : r.st === 'load' ? '<p class="smp-look" role="status"><i aria-hidden="true"></i>' + esc(t('writing', l)) + '</p>'
                 : '<p class="smp-quiet" role="status">' + esc(t(r.why === 'limit' ? 'limit' : 'noSteps', l)) + '</p>' + (r.why === 'limit' ? '' : '<button type="button" class="smp-again" data-sfx="none" data-csfix="recgo">' + esc(t('again', l)) + '</button>');
-        return { mid: '<h4 class="smp-h">' + esc(t('recipe', l)) + '</h4><div class="smp-f"><span>' + esc(t('ing', l)) + '</span><ul class="smp-ing">' + ing.map(i => '<li><span>' + esc(i.n) + '</span>' + (i.q ? '<small>' + esc(i.q) + '</small>' : '') + '</li>').join('') + '</ul></div><div class="smp-f"><span>' + esc(t('steps', l)) + '</span>' + steps + '</div>', foot: pairHTML(v) };
+        return { mid: '<h4 class="smp-h">' + esc(t('recipe', l)) + '</h4><div class="smp-f"><span>' + esc(t('ing', l)) + '</span><ul class="smp-ing">' + ing.map(i => '<li><span>' + esc(i.n) + '</span>' + (i.q ? '<small>' + esc(i.q) + '</small>' : '') + '</li>').join('') + '</ul></div><div class="smp-f"><span>' + esc(t('steps', l)) + '</span>' + steps + '</div>', foot: pairHTML(v) + (v.can === false || r.st === 'load' ? '' : '<div class="smp-ed"><button type="button" class="smp-edit" data-sfx="none" data-csfix="steps">' + esc(t('editR', l)) + '</button></div>') };
     }
     function html(v) {
         const view = v.st === 'ok' ? (v.view === 'edit' || v.view === 'recipe' ? v.view : 'front') : v.st;

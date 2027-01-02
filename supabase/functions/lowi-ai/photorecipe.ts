@@ -31,8 +31,35 @@ export function prompt(name: string, foods: { name: string; portion: string }[],
 }
 export const SCHEMA = { type: "OBJECT", properties: { title: { type: "STRING" }, ingredients: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, amount: { type: "STRING" } }, required: ["name"] } }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["title", "ingredients", "steps"] };
 
+/* 2 Jan 2027, "edit the meal" (meal-edit.js): the person says what is different ("I mix the cocoa with water and pour it on top"); mealfix then
+   also gives back the recipe with their change in it. recipeOf = what the app sent along, or null. */
+export type Recipe = { title: string; ing: { n: string; q: string }[]; steps: string[] };
+export function recipeOf(r: unknown): { ing: { n: string; q: string }[]; steps: string[] } | null {
+  if (!r || typeof r !== "object") return null; const o = r as { ing?: unknown; steps?: unknown };
+  const ing = (Array.isArray(o.ing) ? o.ing : []).slice(0, 14).map((x) => ({ n: clip(x && (x as { n?: unknown }).n, 60), q: clip(x && (x as { q?: unknown }).q, 24) })).filter((x) => x.n);
+  return { ing, steps: (Array.isArray(o.steps) ? o.steps : []).slice(0, 10).map((s) => clip(s, 300)).filter(Boolean) };
+}
+export function fixLines(r: { ing: { n: string; q: string }[]; steps: string[] }): string {
+  return [
+    "The recipe as it stands now. Ingredients: " + JSON.stringify(r.ing) + ". Steps, in order: " + JSON.stringify(r.steps) + ".",
+    "Also rewrite this recipe (`ingredients`, `steps`) so that it says exactly what the person says: how they prepare it, what is mixed with what, what goes on top and in which order. They are right, the old steps were only guessed from a photo. Keep every step they did not talk about. 2 to 8 short steps, one sentence each, plain kitchen language. No calories, no nutrition numbers, nothing about health.",
+  ].join("\n");
+}
+/* the person's own recipe in another language: their words, only translated (never written from the photo again) */
+export function translatePrompt(r: { title?: string; ing: { n: string; q: string }[]; steps: string[] }, language: string): string {
+  return ["Translate this recipe into " + language + ". Same title, same ingredients in the same order, same steps in the same order, nothing added, nothing left out, no comments. What is already in " + language + " stays as it is.",
+    JSON.stringify({ title: r.title || "", ingredients: r.ing.map((x) => ({ name: x.n, amount: x.q })), steps: r.steps }), "Return JSON."].join("\n");
+}
+/* an edited recipe out of the AI's answer: two steps are not needed, one is enough */
+export function cleanEdited(j: unknown): { ing: { n: string; q: string }[]; steps: string[] } | null {
+  const o = (j && typeof j === "object" ? j : {}) as { ingredients?: unknown; steps?: unknown };
+  const ing = (Array.isArray(o.ingredients) ? o.ingredients : []).slice(0, 14).map((x) => ({ n: clip(x && (x as { name?: unknown }).name, 60), q: clip(x && (x as { amount?: unknown }).amount, 24) })).filter((x) => x.n && !BANNED.test(x.n + " " + x.q));
+  const steps = (Array.isArray(o.steps) ? o.steps : []).map((s) => clip(s, 300)).filter((s) => s && !BANNED.test(s)).slice(0, 8);
+  return ing.length && steps.length ? { ing, steps } : null;
+}
+
 /* words a recipe line may not carry (nutrition numbers, health and medical claims), in the three languages */
-export const BANNED = /\b(k?cal|kalorien?|calor[ií]as?|kilojoule|kj)\b|\d\s*(g|gramm|grams?|gramos)\s+(of\s+|de\s+)?(carbs?|carbohydrates?|kohlenhydrate|carbohidratos|hidratos|protein|eiwei(ß|ss)|prote[ií]nas?|sugar|zucker|az[uú]car|fat|fett|grasa|fib(er|re)|ballaststoffe|fibra)|blood sugar|blutzucker|az[uú]car en sangre|gluc(ose|osa)|glukose|insulin|diabet|glyc?[ae]mi|gluc[eé]mi|cholesterin|cholesterol|colesterol|blood pressure|blutdruck|lose weight|weight loss|abnehm|adelgaz|bajar de peso|detox|heals?\b|heilt|cura\b|cures?\b|treats?\b|behandelt|medic|medik|arzt|doctor|m[eé]dico|therap|terap/i;
+export const BANNED = /\b(k?cal|kalorien?|calor[ií]as?|kilojoule|kj)\b|\d\s*(g|gramm|grams?|gramos)\s+(of\s+|de\s+)?(carbs?|carbohydrates?|kohlenhydrate|carbohidratos|hidratos|(?:protein|eiwei(ß|ss)|prote[ií]na)(?!s?[\s-]*(?:powder|pulver|en polvo))|sugar|zucker|az[uú]car|fat|fett|grasa|fib(er|re)|ballaststoffe|fibra)|blood sugar|blutzucker|az[uú]car en sangre|gluc(ose|osa)|glukose|insulin|diabet|glyc?[ae]mi|gluc[eé]mi|cholesterin|cholesterol|colesterol|blood pressure|blutdruck|lose weight|weight loss|abnehm|adelgaz|bajar de peso|detox|heals?\b|heilt|cura\b|cures?\b|treats?\b|behandelt|medic|medik|arzt|doctor|m[eé]dico|therap|terap/i;
 
 /* what the AI returned -> the recipe the app shows, or null when it is not a usable recipe */
 export function cleanRecipe(j: unknown, fallbackTitle: string): { title: string; ing: { n: string; q: string }[]; steps: string[] } | null {

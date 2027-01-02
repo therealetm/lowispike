@@ -158,15 +158,15 @@
 
     /* ---------- recipes ---------- */
     /* the same filter as the server (supabase/functions/lowi-ai/photorecipe.ts BANNED): no nutrition numbers, no health or medical words */
-    const BANNED = /\b(k?cal|kalorien?|calor[ií]as?|kilojoule|kj)\b|\d\s*(g|gramm|grams?|gramos)\s+(of\s+|de\s+)?(carbs?|carbohydrates?|kohlenhydrate|carbohidratos|hidratos|protein|eiwei(ß|ss)|prote[ií]nas?|sugar|zucker|az[uú]car|fat|fett|grasa|fib(er|re)|ballaststoffe|fibra)|blood sugar|blutzucker|az[uú]car en sangre|gluc(ose|osa)|glukose|insulin|diabet|glyc?[ae]mi|gluc[eé]mi|cholesterin|cholesterol|colesterol|blood pressure|blutdruck|lose weight|weight loss|abnehm|adelgaz|bajar de peso|detox|heals?\b|heilt|cura\b|cures?\b|treats?\b|behandelt|medic|medik|arzt|doctor|m[eé]dico|therap|terap/i;
+    const BANNED = /\b(k?cal|kalorien?|calor[ií]as?|kilojoule|kj)\b|\d\s*(g|gramm|grams?|gramos)\s+(of\s+|de\s+)?(carbs?|carbohydrates?|kohlenhydrate|carbohidratos|hidratos|(?:protein|eiwei(ß|ss)|prote[ií]na)(?!s?[\s-]*(?:powder|pulver|en polvo))|sugar|zucker|az[uú]car|fat|fett|grasa|fib(er|re)|ballaststoffe|fibra)|blood sugar|blutzucker|az[uú]car en sangre|gluc(ose|osa)|glukose|insulin|diabet|glyc?[ae]mi|gluc[eé]mi|cholesterin|cholesterol|colesterol|blood pressure|blutdruck|lose weight|weight loss|abnehm|adelgaz|bajar de peso|detox|heals?\b|heilt|cura\b|cures?\b|treats?\b|behandelt|medic|medik|arzt|doctor|m[eé]dico|therap|terap/i;
     /* whatever came back (server or cache) -> {title, ing:[{n,q}], steps:[...]} or null. Lines with banned words are dropped. */
     function recipe(r, fallbackTitle) {
-        if (!r || typeof r !== 'object') return null;
-        const ing = (Array.isArray(r.ing) ? r.ing : []).slice(0, 14).map(x => ({ n: clip(x && x.n, 60), q: clip(x && x.q, 24) })).filter(x => x.n && !BANNED.test(x.n)).map(x => (BANNED.test(x.q) ? { n: x.n, q: '' } : x));
-        const steps = (Array.isArray(r.steps) ? r.steps : []).map(s => clip(s, 220)).filter(s => s && !BANNED.test(s)).slice(0, 6);
+        if (!r || typeof r !== 'object') return null; const own = r.own === true;   /* 2 Jan 2027: the poster's own words (meal-edit.js) stand as they wrote them */
+        const ing = (Array.isArray(r.ing) ? r.ing : []).slice(0, 14).map(x => ({ n: clip(x && x.n, 60), q: clip(x && x.q, 24) })).filter(x => x.n && (own || !BANNED.test(x.n))).map(x => (!own && BANNED.test(x.q) ? { n: x.n, q: '' } : x));
+        const steps = (Array.isArray(r.steps) ? r.steps : []).map(s => clip(s, own ? 300 : 220)).filter(s => s && (own || !BANNED.test(s))).slice(0, own ? 10 : 6);
         if (!ing.length) return null;
         let title = clip(r.title, 80); if (!title || BANNED.test(title)) title = clip(fallbackTitle, 80);
-        return { title, ing, steps };
+        return own ? { title, ing, steps, own } : { title, ing, steps };
     }
     /* no written recipe to be had: the foods the photo check recognised are the ingredients; no steps are invented */
     function fromFoods(card) { return card && card.items && card.items.length ? { title: clip(card.name, 80), ing: card.items.map(x => ({ n: x.n, q: x.q })), steps: [], foodsOnly: true } : null; }

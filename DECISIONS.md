@@ -6640,3 +6640,21 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - "What do you have at home?" has Bike. It is not only a word: the day's five minutes of walking become five minutes on the bike (`bike_block`; with a treadmill too they take turns; with balance trouble it stays the walk). The Gym has a Bike workout with its own figure.
 - On an iPhone or iPad in Chrome, Firefox or Edge, a new person's first page is "Open LOWiSPIKE in Safari": open, copy the link, or stay. A guest with own things makes the account first, because those things would stay behind. Somebody who is in already sees one slim box at the top of Today, nowhere else, put away by its X (`lowi.safari.box`).
 - The sign-in does not travel in the link: people log in once more in Safari, and the page says so.
+
+## 2 Jan 2027: A meal can be edited, before and after it is shared
+
+- A member could change foods and grams of a photographed meal, not how it is made; after posting only the name. The recipe on a post is also what others cook from, so it has to be right.
+- One page, "Edit meal" (`meal-edit.js`), from the waiting photo and from your own shared meal (tap the photo, Edit under the name, or Edit the recipe in the recipe box): name, "What is different?" (say it or type it, the app changes foods and steps), ingredients with amounts, the preparation step by step, Save.
+- The person's own words win: they are stored as written (`own: true`), shown as "Written by ...", translated for readers of another language, and never written from the photo again.
+- Only the poster can change a post (`public.fix_my_meal`, `public.meal_recipe_save`). The picture and the words on it stay. An edit pays and takes no XP.
+
+## 2 Jan 2027: The next tap glows
+
+- The owner: people do not read and do not know where to tap; the app should show it "without talking". After about two quiet seconds the ONE next button gets a glowing edge and at most four small nudges (`next-tap.js`, app and Studio).
+- A screen names its own next thing with `data-next="1"`; otherwise the only filled button on the screen is meant. Two filled buttons: nothing glows. Any touch takes it away. Reduce Motion: the edge stands still. It opens nothing and says nothing, so "nothing pops up by itself" stays true.
+
+## 2 Jan 2027: The assistant offers a call and stays on the line
+
+- Telling what you eat starts with "Call me", then a voice message, then typing. The assistant asks small questions one by one (morning, lunch, in between, evening, drinks, shop). Receipts from a shop app are an offer at the end, never a must.
+- The owner suggested giving it the shop password. Not built: a password does not belong in a chat. It may open the shop's page and let the person sign in there themselves, only to look at receipts.
+- When the meals are in the app it does not hang up: the call runs on over the app, and it leads the person through the Kitchen with the exact words on the buttons (`then_guide_them` in `supabase/functions/eat-in`).

@@ -75,7 +75,9 @@
         try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (x) {}
         return isSaved(e.id);
     }
-    function keepRecipe(id, rec) { const a = list(), e = a.find(x => x.id === id); if (!e || !rec) return false; e.rec = { title: String(rec.title || ''), ing: (rec.ing || []).slice(0, 14), steps: (rec.steps || []).slice(0, 8) }; store(a); return true; }
+    function keepRecipe(id, rec) { const a = list(), e = a.find(x => x.id === id); if (!e || !rec) return false; e.rec = { title: String(rec.title || ''), ing: (rec.ing || []).slice(0, 14), steps: (rec.steps || []).slice(0, 10) }; if (rec.own) e.rec.own = true; store(a); return true; }
+    /* 2 Jan 2027: a meal kept on this phone was edited (meal-edit.js) */
+    function change(id, o) { const a = list(), e = a.find(x => x.id === id && x.local); if (!e) return false; e.title = e.label = String(o.title || e.title || ''); if (o.lvl) e.lvl = o.lvl; if (o.md) e.md = o.md; store(a); if (o.rec) keepRecipe(id, o.rec); try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (x) {} return true; }
     /* the list as the page shows it: a local meal with its full photo when that is already read */
     function shown() { return list().map(x => (x.local && urls.has(x.id) ? Object.assign({}, x, { src: urls.get(x.id) }) : x)); }
     async function load() { let n = 0; for (const x of list()) if (x.local && !urls.has(x.id)) { const b = await full('get', x.id); if (b) { try { urls.set(x.id, URL.createObjectURL(b)); n++; } catch (e) {} } } if (n) try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (e) {} return n; }
@@ -133,7 +135,7 @@
     /* 22 Nov 2026: the send button's ✕ (back to Home) is gone again: the universal back is the arrow in the top-left corner (bottom-close.js) */
     /* 20 Dec 2026: the meal page (meal-detail.js LowiMeal) has its own action row (Recipe, Save, Share); attach() is no longer called
        from the chat. It stays for anything older that still calls it. */
-    W.LowiChatPost = { attach, saved: shown, keepMeal, keepRecipe, load, isSaved, remove, toggle, render };
+    W.LowiChatPost = { attach, saved: shown, keepMeal, keepRecipe, change, load, isSaved, remove, toggle, render };
 
     /* ---------- LowiMealShare: the share picture (20 Dec 2026, r20 food design SPEC section 6) ----------
        The owner, 20 Dec 2026: "one of our members shared a picture of their food in their WhatsApp story, but they didn't share it in

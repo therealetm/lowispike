@@ -119,6 +119,8 @@
     function cardFromChat(id) {
         try { const H = W.LowiCommunityHost, K = W.LowiChatCore; const m = H && K && (H.messages() || []).find(x => String(x.id) === String(id)); if (!m) return null; const MDC = W.LowiMealDetailCore, list = C.meals([m], { meal: K.meal, clean: MDC && MDC.clean }); if (list[0]) return list[0]; const ml = K.meal(String(m.t || ''), m.uid); return ml ? { id: String(m.id), uid: m.uid, by: m.by || '', ts: +m.ts || 0, src: ml.src, lvl: ml.lvl, name: ml.name, caption: ml.caption || '', items: C.foods(m.md) } : null; } catch (e) { return null; }
     }
+    /* 2 Jan 2027 (meal-edit.js): the poster changed it; the other languages are asked again */
+    function setRecipe(id, l, rec) { id = String(id); for (const k of [...recCache.keys()]) if (k.startsWith(id + ':')) recCache.delete(k); const r = C.recipe(rec, rec && rec.title); cards.delete(id); shown.delete(id); if (r) recCache.set(id + ':' + C.li(l), r); }
     async function fetchRecipe(card, l) {
         const li = l != null ? C.li(l) : lang(), k = card.id + ':' + li; if (recCache.has(k)) return recCache.get(k);
         let rec = null, why = '';

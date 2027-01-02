@@ -1,0 +1,7 @@
+/* next-tap.css (2 Jan 2027): the glowing edge of the button that is next (next-tap.js). Light only; it never takes a tap. */
+.nx-ring{position:fixed;z-index:2147483000;box-sizing:border-box;pointer-events:none;opacity:0;border:2.5px solid #c9fff6;box-shadow:0 0 0 2px rgba(4,33,31,.55),0 0 22px 5px rgba(94,234,212,.85),inset 0 0 12px rgba(94,234,212,.5);transition:opacity .45s ease}
+.nx-ring.on{opacity:1;animation:nxGlow 2.400s ease-in-out infinite}
+.nx-ring:not(.on){transition:none}
+@keyframes nxGlow{0%,100%{opacity:.95}50%{opacity:.42}}
+@media (prefers-reduced-motion:reduce){.nx-ring,.nx-ring.on{animation:none;transition:none}}
+@media print{.nx-ring{display:none}}

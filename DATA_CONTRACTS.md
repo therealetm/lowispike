@@ -1100,3 +1100,10 @@ One number per person and day for everything the app's own AI does at once: a fo
 - Invite code (2 Jan 2027, `supabase/tx/invite_code_20270102.sql`): `invite_get()` -> `{code, url, gift}` for everybody; `invite_set(p_code, p_url, p_gift)` and `invite_count()` -> also `{copy, open, have}` only the owner; `invite_tap(p_code, p_kind)` adds one to a daily sum, no person stored. On the phone: `lowi.invite.v1` (the last answer), `lowi.invite.have` ('1' = put away), `lowi.invite.used` (the account the assistant has worked for), `lowi.invite.told` (what was counted). Event `lowi:invite` when it changed. `HELPER.code` and `MUSE.code` are only the values until the answer is in.
 
 - 2 Jan 2027: `lowi.safari.box` = `0` when the Safari box on Today was put away. `bike` is a value of the coach's `equip`, of `lowispike.move.v1` `eq` and a session `fmt`.
+
+## Own recipes of shared meals (2 Jan 2027)
+
+- `public.meal_recipe_save(msg_id, lang, recipe)` (`supabase/tx/meal_recipe_save_20270102.sql`): poster only, `{title, ing:[{n,q}] 1-14, steps: up to 10, own: true}`; replaces all language rows of that message in `meal_recipes`. `lowi-ai photorecipe` translates an own row instead of reading the photo.
+- `lowi-ai mealfix` also takes `recipe: {ing, steps}` and returns `recipe` with the person's change, or `exact: true` (list is right, only work out its numbers).
+- `lowi.mealRecipe.v1` (localStorage): own recipes of meals just shared that the server has not taken yet, `{id: {u, l, rec, at}}`, dropped after 7 days.
+- Event `lowi:meal-changed` `{id, title, lvl, md, rec}` after an own meal was edited.

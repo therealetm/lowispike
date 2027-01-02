@@ -24,7 +24,8 @@ test('icon stays readable on any background, in both themes, with a pressed and 
     assert.match(css, /\.lw-bx svg\{[^}]*filter:drop-shadow\(/);
     assert.match(css, /color:#fff;cursor:pointer/, 'white ink in both themes (Day mode keeps the dark world behind it)');
     assert.doesNotMatch(css, /color:#0d2440/);
-    assert.match(css, /\.lw-bx:active\{[^}]*background:rgba\(255,255,255,\.14\)/);
+    /* 2 Jan 2027 (a page where no Back was to be seen): dark fill, bright rim, there at once, no fade and no blur; pressed = smaller */
+    assert.match(css, /\.lw-bx:active\{transform:scale\(\.9\)/); assert.match(css, /\.lw-bx\{background:rgba\(10,14,22,\.9\);border-color:rgba\(255,255,255,\.85\)\}/); assert.doesNotMatch(css, /lwBxIn \.|blur\(/); assert.doesNotMatch(css.match(/\.lw-bx\.on\{[^}]*\}/)[0], /animation|opacity/);
     assert.match(css, /\.lw-bx:focus-visible\{outline:2px solid #7fd4ff/);
 });
 

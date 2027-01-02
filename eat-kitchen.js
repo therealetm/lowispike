@@ -262,6 +262,8 @@
     /* ---------- 1 Jan 2027: the day as one video (studio/day-film.js). It is made in the Studio; here stands where it is, and the finished one plays ---------- */
     let FILM = null, filmAt = 0, filmWho = '';
     const SF = () => { const F = W.LowiStudioFrame; return F && F.day && F.on && F.on() ? F : null; };
+    /* only for the page on this phone that asks "how do you want to look?" (studio/day-film.js): the numbers stand there already, nothing of it is sent */
+    const bodyNow = () => { const h = (W.S && W.S.health) || {}; return { kg: +h.weight || '', cm: +h.heightCm || '' }; };
     const film = () => E.film(prof(), Object.assign(opt(), { names, li: li() }));
     /* 1 Jan 2027, night ("the vlog part is confusing ... did you remove it? That's the main thing people want to use"): this box always stands first
        for an adult, whatever state the vlog is in, and always says the one next thing. The brightest box of the page and its one filled button: what the film shows, in two frames (before: the usual meal, after: the picture of the better one) */
@@ -301,7 +303,7 @@
         else if (a === 'turn') { skip += turn(prof(), Object.assign(opt(), { names })); paint(); } else if (a === 'rec') recipe(id, sideOf(b.getAttribute('data-side'))); else if (a === 'span') { span = v; paint(); } else if (a === 'all') { all = true; paint(); } else if (a === 'pick') pickOne(b);
         else if (a === 'asked') { asking = ''; paint(); } else if (a === 'later') { asking = ''; const p = prof(); p.skip.push(v); put(E.clean(p)); paint(); } else if (a === 'mine') mine(); else if (a === 'done') shut(); else if (a === 'weight') { try { W.LowiBodyStats.open(); } catch (x) { } }
         else if (a === 'less' || a === 'more') { words(); put(E.step(prof(), id, a === 'more' ? 1 : -1)); redraw(); } else if (a === 'rm') { words(); const p = prof(); p.items = p.items.filter(x => x.id !== id); put(p); gone(); }
-        else if (a === 'film') { const F = SF(), f = film(); if (F && f.day) F.day({ day: f.day, key: f.key }, { from: b }); } else if (a === 'filmjob') { const F = SF(); if (F && FILM) F.day({ job: FILM.id }, { from: b }); } else if (a === 'close') close();
+        else if (a === 'film') { const F = SF(), f = film(); if (F && f.day) F.day({ day: f.day, key: f.key, life: f.life, body: bodyNow() }, { from: b }); } else if (a === 'filmjob') { const F = SF(); if (F && FILM) F.day({ job: FILM.id }, { from: b }); } else if (a === 'close') close();
         else if (a === 'del') { if (sure > Date.now()) { const x = live(); sure = 0; skip = 0; all = false; put(null); askPut(null); if (W.LowiEatGift) W.LowiEatGift.gone(); paint(); top(); if (x && x.reg) door('done', x.k); } else { sure = Date.now() + 6000; paint(); setTimeout(paint, 6100); } }
     }
     /* the last meal taken away: the food tiles again */

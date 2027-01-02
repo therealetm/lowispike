@@ -204,10 +204,13 @@
     const ASKS = ['avoid', 'care', 'goal', 'never', 'budget', 'blood'], r2 = n => Math.round(n * 100) / 100;
     const blank = () => ({ v: 1, at: 0, items: [], avoid: null, never: '', care: null, blood: null, budget: null, goal: '', way: '', kids: null, adult: null, seen: [], skip: [] });
     const idOf = (k, n) => k + ':' + String(n).toLowerCase().replace(/[^a-z0-9\u00e0-\u024f]+/g, '').slice(0, 24);
+    /* 2 Jan 2027: where a meal is eaten and what the day is like (studio/connect-core.js LIFE), for the vlog of the day */
+    const AT = ['kitchen', 'table', 'couch', 'bed', 'train', 'bus', 'car', 'walk', 'desk', 'break', 'school', 'cafe'], WORK = ['desk', 'feet', 'school', 'home'], WAY = ['train', 'bus', 'car', 'walk', 'bike', 'none'];
+    function dayOf(d) { if (!d || typeof d !== 'object') return null; const o = { work: WORK.indexOf(d.work) >= 0 ? d.work : '', way: WAY.indexOf(d.way) >= 0 ? d.way : '', note: str(d.note, 240) }; return o.work || o.way || o.note ? o : null; }
     function item(x) {
         if (!x || typeof x !== 'object') return null; const k = U[x.k] ? x.k : 'other', d = U[k], n = str(x.n || x.name, 60); if (!n) return null;
         const val = (v, i, hi) => { const y = num(v, 0, hi); return y == null ? d[i] : y; }, week = num(x.week != null ? x.week : x.perWeek, 0, 70);
-        return { id: idOf(k, n), k, n, slot: SLOTS.indexOf(x.slot) >= 0 ? x.slot : d[5], week: week == null ? 1 : r2(week), kcal: Math.round(val(x.kcal, 1, 5000)), carbs: Math.round(val(x.carbs, 2, 600)), eur: r2(val(x.eur, 3, 300)), min: Math.round(val(x.min, 4, 300)) };
+        return { id: idOf(k, n), k, n, slot: SLOTS.indexOf(x.slot) >= 0 ? x.slot : d[5], week: week == null ? 1 : r2(week), kcal: Math.round(val(x.kcal, 1, 5000)), carbs: Math.round(val(x.carbs, 2, 600)), eur: r2(val(x.eur, 3, 300)), min: Math.round(val(x.min, 4, 300)), ...(AT.indexOf(x.at) >= 0 ? { at: x.at } : {}) };
     }
     const list = (v, of) => (Array.isArray(v) ? v : []).map(x => String(x).toLowerCase()).filter((x, i, a) => of.indexOf(x) >= 0 && a.indexOf(x) === i);
     /* anything from the phone's memory or from the reading: only what is known stays */
@@ -220,6 +223,7 @@
         p.blood = j.blood ? str(j.blood, 200) || null : null; p.budget = num(j.budget, 1, 2000); if (!+j.budget) p.budget = null;
         p.goal = /^(lose|sugar|keep)$/.test(j.goal) ? j.goal : ''; p.way = /^(strict|slow)$/.test(j.way) ? j.way : ''; p.kids = j.kids == null || j.kids === '' || num(j.kids, 0, 12) == null || +j.kids < 0 ? null : num(j.kids, 0, 12);
         p.adult = j.adult === true ? true : j.adult === false ? false : null;
+        const d = dayOf(j.day); if (d) p.day = d;
         p.skip = list(j.skip, ASKS);
         p.seen = (Array.isArray(j.seen) ? j.seen : []).filter(x => x && U[x.k] && +x.ts).slice(-60).map(x => ({ k: x.k, kcal: Math.round(+x.kcal || 0), carbs: Math.round(+x.carbs || 0), ts: +x.ts }));
         return p;
@@ -227,10 +231,11 @@
     /* "Tell more": what was heard now is added; the same dish said again replaces the old one; an answer replaces an older answer */
     function merge(was, heard, now) {
         const p = clean(was), h = clean(heard), by = {}; p.items.forEach((x, i) => { by[x.id] = i; });
-        h.items.forEach(x => { if (by[x.id] != null) p.items[by[x.id]] = x; else p.items.push(x); });
+        h.items.forEach(x => { if (by[x.id] != null) p.items[by[x.id]] = x.at || !p.items[by[x.id]].at ? x : Object.assign({}, x, { at: p.items[by[x.id]].at }); else p.items.push(x); });
         p.items = p.items.slice(0, 60); if (h.avoid) { const a = h.avoid.filter(x => x !== 'none'), b = (p.avoid || []).filter(x => x !== 'none'); p.avoid = a.concat(b).filter((x, i, l) => l.indexOf(x) === i); if (!p.avoid.length) p.avoid = ['none']; }
         if (h.never) p.never = str([p.never, h.never].filter(Boolean).join(', '), 160); if (h.care) { const c = h.care.concat(p.care || []).filter((x, i, l) => x !== 'none' && l.indexOf(x) === i); p.care = c.length ? c : ['none']; }
         ['blood', 'budget', 'kids'].forEach(k => { if (h[k] != null) p[k] = h[k]; }); ['goal', 'way'].forEach(k => { if (h[k]) p[k] = h[k]; });
+        if (h.day) p.day = { work: h.day.work || (p.day || {}).work || '', way: h.day.way || (p.day || {}).way || '', note: h.day.note || (p.day || {}).note || '' };
         p.at = now || p.at; return p;
     }
     /* ---------- the food tiles and the meals ---------- */
@@ -336,11 +341,11 @@
         const rows = plan(p, Object.assign({}, o, { way, span: 'w' })).rows, top = {}, day = []; rows.forEach(r => { const t = top[r.x.slot]; if (!t || r.x.week > t.x.week) top[r.x.slot] = r; });
         const pick = rows.filter(r => r.x.week >= 7 || (r.x.slot !== 'x' && top[r.x.slot] === r)), one = (n, v) => ({ n: String(n).slice(0, 60), kcal: Math.round(v.kcal), carbs: Math.round(v.carbs), eur: r2(v.eur), min: Math.round(v.min) });
         const times = r => Math.max(1, Math.round(r.x.week / 7)), room = () => MAXD - day.length, li = o.li || 0;
-        pick.forEach((r, i) => { const left = pick.length - i - 1; let n = Math.min(times(r), Math.max(1, room() - left)); for (; n > 0 && room() > 0; n--) { const sd = r.side ? r.side.n[li] : ''; day.push({ slot: r.x.slot, u: one(r.x.n, r.now), f: one(r.alt ? r.alt.n[li] + (sd ? ' + ' + sd : '') : r.x.n, r.then) }); } });
+        pick.forEach((r, i) => { const left = pick.length - i - 1; let n = Math.min(times(r), Math.max(1, room() - left)); for (; n > 0 && room() > 0; n--) { const sd = r.side ? r.side.n[li] : ''; day.push({ slot: r.x.slot, ...(r.x.at ? { at: r.x.at } : {}), u: one(r.x.n, r.now), f: one(r.alt ? r.alt.n[li] + (sd ? ' + ' + sd : '') : r.x.n, r.then) }); } });
         const sum = k => day.reduce((a, d) => { ['kcal', 'carbs', 'eur', 'min'].forEach(n => { a[n] += d[k][n]; }); return a; }, zero()), us = sum('u'), fr = sum('f'); us.eur = r2(us.eur); fr.eur = r2(fr.eur);
         if (day.length < 2 || !day.some(d => d.u.n !== d.f.n)) return { why: 'few' }; if (fr.kcal < 1200) return { why: 'little' };
         let h = 5381; const t = JSON.stringify(day.map(d => [d.slot, d.u.n, d.u.kcal, d.u.carbs, d.f.n, d.f.kcal, d.f.carbs])); for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0;
-        return { day, usual: us, friendly: fr, key: 'd' + h.toString(36) };
+        return { day, usual: us, friendly: fr, key: 'd' + h.toString(36), ...(p.day ? { life: p.day } : {}) };
     }
     const slotAt = h => (h < 10.5 ? 'b' : h < 14.5 ? 'l' : h < 17 ? 's' : 'd');
     /* the one next meal: of what this person really eats at this time of day, another one every day, never a drink; the other times of day when there is none */

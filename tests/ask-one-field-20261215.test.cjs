@@ -124,8 +124,8 @@ test('Back, not X: the ask screen has the app\'s round Back top left, the title 
     const arrow = s => (s.match(/back: '<svg viewBox="0 0 24 24"[^']*?<path d="([^"]+)"/) || [])[1];
     assert.strictEqual(arrow(src), 'M15 5l-7 7 7 7'); assert.strictEqual(arrow(bc), 'M15 5l-7 7 7 7');
     const back = (src.match(/'#jtForm \.jt-back\{([^}]*)\}'/) || [])[1] || ''; assert.ok(back, 'the Back has its rule');
-    for (const k of ['background:rgba(10,14,22,.55)', 'backdrop-filter:blur(10px)', 'border:1.5px solid rgba(255,255,255,.42)', 'border-radius:50%', 'width:44px;height:44px', 'color:#fff']) assert.ok(back.includes(k), 'looks like #lwBX: ' + k);
-    assert.ok(bcss.includes('.lw-bx{background:rgba(10,14,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}') && bcss.includes('border:1.5px solid rgba(255,255,255,.42)'));
+    for (const k of [/* 2 Jan 2027: both darker, with a bright rim and without blur (DECISIONS.md "Back is always there") */ 'background:rgba(10,14,22,.9)', 'border:1.5px solid rgba(255,255,255,.85)', 'border-radius:50%', 'width:44px;height:44px', 'color:#fff']) assert.ok(back.includes(k), 'looks like #lwBX: ' + k);
+    assert.ok(bcss.includes('.lw-bx{background:rgba(10,14,22,.9);border-color:rgba(255,255,255,.85)}') && bcss.includes('border:1.5px solid rgba(255,255,255,.42)'));
     /* its spot: the round Back's corner (left safe area + 14, top safe area + 10, 46 px; this one is 44 px with the same middle), at every width */
     const bx = bcss.match(/\.lw-bx\{position:fixed;left:calc\(env\(safe-area-inset-left, 0px\) \+ (\d+)px\);top:calc\(env\(safe-area-inset-top, 0px\) \+ (\d+)px\);[^}]*width:(\d+)px/);
     const form = src.match(/#jtForm\{position:fixed;z-index:41;left:50%;[^}]*width:min\((\d+)vw,(\d+)px\)/), ml = back.match(/margin:(\d+)px 0 \d+px calc\(env\(safe-area-inset-left,0px\) \+ (\d+)px - 50vw \+ min\((\d+)vw,(\d+)px\)\)/);

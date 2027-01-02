@@ -6582,7 +6582,7 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 
 - **The food vlog is always the first box of the Kitchen** for an adult, in every state, and each state has one next thing: add a meal, make it, send it, see where it stands, look at the preview, save or post. Without meals a line says what they lead to. Its name is "Your food vlog: before and after". No example video yet: one plays there after a tap once a real one is in.
 - **The profile picture is never taken by itself any more, in no video.** It is offered under "Already in your app". For the vlog the person picks or takes their face (needed), side and body (if they like). Only these go along (`looks`, `meFor`). A photo the app already had is asked about once: "Is this you?". Under 18 nobody is put into a film.
-- **The vlog is filmed in one home**: the kitchen table and worktop, their own kitchen if its photos are saved. Never the car, a street or a shop; the assistant checks this before the preview (`home`).
+- (Replaced on 2 Jan 2027 by "The vlog goes through the person's real day".) **The vlog is filmed in one home**: the kitchen table and worktop, their own kitchen if its photos are saved. Never the car, a street or a shop; the assistant checks this before the preview (`home`).
 - **Every button that copies something for the assistant shows the page "Copied! Now paste it"** (`copied.js`) before the assistant opens; coming back it asks "Did you send it?", then says "All good!" or that the assistant asks something. "Copied" is only said when it is true.
 - **The assistant writes big and short**: a heading of five words, one line, always the next step or that there is nothing to do (`TALKTO`, on every page it opens; `bigSay` under every message people paste). No promise of when it looks in.
 - The pages for the assistant may be up to 10,000 characters (before 9,500), what it is told once up to 1,700 (before 1,600).
@@ -6658,3 +6658,22 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - Telling what you eat starts with "Call me", then a voice message, then typing. The assistant asks small questions one by one (morning, lunch, in between, evening, drinks, shop). Receipts from a shop app are an offer at the end, never a must.
 - The owner suggested giving it the shop password. Not built: a password does not belong in a chat. It may open the shop's page and let the person sign in there themselves, only to look at receipts.
 - When the meals are in the app it does not hang up: the call runs on over the app, and it leads the person through the Kitchen with the exact words on the buttons (`then_guide_them` in `supabase/functions/eat-in`).
+## 2 Jan 2027: The vlog goes through the person's real day
+
+**Status:** Accepted (the owner: a preview showed pictures at one table; "it's supposed to be a vlog, taking the person through the day ... you should have asked, what do you usually do? Do you work? Do you take the train, bus?"). Replaces "The vlog is filmed in one home".
+
+- Before anything is made the page asks one question at a time: your photos, your normal day (work, way there, own words), where you eat each meal (filled in, one tap to change), how you want to look in the After, the sound. Back goes one question back. Already told in the Kitchen talk: it is filled in.
+- Every shot is another place and something happens in it; short moments (getting up, the way, work) stand between the meals. Nobody eats or films while driving. All clips together still fit the free week.
+- **After = how the person wants to look:** at their goal, rested, clear skin, hair that suits them, and still themselves. Never below a healthy weight for the height (BMI 18.5), never for under 18, never more than one film can show. Before is exactly their photos, never made worse. The film says on itself "How I want to look. Made with AI.", so nobody takes it for a real result.
+- Weights and height stay on the phone (`lowi.dayfilm.v1`); only the percent between them goes along.
+- **Sound:** a silent vlog, real sounds only, nobody speaks; soft music is a choice. The preview is silent.
+
+## 2 Jan 2027: "This is wrong. Start again" before a video costs anything
+
+- The button stands on the page while the free preview is being made and under the preview. A day opens its questions again, filled in, with "What was wrong?" first; the new order is made, then the old one is deleted. Other videos: what is wrong is said on the page and the same order starts again.
+- A preview that was made before the assistant read the change is not taken.
+
+## 2 Jan 2027: Back is always there
+
+- The owner sent a page on which no Back could be seen ("there should be a back button. Come on."). The round Back faded in while the page's own Back was hidden in the same moment; a phone that holds that animation shows neither. Now it stands there at once, dark with a bright rim, without blur.
+- Every room that can be opened was checked by script for a Back that is really visible. The swipe from the left edge works as before.

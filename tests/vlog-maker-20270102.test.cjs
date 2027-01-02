@@ -22,7 +22,7 @@ test('the word of the program: the same sum in both, another one for another day
 });
 test('the program: marks every preview, refuses still pictures as clips, and its parts are there', () => {
   const py = R('studio/vlog/vlog.py'); for (const k of ['label', 'title', 'turn', 'totals']) assert.match(py.slice(py.indexOf('def ' + k + '(')).split('\ndef ')[1 - 1], /if preview: banner\(d, film\)/, k);
-  assert.match(py, /if prev: piece\(None, go_back\(film\)/); assert.match(py, /A still picture is not a video/); assert.match(py, /moves\(s, length\(s\)\) < STILL/); for (const f of ['hand.ttf', 'big.ttf', 'LICENSES.txt']) assert.ok(fs.statSync(path.join(ROOT, 'studio/vlog', f)).size > 1000, f);
+  assert.match(py, /if prev: piece\(None, go_back\(film\)/); assert.match(py, /A still picture is not a video/); assert.match(py, /moves\(s, length\(s\)\) < STILL/); /* 2 Jan 2027, later: with the real sound of every clip, and a goal look says what it is */ assert.match(py, /No sound in: /); assert.match(py, /film\['words'\]\.get\('goal'\)/); for (const f of ['hand.ttf', 'big.ttf', 'LICENSES.txt']) assert.ok(fs.statSync(path.join(ROOT, 'studio/vlog', f)).size > 1000, f);
   assert.equal(C.DAY.v, +/VERSION, FPS, W, H = (\d+)/.exec(py)[1]); assert.ok(C.DAY.maker.endsWith('/studio/vlog/vlog.py'));
 });
 test('the job: the assistant draws nothing, never sends half of it, and no picture stands in for a clip', () => {

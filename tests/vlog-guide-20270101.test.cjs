@@ -20,7 +20,7 @@ test('one home: no car, no street; their own kitchen when its photos are saved',
 });
 test('the profile picture is never taken by itself, anywhere; the vlog asks for the face, and for side and body if you like', () => {
   const m = R('studio/me.js'), d = R('studio/day-film.js'); assert.doesNotMatch(m, /step\.then\([^\n]*firstOf\(pr\)|cP:/); assert.match(m, /n === 0 && k === 'front'\) throw new Error\('noFace'\)/); assert.match(m, /if \(n > 1\) throw new Error\('many'\)/);
-  assert.match(d, /KEYS = \['front', 'side', 'body'\]/); assert.match(d, /if \(!alone && v && !\(g && g\.have\.front\)\) \{ st\.msg = t\('first'\)/); assert.match(d, /data-df="isy"/); assert.match(d, /M\.kit\.minor\(\)/, 'nobody under 18 is put into a film');
+  assert.match(d, /KEYS = \['front', 'side', 'body'\]/); assert.match(d, /if \(!st\.alone && v && !\(g && g\.have\.front\)\) \{ st\.msg = t\('first'\)/); assert.match(d, /data-df="isy"/); assert.match(d, /M\.kit\.minor\(\)/, 'nobody under 18 is put into a film');
 });
 test('the vlog box: always first for an adult, in every state, each with one next thing', () => {
   const k = R('eat-kitchen.js'), f = k.slice(k.indexOf('function filmHTML'), k.indexOf('function filmLoad'));

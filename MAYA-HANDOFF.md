@@ -3035,3 +3035,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2027-01-02: the invite box only in the Studio, gone once the assistant has worked for the account (m185).
 - 2027-01-02: bike as equipment and workout; iPhones outside Safari are led to Safari (m186).
 - 2027-01-02: a meal can be edited before and after sharing, preparation included; the next button glows; the assistant offers a call and leads through the Kitchen (m187).
+- 2027-01-02: the vlog asks about the real day, shows the goal look and has real sounds; "This is wrong. Start again" before a video costs anything; Back always visible (m188).

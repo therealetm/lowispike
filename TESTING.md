@@ -468,3 +468,4 @@ Edit in the assistant's chat (1 Jan 2027): `tests/edit-chat-20270101.test.cjs` (
 - Vlog, own pictures, Copied page, how the assistant writes (1 Jan 2027): `tests/vlog-guide-20270101.test.cjs`.
 
 - 2 Jan 2027: `tests/bike-safari-20270102.test.cjs`. The jump from Chrome to Safari can only be tried on a real iPhone; the copy button is there for when it does not open.
+- `tests/vlog-real-day-20270102.test.cjs` (2 Jan 2027): the vlog through the real day, goal look, sound, "This is wrong. Start again", Back at once. By hand: `studio/vlog/vlog.py` with coloured test clips, preview and official, with and without music.

@@ -58,8 +58,8 @@ test('the newest film is the one that counts, its cut before the plain file, and
 });
 test('the pages: made only after a tap, says what goes along, plays in place without autoplay, three languages', () => {
     const k = read('eat-kitchen.js'), d = read('studio/day-film.js'), fr = read('studio-frame.js'), sv = read('supabase/functions/studio-mcp/index.ts');
-    assert.match(k, /<video controls playsinline preload="metadata"/); assert.doesNotMatch(k.slice(k.indexOf('function filmHTML')), /<video[^>]*autoplay/); assert.match(k, /f\.key !== v\.key/); assert.match(k, /F\.day\(\{ day: f\.day, key: f\.key \}/);
-    assert.match(d, /data-df="go"/); assert.match(d, /t\('priv'\)/); /* 1 Jan 2027, night: its own three pictures, no voice question (before: StudioMe.ready({voice: false})) */ assert.doesNotMatch(d, /StudioMe\.ready\(/); assert.match(d, /b\.looks = looks; else b\.me = false/); assert.match(fr, /function day\(o, how\)/); assert.match(sv, /b\.action === "day_film"/); assert.match(sv, /b\.kind === "day_film"/);
+    assert.match(k, /<video controls playsinline preload="metadata"/); assert.doesNotMatch(k.slice(k.indexOf('function filmHTML')), /<video[^>]*autoplay/); assert.match(k, /f\.key !== v\.key/); assert.match(k, /F\.day\(\{ day: f\.day, key: f\.key, life: f\.life, body: bodyNow\(\) \}/);
+    /* 2 Jan 2027: the last of five pages */ assert.match(d, /nextBtn\('end', !ST\.busy, 'go'\)/); assert.match(d, /t\('priv'\)/); /* 1 Jan 2027, night: its own three pictures, no voice question (before: StudioMe.ready({voice: false})) */ assert.doesNotMatch(d, /StudioMe\.ready\(/); assert.match(d, /b\.looks = looks; if \(x\.goal\) b\.goal = x\.goal; \} else b\.me = false/); assert.match(fr, /function day\(o, how\)/); assert.match(sv, /b\.action === "day_film"/); assert.match(sv, /b\.kind === "day_film"/);
     const T = d.slice(d.indexOf('var T = {'), d.indexOf('function t(k')); const rows = T.match(/\['(?:[^'\\]|\\.)*', '(?:[^'\\]|\\.)*', '(?:[^'\\]|\\.)*'\]/g); assert.ok(rows.length >= 13);
     assert.match(read('privacy.html'), /What I eat in a day/);
 });

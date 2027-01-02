@@ -7,8 +7,10 @@ test('only a real code and a safe address are taken from outside', () => {
   assert.deepEqual(I.clean({ code: ' abC123 ', url: 'https://muse.ai/join' }), { name: 'Muse', code: 'ABC123', url: 'https://muse.ai/join', gift: true }); assert.equal(I.clean({ code: 'ABC123', url: 'https://muse.ai/join', gift: false }).gift, false);
   for (const j of [null, {}, { code: '<b>', url: 'https://muse.ai' }, { code: 'ABC123', url: 'javascript:alert(1)' }, { code: 'ABC123', url: 'https://x.de/"><script>' }, { code: 'ABC123', url: 'http://muse.ai/join' }]) assert.equal(I.clean(j), null);
 });
-test('it stands first on the front pages, never on the companion\'s Home, and nothing opens by itself', () => {
-  assert.match(R('my-stats.js'), /return \(W\.LowiInvite \? W\.LowiInvite\.strip\(\) : ''\) \+ '<div class="ms-day">/); assert.match(R('eat-kitchen.js'), /close \+ \(W\.LowiInvite \? W\.LowiInvite\.strip\(\)/); assert.match(R('studio/home.js'), /<div class="mg-host"><\/div><div class="stt-host">/); assert.match(SRC, /getElementById\('cpRoom'\)[\s\S]{0,300}insertBefore\(e, r\)/); assert.match(R('copied.js'), /W\.LowiInvite\.card\(true\)/);
+/* 2 Jan 2027, later: only in the Studio, only until the assistant has worked for the account */
+test('it stands only in the Studio, goes once the assistant has worked for them, and nothing opens by itself', () => {
+  assert.doesNotMatch(R('my-stats.js'), /LowiInvite/); assert.doesNotMatch(R('eat-kitchen.js'), /LowiInvite\.strip/); assert.doesNotMatch(SRC, /cpRoom|mg-chat/); assert.match(R('studio/home.js'), /<div class="mg-host"><\/div><div class="stt-host">/); assert.match(R('copied.js'), /!W\.LowiInvite\.have\(\) && W\.StudioPages \? [^\n]*W\.LowiInvite\.card\(true\)/);
+  assert.match(R('studio/ai-shelf.js'), /LowiInvite\.usedBy\(r\.jobs\)/); assert.match(R('studio/connect.js'), /LK\.n && W\.LowiInvite/); assert.match(SRC, /ls\(K2\) === '1' \|\| !!u && ls\(K4\) === u/);
   assert.doesNotMatch(SRC, /tab-home|setTimeout\(open|setInterval/);
 });
 test('one truth: the other places read the code from here, and without tokens no code and no promise is left', () => {
@@ -19,3 +21,8 @@ test('the server: only the owner changes and counts, nobody reads the tables, no
   assert.equal((SQL.match(/raise exception 'owner only'/g) || []).length, 2); assert.equal((SQL.match(/enable row level security/g) || []).length, 2); assert.match(SQL, /revoke all on public\.invite_code, public\.invite_taps from public, anon, authenticated/); assert.match(SQL, /on conflict \(id\) do nothing/); assert.doesNotMatch(SQL, /auth\.uid|grant (select|insert|update)/); assert.doesNotMatch(SQL, /grant execute on function public\.invite_(set|count)\([^)]*\) to [^;]*anon/);
 });
 test('the numbers are called what they are: taps, and who really joined stands only over there', () => { for (const w of I.T.oW) assert.match(w, /\{n\}/); assert.match(SRC, /t\('oW'\)/); assert.ok(fs.statSync(path.join(__dirname, '../media/muse-friends.webp')).size < 200000); assert.match(R('sw.js'), /"invite\.js", "invite\.css", "media\/muse-friends\.webp"/); });
+/* 2 Jan 2027: "Why is there still an emoji?" */
+test('the Kitchen never draws a symbol where the photo of the usual meal is missing', () => {
+  const k = R('eat-kitchen.js'); assert.match(k, /if \(!usualPic\(r\.x\)\) return '<div class="ek-fr is-one"/);
+  const h = k.match(/const half = [^\n]*/)[0]; assert.match(h, /is-w/); assert.doesNotMatch(h, /data-emoji/);
+});

@@ -77,6 +77,7 @@
       if ((v || p) && (!o || o.k !== k || !!p !== !!o.p || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
     });
     var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true; LINE = r.line || null; if (C.usedOf && 'hour' in r) USED = {jobs: (r.jobs || []).map(function (j) { var p = (j.reports || {}).preview || {}; return {id: j.id, preview_at: j.preview_at, official_at: j.official_at, reports: {preview: {images: +p.images || (j.files || []).filter(function (f) { return f && f.kind === 'image' && /^still-\d/.test(f.name || ''); }).length}, clips: (j.reports || {}).clips}}; }), hour: r.hour || null}; else USED = null;
+    if (W.LowiInvite && W.LowiInvite.usedBy) W.LowiInvite.usedBy(r.jobs);
     fresh(JOBS || [], JOBS = (r.jobs || []).filter(function (j) { return j && j.id; }).map(slim)); keep();
     tell(); if (JOBS.some(function (j) { return waits(j) && age(j) < FRESH || (j.o && waits(j)); })) later(JOBS.some(function (j) { var b = barOf(j); return b && b.on; }) ? 10000 : 20000);
   }

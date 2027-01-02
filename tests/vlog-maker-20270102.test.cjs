@@ -49,6 +49,6 @@ test('a preview says what it is before anything else, and the assistant sends th
   const h = R('studio/handoff.js'); assert.match(h, /return '<section class="ho-only"><h2>' \+ esc\(t\('pvLead'\)\)/); const d = C.passDoc('https://db.example', 'a'.repeat(43), {}).write_to_them; assert.match(d, /This is only the preview/); assert.match(d, /Open LOWiSPIKE and tap Approve/); assert.match(d, /As a voice note too, if you can/);
 });
 test('the Kitchen says in words what one sees: this now, that instead, tell more right below; a film of pictures is not called finished', () => {
-  const k = R('eat-kitchen.js'); assert.match(k, /half\(usualPic\(r\.x\), signOf\(r\.x\), 'baN'/); assert.match(k, /half\(pic\(r\.alt\.id\), altSign\(r\.alt\.id\), 'baB'/); assert.match(k, /esc\(t\('baS'\)\)/); assert.match(k, /const addHTML = /);
+  const k = R('eat-kitchen.js'); assert.match(k, /half\(usualPic\(r\.x\), 'baN'/); assert.match(k, /half\(pic\(r\.alt\.id\), 'baB'/); assert.match(k, /esc\(t\('baS'\)\)/); assert.match(k, /const addHTML = /);
   assert.ok(k.indexOf('v.done && v.pics && f.day') < k.indexOf("v.url && v.done) return '<section") && k.indexOf('v.done && v.pics && f.day') > 0);
 });

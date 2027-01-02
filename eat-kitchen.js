@@ -205,10 +205,10 @@
         const n = all || l.length <= 7 ? l.length : 6, sideOnce = r => { const s = r.side ? r.side.n[li()] : ''; if (!s || said[s]) return ''; said[s] = 1; return '<small>' + esc(t('side', { n: s })) + '</small>'; };
         /* 2 Jan 2027 (the owner: "people don't understand what they're seeing ... I had to manually explain it to her"): said in words above it, and every meal is
            one box with both plates: left what they eat now, right what they eat instead */
-        const half = (src, sign, k, n, x) => '<span class="ek-h"><em>' + esc(t(k)) + '</em>' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '<i class="ek-sg" data-emoji aria-hidden="true">' + sign + '</i>') + '<b>' + esc(n) + '</b><small>' + esc(fmt(x.kcal) + ' kcal · ' + eur(x.eur)) + '</small></span>';
+        const half = (src, k, n, x) => '<span class="ek-h' + (src ? '' : ' is-w') + '"><em>' + esc(t(k)) + '</em>' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '') + '<b>' + esc(n) + '</b><small>' + esc(fmt(x.kcal) + ' kcal · ' + eur(x.eur)) + '</small></span>';
         return '<div class="ek-bah"><h2>' + esc(t(young ? 'meals' : 'baH')) + '</h2>' + (young ? '' : '<p>' + esc(t('baS')) + '</p>') + '</div>' + l.slice(0, n).map(r => {
             if (young || !r.alt) { const src = ownPic(r.x) || usualPic(r.x); return '<div class="bx-t bx-3 bx-low bx-k-grey ek-m">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '<i class="ek-sg" data-emoji aria-hidden="true">' + signOf(r.x) + '</i>') + '<span class="ek-was"><span>' + esc(t('perW', { n: amount(r.x.week) })) + '</span></span><b>' + esc(r.x.n) + '</b>' + (young ? '' : '<small>' + (r.keep ? SV(IC.ok, 16) : '') + esc(t(r.keep ? 'fine' : 'stays')) + '</small>') + '</div>'; }
-            return '<button type="button" class="bx-t bx-low bx-k-amber ek-ba" data-ek="rec" data-id="' + esc(r.alt.id) + '" data-side="' + (r.side ? esc(r.side.n[0]) : '') + '">' + half(usualPic(r.x), signOf(r.x), 'baN', r.also.join(', '), r.x) + '<i class="ek-to" aria-hidden="true">' + SV(IC.go, 26) + '</i>' + half(pic(r.alt.id), altSign(r.alt.id), 'baB', r.alt.n[li()], r.alt) + sideOnce(r) + '</button>';
+            return '<button type="button" class="bx-t bx-low bx-k-amber ek-ba" data-ek="rec" data-id="' + esc(r.alt.id) + '" data-side="' + (r.side ? esc(r.side.n[0]) : '') + '">' + half(usualPic(r.x), 'baN', r.also.join(', '), r.x) + '<i class="ek-to" aria-hidden="true">' + SV(IC.go, 26) + '</i>' + half(pic(r.alt.id), 'baB', r.alt.n[li()], r.alt) + sideOnce(r) + '</button>';
         }).join('') + (n < l.length ? '<button type="button" class="bx-t bx-low bx-k-amber ek-fm" data-ek="all">' + esc(t('all', { n: l.length })) + '</button>' : '');
     }
     /* right under the meals: how more of them come in */
@@ -216,7 +216,7 @@
     /* small boxes stand in pairs; an odd one takes the whole row */
     const pairs = l => { l = l.filter(Boolean); return l.length % 2 ? l.slice(0, -1).join('') + l[l.length - 1].replace(' bx-3 ', ' ') : l.join(''); };
     function html() {
-        const p = prof(), close = '<button type="button" class="ek-x" data-ek="close" aria-label="' + esc(t('x')) + '">' + SV(IC.back, 22) + '</button>', wrap = h => '<div class="ek">' + close + (W.LowiInvite ? W.LowiInvite.strip() : '') /* the invite code, 2 Jan 2027 */ + '<div class="bx ek-box">' + h + '</div></div>', a = ask();
+        const p = prof(), close = '<button type="button" class="ek-x" data-ek="close" aria-label="' + esc(t('x')) + '">' + SV(IC.back, 22) + '</button>', wrap = h => '<div class="ek">' + close + '<div class="bx ek-box">' + h + '</div></div>', a = ask();
         if (!E.ready(p)) return wrap('<section class="bx-t bx-high bx-top bx-k-teal ek-start"><h2>' + esc(t('pickH')) + '</h2><p class="ek-lead">' + esc(t('pickS')) + '</p></section>' + hint(p) + tellHTML() + tiles(sel) + '<div class="ek-go' + (live() ? ' is-still' : '') + '"' + (sel.length ? '' : ' hidden') + '><button type="button" class="bx-btn" data-ek="save">' + esc(t('save')) + '</button></div>');
         const o = Object.assign(opt(), { names }), young = E.wayOf(p, o.who) === 'young', way = E.wayOf(p, o.who), news = a && a.got ? '<button type="button" class="bx-t bx-low bx-k-violet ek-row" data-ek="mine"><i class="bx-i" aria-hidden="true">' + SV(IC.ok) + '</i><span><b>' + esc(t('mNew', { c: a.got })) + '</b><small>' + esc(t('mLook')) + '</small></span>' + SV(IC.go, 20) + '</button>' : '';
         if (o.who.age == null) return wrap('<section class="bx-t bx-high bx-top bx-k-amber ek-q">' + askAge() + '</section>' + hint(p) + news + small('mine', 'mine', 'mineS', 'teal', IC.pen).replace(' bx-3 ', ' bx-end '));
@@ -267,7 +267,9 @@
        for an adult, whatever state the vlog is in, and always says the one next thing. The brightest box of the page and its one filled button: what the film shows, in two frames (before: the usual meal, after: the picture of the better one) */
     function frames(pl) {
         const r = (pl ? pl.rows : []).filter(x => x.alt && pic(x.alt.id) && x.x.slot !== 'x').sort((a, b) => (a.x.slot === 'd' ? 0 : 1) - (b.x.slot === 'd' ? 0 : 1) || b.x.week - a.x.week)[0]; if (!r) return '';
-        return '<div class="ek-fr" aria-hidden="true"><span>' + (usualPic(r.x) ? '<img src="' + esc(usualPic(r.x)) + '" alt="" decoding="async">' : '<i data-emoji>' + signOf(r.x) + '</i>') + '<em>' + esc(t('vidB')) + '</em></span><span><img src="' + esc(pic(r.alt.id)) + '" alt="" decoding="async"><em>' + esc(t('vidA')) + '</em></span></div>';
+        /* 2 Jan 2027 ("Why is there still an emoji?"): without a photo of the usual meal the good one stands alone, wide; two photos or one, never a symbol */
+        if (!usualPic(r.x)) return '<div class="ek-fr is-one" aria-hidden="true"><span><img src="' + esc(pic(r.alt.id)) + '" alt="" decoding="async"></span></div>';
+        return '<div class="ek-fr" aria-hidden="true"><span><img src="' + esc(usualPic(r.x)) + '" alt="" decoding="async"><em>' + esc(t('vidB')) + '</em></span><span><img src="' + esc(pic(r.alt.id)) + '" alt="" decoding="async"><em>' + esc(t('vidA')) + '</em></span></div>';
     }
     const fBox = (a, k, ks, go, pl, more) => '<section class="bx-t bx-high bx-top bx-k-pink ek-film is-new"><h2>' + SV(IC.film, 26) + '<span>' + esc(t(k, { h: HELPER.name })) + '</span></h2>' + frames(pl) + '<p class="ek-sub">' + esc(t(ks, { h: HELPER.name })) + '</p><button type="button" class="bx-btn" data-ek="' + a + '">' + esc(t(go)) + '</button>' + (more || '') + '</section>';
     function filmHTML(pl) {
@@ -284,12 +286,11 @@
         let a = null; try { a = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); } catch (e) { } const u = a && a.user; if (!SF() || !u || !u.id || u.is_anonymous || !a.access_token) { FILM = null; return; }
         if (filmWho !== u.id) { FILM = null; filmAt = 0; filmWho = u.id; } if (!force && Date.now() - filmAt < 60000) return; filmAt = Date.now();
         fetch(API, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.access_token }, body: JSON.stringify({ action: 'day_film' }) }).then(r => (r.ok ? r.json() : null)).then(j => {
-            if (!j || filmWho !== u.id) return; const was = JSON.stringify(FILM && [FILM.id, FILM.state, FILM.done]); FILM = j.film && j.film.id ? j.film : null; if (JSON.stringify(FILM && [FILM.id, FILM.state, FILM.done]) === was) return;
+            if (!j || filmWho !== u.id) return; const was = JSON.stringify(FILM && [FILM.id, FILM.state, FILM.done]); FILM = j.film && j.film.id ? j.film : null; if (FILM && W.LowiInvite) W.LowiInvite.usedBy([FILM]); if (JSON.stringify(FILM && [FILM.id, FILM.state, FILM.done]) === was) return;
             paint();
         }).catch(() => { });
     }
     const API = 'https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp';
-    W.addEventListener('lowi:invite', paint);
     W.addEventListener('lowi:studio-frame', e => { if (e.detail && e.detail.open === false && ov) filmLoad(true); });
     function act(a, b, e) {
         const id = b.getAttribute('data-id'), v = b.getAttribute('data-v');

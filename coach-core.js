@@ -6,7 +6,7 @@
 (function (root) {
     'use strict';
     const LIMITS = ['left_arm', 'right_arm', 'legs', 'knees', 'lower_back', 'balance', 'wheelchair'];
-    const EQUIP = ['none', 'band', 'dumbbells', 'barbell', 'treadmill'];
+    const EQUIP = ['none', 'band', 'dumbbells', 'barbell', 'treadmill', 'bike'];   /* bike: 2 Jan 2027, somebody had one at home and could not say so */
     const MUSCLES = ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'hip_flexors', 'calves', 'tibialis', 'core', 'obliques', 'lower_back', 'chest', 'upper_back', 'lats', 'shoulders', 'biceps', 'triceps'];
     const DAILY_MAX_S = 25 * 60;   /* HARD RULE: Daily mode stays at or under 25 minutes */
     const TRANS_S = 8;             /* "next up" between exercises */
@@ -110,7 +110,9 @@
             if (id === 'single_leg_rdl' && lim.indexOf('lower_back') >= 0) step.light = true;
             steps.push(step);
         };
-        const run = list => (list || []).forEach(b => (b.items || []).forEach(it => { const id = pick(it, L, dayNo); if (id) add(id, b.block, b.block === 'day_a' || b.block === 'day_b'); }));
+        /* 2 Jan 2027: who has a bike rides instead of the walk; with a treadmill too, they take turns. An older saved library has no bike_block: then it stays the walk */
+        const eq = profile.equip || [], ride = id => id === 'walk_block' && X.bike_block && eq.indexOf('bike') >= 0 && !balanceCare && can(X.bike_block, profile) && (eq.indexOf('treadmill') < 0 || Math.abs(dayNo) % 2 === 0) ? 'bike_block' : id;
+        const run = list => (list || []).forEach(b => (b.items || []).forEach(it => { const id = ride(pick(it, L, dayNo)); if (id) add(id, b.block, b.block === 'day_a' || b.block === 'day_b'); }));
         if (kind === 'daily') {
             run(S.daily);
             /* the optional dead hang goes before the walk; the cooldown after it */

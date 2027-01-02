@@ -6632,3 +6632,11 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - The box is gone from the chat, Today and the Kitchen. It stands at the top of the Studio.
 - It goes away by itself for an account the assistant has worked for (a job opened or sent back, or the assistant is connected), and by its X. The page "Copied!" shows the card inside the Studio; outside it is one link that opens it.
 - Same day ("Why is there still an emoji?"): where the photo of a usual meal is missing, the Kitchen shows the better dish alone (vlog card) or only the words (the list), never an emoji in a picture's place. The 60 photos show by themselves once they are in (`USUAL` in `eat-pics.js`).
+
+## 2027-01-02: A bike at home, and iPhones are led to Safari
+
+**Status:** Accepted (Emmanuel promised a bike to somebody who could not pick theirs; "Wir müssen die Leute wieder zu Safari lenken").
+
+- "What do you have at home?" has Bike. It is not only a word: the day's five minutes of walking become five minutes on the bike (`bike_block`; with a treadmill too they take turns; with balance trouble it stays the walk). The Gym has a Bike workout with its own figure.
+- On an iPhone or iPad in Chrome, Firefox or Edge, a new person's first page is "Open LOWiSPIKE in Safari": open, copy the link, or stay. A guest with own things makes the account first, because those things would stay behind. Somebody who is in already sees one slim box at the top of Today, nowhere else, put away by its X (`lowi.safari.box`).
+- The sign-in does not travel in the link: people log in once more in Safari, and the page says so.

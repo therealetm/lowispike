@@ -6163,6 +6163,10 @@ function walkLegs(t, P, amp){
   return {n:leg(0), f:leg(Math.PI), bob:-2.2 * Math.abs(Math.cos(ph))};
 }
 function walkArms(t, P, amp, bend){ const ph = 2 * Math.PI * t / P; return {n:{ua:-amp * Math.sin(ph), fa:bend}, f:{ua:amp * Math.sin(ph), fa:bend}}; }
+function bikePose(t, P, lean, hi){
+  const leg = o => { const a = 2 * Math.PI * (t / P + o); return {ank:[104 + 13 * Math.sin(a), 148 - 13 * Math.cos(a)], fd:84 + 8 * Math.sin(a), ua:25, fa:60}; };
+  return {base:"bike", lean, n:leg(0), f:leg(0.5), hi:hi || [], track:"knee"};
+}
 function walkPose(legs, arms, hi){ return {base:"walk", n:Object.assign({}, legs.n, arms.n), f:Object.assign({}, legs.f, arms.f), bob:legs.bob, hi:hi || []}; }
 
 const MOVES = {
@@ -6194,6 +6198,13 @@ const MOVES = {
     pose:t => walkPose(walkLegs(t, 0.9, 26), walkArms(t, 0.9, 30, 78), ["thigh"])},
   walk_cool: {n:"Cool-down walk", cue:"Slow it down. Breathe out long.", easy:"Stop and stand if you need to.", base:"walk",
     pose:t => walkPose(walkLegs(t, 1.4, 15), walkArms(t, 1.4, 10, 15))},
+  /* 2 Jan 2027: the bike (base "bike"): the ankles go round the pedals, one on top while the other is at the bottom */
+  bike_easy: {n:"Easy ride", cue:"Easy pace: you can still talk in full sentences.", easy:"Slow it right down. Any pace counts.", base:"bike",
+    pose:t => bikePose(t, 1.15, 20)},
+  bike_brisk: {n:"Faster ride", cue:"Pick it up: talking gets choppy, but you're not out of breath.", easy:"Stay at easy pace.", base:"bike",
+    pose:t => bikePose(t, 0.8, 24, ["thigh"])},
+  bike_cool: {n:"Slow down", cue:"Ride slower and slower. Breathe out long.", easy:"Stop when you want to.", base:"bike",
+    pose:t => bikePose(t, 1.6, 17)},
   walk_curl: {n:"Walk + curls", cue:"Keep walking. Curl both arms up, lower slowly.", easy:"Alternate arms, or just walk.", base:"walk", arms:true,
     pose:t => { const k = sn(t, 2.4), a = {ua:6, fa:12 + 128 * k}; return walkPose(walkLegs(t, 1.15, 18), {n:a, f:a}, ["ua"]); }},
   walk_punch: {n:"Walk + punches", cue:"Small, light punches forward while you walk.", easy:"Slower punches, or just walk.", base:"walk", arms:true,
@@ -6318,6 +6329,7 @@ function gearLine(id){
     if (m.arms) return has("db") ? "Light dumbbells only. Lower them with control." : has("aw") ? "Wrist weights on. Slow and controlled." : "No weights? Two water bottles work, or no weight at all.";
     return "";
   }
+  if (m.base === "bike") return "Saddle about as high as your hip. Both hands on the bar.";
   if (m.base === "walk" && !m.arms) return tm ? "Treadmill: no incline needed. Speed only." : "No treadmill? Walk a hallway or march on the spot.";
   if (m.base === "walk" && m.arms) return has("db") ? "Light dumbbells only (1–2 kg). Slow the belt first." : has("aw") ? "Wrist weights on. Slow the belt first." : "Empty hands work too: squeeze your fists.";
   if (m.arms && id !== "reach_slow") return has("db") ? "Light dumbbells. Form beats weight." : has("aw") ? "Wrist weights on. Slow and controlled." : "No weights? Squeeze your fists, or hold two water bottles.";
@@ -6331,6 +6343,7 @@ const FORMATS = {
   desk:  {n:"Desk Spike Breaker", sub:"Seated, no gear. Built around the soleus push-up.", tag:"Best after meals at work"},
   seat:  {n:"Seated Strength", sub:"Seated arms and legs. Dumbbells, ankle or wrist weights, or nothing.", tag:"Weights optional"},
   walk:  {n:"Treadmill Walk", nNo:"Walk Anywhere", sub:"Easy and brisk walking blocks.", subNo:"Hallway, living room or on the spot.", tag:"Classic after-meal walk"},
+  bike: {n:"Bike Ride", sub:"Easy and faster riding on your bike at home.", tag:"Legs and heart, gentle on the knees"},
   lift: {n:"Walk and Lift", sub:"Walk while holding light dumbbells, with a few arm moves here and there.", subNo:"Walk with a few arm moves here and there. Dumbbells if you have them.", tag:"Arms and legs together"},
   bed: {n:"In-Bed Training", sub:"Lying down. Gentle legs, hips and arms. Weights optional.", tag:"No getting up"}
 };
@@ -6348,6 +6361,8 @@ function build(fmt, mins){
     seq = [["curl", 40], ["soleus", 45], ["press", 40], ["legext", 40], ["frontraise", 40], ["soleus", 45], ["punch", 30], ["march", 40]]; }
   else if (fmt === "walk") { warm = ["walk_easy", 60]; cool = ["walk_cool", 60]; rest = 0;
     seq = [["walk_brisk", 60], ["walk_easy", 90]]; }
+  else if (fmt === "bike") { warm = ["bike_easy", 60]; cool = ["bike_cool", 60]; rest = 0;
+    seq = [["bike_brisk", 60], ["bike_easy", 90]]; }
   else if (fmt === "bed") { warm = ["ankle_pump", 40]; cool = ["bed_reach", 40]; rest = 15;
     seq = [["bridge", 45], ["heel_slide", 40], ["chest_press", 40], ["leg_raise", 40], ["bed_march", 40], ["pullover", 35], ["bridge", 45], ["ankle_pump", 30]]; }
   else { warm = ["walk_easy", 60]; cool = ["walk_cool", 60]; rest = 0;
@@ -6400,6 +6415,7 @@ const IC = {
   desk:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="6" r="3"/><path d="M14 10v9h8v8M14 19l-5 0M8 14v13M8 27h0M22 27h0"/><path d="M24 25c0-2 1-3 2-3" opacity=".6"/></svg>',
   seat:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="6" r="3"/><path d="M13 10v9h7v8M13 19H8M8 13v14M13 13l6-4"/><path d="M18 7l3 3M17 8.5l3 3" stroke-width="3"/></svg>',
   walk:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="5" r="3"/><path d="M16 9v9l-4 7M16 18l4 7M16 12l-4 4M16 12l4 3"/><path d="M5 28h22l2-6"/></svg>',
+  bike:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><path d="M17 9l-5 8 7 3-2 6M15 12l4 3h4M9 17h6M24 13l-2 13M6 29h20"/><circle cx="21" cy="24" r="4"/></svg>',
   lift:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="15" cy="5" r="3"/><path d="M15 9v9l-4 7M15 18l4 7M15 12l5-2"/><path d="M20 7.5v5" stroke-width="3.4"/><path d="M5 28h22l2-6"/></svg>',
   bed:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v17M4 21h24v4M4 18h24"/><circle cx="9.5" cy="13.5" r="2.6"/><path d="M14 15h9.5a4.5 4.5 0 0 1 4.5 3"/></svg>',
   flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3.5 5 5.6 5 10.5a5 5 0 0 1-10 0c0-2.4 1.2-3.9 2.5-5 .2 1.7 1 2.8 2 3.2C11 9.3 11 6 12 3z"/></svg>',
@@ -6440,7 +6456,8 @@ function mealPromptHTML(rating){
 const KIT = [["none", "Just my body", "No equipment needed", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M7 10l5-2 5 2M9 21l3-7 3 7"/></svg>'],
   ["db", "Dumbbells", "Any weight, even water bottles", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/></svg>'],
   ["aw", "Ankle or wrist weights", "Strap-on weights", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="9" width="16" height="6" rx="3"/><path d="M8 9v6M16 9v6"/></svg>'],
-  ["tread", "Treadmill", "Or walking pad", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17h15l3-4M6 17l-1 3M17 17l1 3M14 6l2 7"/></svg>']];
+  ["tread", "Treadmill", "Or walking pad", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17h15l3-4M6 17l-1 3M17 17l1 3M14 6l2 7"/></svg>'],
+  ["bike", "Bike", "An exercise bike at home", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="16" r="3.500"/><path d="M4 20h17M6 9h5M8.500 9l2 11M19 6h-3l1 10"/></svg>']];
 function kitHTML(){
   return '<div class="mv-kit"><div class="mv-kit-h"><span class="tiny dim">What you have</span><span class="small muted">Sessions adapt to it</span></div><div class="mv-kitlist" role="group" aria-label="' + (window.LowiLang ? LowiLang.t("Equipment") : "Equipment") + '">' +
     KIT.map(([k, n, sub, ic]) => '<button class="mv-kitrow' + (has(k) ? " on" : "") + '" data-mv="eq" data-k="' + k + '" aria-pressed="' + has(k) + '"><span class="mv-kitic">' + ic + '</span><span class="mv-kitn"><b>' + n + '</b><small>' + sub + '</small></span><span class="mv-kitck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>').join("") + '</div></div>';
@@ -6516,6 +6533,7 @@ Figure.prototype.setScene = function(base, tread){
   let p = "";
   if (base === "seat") p = '<line class="floor" x1="16" y1="172" x2="196" y2="172"/><path class="chair" d="M77 86 L81 132 M84 138 V171 M117 138 V171"/><rect class="r3w-seat" x="72" y="132" width="52" height="7" rx="3.5"/>';
   else if (base === "bed" || base === "quad" || base === "bedsit") p = '<line class="floor" x1="12" y1="186" x2="198" y2="186"/><rect class="r3w-headb" x="13" y="112" width="7" height="62" rx="3"/><path class="r3w-bedleg" d="M26 172 V185 M190 172 V185"/><rect class="r3w-frame" x="16" y="164" width="182" height="8" rx="4"/><rect class="r3w-matt" x="18" y="150" width="178" height="15" rx="7"/>' + (base === "bed" ? '<ellipse class="r3w-pill" cx="45" cy="147" rx="19" ry="5.5"/>' : base === "bedsit" ? '<rect class="r3w-pill" x="37" y="96" width="15" height="52" rx="7.5"/>' : "");
+  else if (base === "bike") p = '<line class="floor" x1="16" y1="188" x2="196" y2="188"/><path class="chair" d="M70 184H152M82 104L96 184M111 153L142 166M142 166L134 80M134 80L127 75"/><circle class="chair" cx="142" cy="160" r="19"/><rect class="r3w-seat" x="61" y="99" width="33" height="8" rx="4"/>';
   else if (tread && base === "walk") p = '<path class="post" d="M168 190 L180 112 M150 126 L178 122"/><rect class="r3w-console" x="168" y="103" width="26" height="9" rx="3"/><rect class="deck" x="26" y="187" width="150" height="9" rx="4.5"/><line class="belt" x1="32" y1="188.5" x2="170" y2="188.5"/><circle class="r3w-roll" cx="34" cy="191.5" r="3"/><circle class="r3w-roll" cx="168" cy="191.5" r="3"/>';
   else p = '<line class="floor" x1="16" y1="188" x2="196" y2="188"/><line class="belt r3w-ground" x1="16" y1="193" x2="196" y2="193"/>';
   this.props.innerHTML = p; this.belt = this.props.querySelector(".belt");
@@ -6538,6 +6556,7 @@ Figure.prototype.draw = function(p, t, gear){
     if (quad) hip = p.hip || [122, 108];
     else if (bsit) hip = [70, 139];
     else if (seat) { const r = p.rise || 0; hip = [96 + 32 * r, 128 - 40 * r]; }
+    else if (base === "bike") hip = [78, 92];
     else hip = [96, 102 + (p.bob || 0)];
     sh = [hip[0] + 48 * Math.sin(lean * D2R) + (p.shDx || 0), hip[1] - 48 * Math.cos(lean * D2R) + (p.shDy || 0)];
     const tx = sh[0] - hip[0], ty = sh[1] - hip[1], tl = Math.hypot(tx, ty) || 1;
@@ -6628,6 +6647,13 @@ const BODY = {
     {at:600, k:"Blood sugar", t:"The 10-minute walk", d:"In a study of people with type 2 diabetes, a 10-minute walk after each meal lowered blood sugar after meals more than one 30-minute walk at another time of day.", img:"heart", z:"blood"},
     {at:780, k:"Fuel mix", t:"Fat joins in", d:"At walking pace fat already supplies a good part of your fuel. Its share keeps climbing the longer you go, more so past 20 to 30 minutes.", img:"fat", z:"all"}
   ],
+  bike: [
+    {at:6, k:"Quick fuel", t:"First pedal turns", d:"Your legs start on ATP and creatine phosphate, quick fuel stored in the muscle. It lasts seconds, so your body is already starting other systems.", img:"atp", z:"legs"},
+    {at:60, k:"Circulation", t:"Heart and lungs catch up", d:"Heart rate and breathing climb, and blood vessels in your thighs widen to send more blood to the working muscles.", img:"heart", z:"heart"},
+    {at:180, k:"Oxygen", t:"Steady state", d:"After about two to three minutes, oxygen supply catches up with what your legs need. That is why riding starts to feel easier.", img:"lungs", z:"heart"},
+    {at:300, k:"Blood sugar", t:"Sugar doors open", d:S_GLUT4 + " " + "Your thighs are the biggest muscles you have, so there is a lot of room for the sugar of a meal.", img:"glut4", z:"blood"},
+    {at:780, k:"Fuel mix", t:"Fat joins in", d:"At an easy pace fat supplies a good part of your fuel. Its share grows the longer you ride.", img:"fat", z:"all"}
+  ],
   lift: [
     {at:6, k:"Quick fuel", t:"Two engines on", d:"Legs and arms both start on ATP and creatine phosphate, the seconds-long quick fuel stored in muscle.", img:"atp", z:"all"},
     {at:75, k:"Circulation", t:"More muscle, more demand", d:"Adding arm work while you walk puts more muscle to work at once, so your heart rate rises a little more than with walking alone.", img:"heart", z:"heart"},
@@ -6642,6 +6668,7 @@ const AFTER = {
   bed: {t:"After you stop", d:"Sit up slowly and stay seated for a moment before you stand. Your muscles keep refilling their sugar stores for a while after you stop."},
   desk: {t:"After you stop", d:"For a while your muscles keep taking up sugar more readily and insulin works a little better. Do this after meals and the small wins stack up across the day."},
   seat: {t:"Repair and refuel", d:"In the hours after strength work, muscles rebuild protein and refill their sugar stores, and insulin works a little better while they do. Some protein at your next meal helps the repair."},
+  bike: {t:"After you stop", d:"Breathing and heart rate settle within minutes. Insulin sensitivity can stay a bit higher for hours after a ride."},
   walk: {t:"After you stop", d:"Breathing and heart rate settle within minutes. The extra oxygen your body uses afterwards (EPOC) is small after an easy walk, but insulin sensitivity can stay a bit higher for hours."},
   lift: {t:"After you stop", d:"Arms and legs keep refilling their sugar stores for a while, and insulin sensitivity can stay a bit higher for hours. Breathing and heart rate settle within minutes."}
 };
@@ -6672,6 +6699,7 @@ function safetyChipText(){
   const tread = has("tread"), f = P.fmt;
   /* 24 Dec 2026 (tester: the safety tip was English in German and Spanish) */
   let t = (f === "desk" || f === "seat") ? mvL("Sturdy chair, feet flat.", "Stabiler Stuhl, Füße flach auf dem Boden.", "Silla firme, pies planos en el suelo.")
+    : f === "bike" ? mvL("Bike steady, shoes tied.", "Das Fahrrad steht fest, Schuhe gebunden.", "Bici firme, cordones atados.")
     : tread ? (f === "lift" ? mvL("Clip the safety key and start slow, light weights only.", "Sicherheitsclip anstecken und langsam starten, nur leichte Gewichte.", "Ponte la llave de seguridad y empieza despacio, solo pesas ligeras.") : mvL("Clip the safety key and start slow.", "Sicherheitsclip anstecken und langsam starten.", "Ponte la llave de seguridad y empieza despacio."))
     : mvL("Clear space, steady shoes.", "Platz frei machen, feste Schuhe.", "Espacio libre, calzado firme.");
   t += " " + mvL("Stop if anything hurts or you feel dizzy.", "Hör auf, wenn etwas wehtut oder dir schwindelig wird.", "Para si algo duele o te mareas.");
@@ -6809,13 +6837,19 @@ const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","
   "Blood on the move":["Das Blut kommt in Fahrt","La sangre se mueve"],"Glutes switch on":["Der Po schaltet sich ein","Los glúteos se activan"],"Sugar doors open":["Die Zuckertüren gehen auf","Se abren las puertas del azúcar"],"Calm and steady":["Ruhig und gleichmäßig","Con calma y constancia"],"Small, but it counts":["Klein, aber es zählt","Pequeño, pero cuenta"],
   "Calves switch on":["Die Waden schalten sich ein","Los gemelos se activan"],"Blood starts moving":["Das Blut kommt in Bewegung","La sangre empieza a moverse"],"A muscle built for this":["Ein Muskel wie dafür gemacht","Un músculo hecho para esto"],"Every set adds up":["Jeder Satz zählt","Cada serie suma"],"Fresh focus":["Wieder wach im Kopf","Mente despejada"],"Fat joins in":["Fett macht mit","La grasa se suma"],
   "Power on":["Kraft an","Fuerza en marcha"],"More fibres join":["Mehr Fasern machen mit","Se suman más fibras"],"The pump":["Das warme, volle Gefühl","La sensación de bombeo"],"Stored sugar gets used":["Gespeicherter Zucker wird verbraucht","Se usa el azúcar guardado"],"Mood lift":["Bessere Laune","Mejor ánimo"],"A bigger sugar sink":["Mehr Platz für Zucker","Más sitio para el azúcar"],
-  "First steps":["Die ersten Schritte","Los primeros pasos"],"Heart and lungs catch up":["Herz und Lunge ziehen nach","Corazón y pulmones se ponen al día"],"Steady state":["Im Gleichgewicht","Ritmo estable"],"Clearer head":["Klarer Kopf","Cabeza más clara"],"The 10-minute walk":["Der 10-Minuten-Spaziergang","El paseo de 10 minutos"],
+  "First pedal turns":["Die ersten Tritte","Las primeras pedaladas"],"First steps":["Die ersten Schritte","Los primeros pasos"],"Heart and lungs catch up":["Herz und Lunge ziehen nach","Corazón y pulmones se ponen al día"],"Steady state":["Im Gleichgewicht","Ritmo estable"],"Clearer head":["Klarer Kopf","Cabeza más clara"],"The 10-minute walk":["Der 10-Minuten-Spaziergang","El paseo de 10 minutos"],
   "Two engines on":["Zwei Motoren an","Dos motores en marcha"],"More muscle, more demand":["Mehr Muskeln, mehr Bedarf","Más músculo, más demanda"],"Sugar doors open everywhere":["Überall gehen Zuckertüren auf","Se abren puertas del azúcar por todas partes"],"Arm sets count":["Die Arm-Sätze zählen","Las series de brazos cuentan"],
   "Waking the legs":["Die Beine wachen auf","Las piernas despiertan"],"After you stop":["Wenn du aufhörst","Cuando paras"],"Repair and refuel":["Reparieren und auftanken","Reparar y recargar"]};
 function bodyT(en){ const r = BODY_TR[en]; return r ? mvL(en, r[0], r[1]) : en; }
 /* 28 Dec 2026: the sentences under those titles too (they stayed English for German and Spanish people, during and after a workout).
    Same claims as the English, in shorter words. The shared GLUT4 sentence is its own entry (S_GLUT4), its endings follow */
 const BODY_DTR = {
+  "Your legs start on ATP and creatine phosphate, quick fuel stored in the muscle. It lasts seconds, so your body is already starting other systems.":["Deine Beine starten mit ATP und Kreatinphosphat, schnellem Treibstoff im Muskel. Er reicht für Sekunden, darum startet dein Körper schon andere Systeme.", "Tus piernas arrancan con ATP y fosfocreatina, energía rápida guardada en el músculo. Dura segundos, así que tu cuerpo ya pone en marcha otros sistemas."],
+  "Heart rate and breathing climb, and blood vessels in your thighs widen to send more blood to the working muscles.":["Puls und Atmung steigen, und die Gefäße in deinen Oberschenkeln werden weiter, damit mehr Blut zu den Muskeln kommt.", "Suben el pulso y la respiración, y los vasos de tus muslos se ensanchan para llevar más sangre a los músculos."],
+  "After about two to three minutes, oxygen supply catches up with what your legs need. That is why riding starts to feel easier.":["Nach etwa zwei bis drei Minuten kommt genug Sauerstoff in deinen Beinen an. Darum fühlt sich das Fahren leichter an.", "Tras unos dos o tres minutos llega el oxígeno que tus piernas necesitan. Por eso pedalear empieza a costar menos."],
+  "Your thighs are the biggest muscles you have, so there is a lot of room for the sugar of a meal.":["Deine Oberschenkel sind deine größten Muskeln, da ist viel Platz für den Zucker einer Mahlzeit.", "Tus muslos son tus músculos más grandes, así que hay mucho sitio para el azúcar de una comida."],
+  "At an easy pace fat supplies a good part of your fuel. Its share grows the longer you ride.":["Bei lockerem Tempo kommt ein guter Teil der Energie aus Fett. Je länger du fährst, desto mehr.", "A ritmo suave, buena parte de la energía sale de la grasa. Cuanto más pedaleas, más."],
+  "Breathing and heart rate settle within minutes. Insulin sensitivity can stay a bit higher for hours after a ride.":["Atmung und Puls beruhigen sich in wenigen Minuten. Insulin wirkt nach dem Fahren noch einige Stunden etwas besser.", "La respiración y el pulso se calman en minutos. La insulina puede actuar algo mejor durante horas."],
   "The first moves run on quick fuel already stored in the muscle. Lying down takes the load off your joints, so the muscles can do the work.":
     ["Die ersten Bewegungen laufen mit schnellem Treibstoff, der schon im Muskel liegt. Im Liegen sind deine Gelenke entlastet, die Muskeln machen die Arbeit.",
      "Los primeros movimientos usan el combustible rápido que ya está en el músculo. En la cama tus articulaciones descansan y trabajan los músculos."],
@@ -6954,6 +6988,9 @@ const MOVES_TR = {
   frontraise: ["Arme nach vorn heben", "Gestreckte Arme bis auf Schulterhöhe, langsam senken.", "Elevación frontal", "Brazos rectos hasta la altura de los hombros, baja despacio."],
   reach_slow: ["Strecken und atmen", "Streck einen Arm nach oben, atme aus, wenn er sinkt. Ganz ruhig.", "Estirar y respirar", "Sube un brazo y suelta el aire al bajarlo. Con calma."],
   rest_seat: ["Pause", "Locker ausschütteln und atmen.", "Descanso", "Suelta los músculos y respira."],
+  bike_easy: ["Locker fahren", "Ruhiges Tempo: Du kannst noch in ganzen Sätzen reden.", "Pedalea suave", "Ritmo tranquilo: puedes hablar con frases enteras."],
+  bike_brisk: ["Schneller fahren", "Etwas schneller: Reden geht nur in kurzen Sätzen, aber du bist nicht außer Atem.", "Pedalea más rápido", "Un poco más rápido: hablas con frases cortas, pero no te falta el aire."],
+  bike_cool: ["Ausfahren", "Fahr immer langsamer. Atme lang aus.", "Baja el ritmo", "Pedalea cada vez más despacio. Suelta el aire poco a poco."],
   walk_easy: ["Locker gehen", "Ruhiges Tempo: Du kannst noch in ganzen Sätzen reden.", "Paso suave", "Ritmo tranquilo: puedes hablar con frases enteras."],
   walk_brisk: ["Zügig gehen", "Etwas schneller: Reden geht nur in kurzen Sätzen, aber du bist nicht außer Atem.", "Paso rápido", "Un poco más rápido: hablas con frases cortas, pero no te falta el aire."],
   walk_cool: ["Ausgehen", "Werde langsamer. Atme lang aus.", "Paso para bajar el ritmo", "Ve más despacio. Suelta el aire poco a poco."],
@@ -7201,7 +7238,7 @@ document.addEventListener("click", e => {
     case "close": close(); break;
     case "eq": { const k = b.dataset.k;
       if (k === "none") M.eq = ["none"]; else { M.eq = M.eq.filter(x => x !== "none"); const i = M.eq.indexOf(k); i >= 0 ? M.eq.splice(i, 1) : M.eq.push(k); if (!M.eq.length) M.eq = ["none"]; }
-      if (k === "tread" && has("tread") && M.fmt !== "walk" && M.fmt !== "lift") M.fmt = has("db") ? "lift" : "walk";
+      if (k === "bike" && has("bike")) M.fmt = "bike"; if (k === "tread" && has("tread") && M.fmt !== "walk" && M.fmt !== "lift") M.fmt = has("db") ? "lift" : "walk";
       save(); renderScreen(); break; }
     case "fmt": M.fmt = b.dataset.k; save(); renderScreen(); break;
     case "mins": M.mins = +b.dataset.n; save(); renderScreen(); break;
@@ -9698,7 +9735,7 @@ const T = [
   ["See the recipe ›", "Zum Rezept ›", "Ver la receta ›"], ["Save this swap", "Swap speichern", "Guardar este cambio"], ["Share to For You", "In Für dich teilen", "Compartir en Para ti"],
   ["Shop this rebuild", "Diesen Rebuild einkaufen", "Compra esta versión"], ["See the finds", "Funde ansehen", "Ver hallazgos"],
   ["Just ate? 10-minute move", "Gerade gegessen? 10 Minuten bewegen", "¿Acabas de comer? 10 minutos de movimiento"], ["Start 10 min", "10 Min starten", "Empezar 10 min"], ["At my desk", "Am Schreibtisch", "En mi escritorio"],
-  /* button sweep 14:20: Move formats, tags and screen-reader labels were English in de/es */ ["Seated Strength", "Kraft im Sitzen", "Fuerza sentado"], ["Walk Anywhere", "Gehen, wo du bist", "Camina donde estés"], ["Treadmill Walk", "Gehen auf dem Laufband", "Caminar en cinta"], ["Walk and Lift", "Gehen mit Gewichten", "Camina y levanta"], ["In-Bed Training", "Training im Bett", "Entreno en la cama"], ["Seated, no gear. Built around the soleus push-up.", "Im Sitzen, ohne Geräte. Rund um den Soleus-Push-up.", "Sentado, sin material. Basado en el soleus push-up."], ["Easy and brisk walking blocks.", "Ruhige und zügige Gehblöcke.", "Bloques de caminata suave y rápida."], ["Walk while holding light dumbbells, with a few arm moves here and there.", "Gehen mit leichten Hanteln in den Händen, mit ein paar Armübungen zwischendurch.", "Camina con mancuernas ligeras en las manos y algunos movimientos de brazos de vez en cuando."], ["Lying down. Gentle legs, hips and arms. Weights optional.", "Im Liegen. Sanft für Beine, Hüften und Arme. Gewichte optional.", "Tumbado. Piernas, caderas y brazos con suavidad. Pesas opcionales."], ["Weights optional", "Gewichte optional", "Pesas opcionales"], ["Classic after-meal walk", "Der klassische Gang nach dem Essen", "El paseo clásico después de comer"], ["Arms and legs together", "Arme und Beine zusammen", "Brazos y piernas a la vez"], ["No getting up", "Ohne Aufstehen", "Sin levantarte"], ["Minutes", "Minuten", "Minutos"], ["Equipment", "Ausrüstung", "Equipo"], ["Learn while you move", "Beim Bewegen lernen", "Aprende mientras te mueves"],
+  /* button sweep 14:20: Move formats, tags and screen-reader labels were English in de/es */ ["Seated Strength", "Kraft im Sitzen", "Fuerza sentado"], ["Walk Anywhere", "Gehen, wo du bist", "Camina donde estés"], ["Bike Ride", "Fahrrad fahren", "Montar en bici"], ["Easy and faster riding on your bike at home.", "Locker und schneller fahren, auf deinem Fahrrad zu Hause.", "Suave y más rápido, en tu bici en casa."], ["Legs and heart, gentle on the knees", "Beine und Herz, sanft zu den Knien", "Piernas y corazón, suave con las rodillas"], ["Treadmill Walk", "Gehen auf dem Laufband", "Caminar en cinta"], ["Walk and Lift", "Gehen mit Gewichten", "Camina y levanta"], ["In-Bed Training", "Training im Bett", "Entreno en la cama"], ["Seated, no gear. Built around the soleus push-up.", "Im Sitzen, ohne Geräte. Rund um den Soleus-Push-up.", "Sentado, sin material. Basado en el soleus push-up."], ["Easy and brisk walking blocks.", "Ruhige und zügige Gehblöcke.", "Bloques de caminata suave y rápida."], ["Walk while holding light dumbbells, with a few arm moves here and there.", "Gehen mit leichten Hanteln in den Händen, mit ein paar Armübungen zwischendurch.", "Camina con mancuernas ligeras en las manos y algunos movimientos de brazos de vez en cuando."], ["Lying down. Gentle legs, hips and arms. Weights optional.", "Im Liegen. Sanft für Beine, Hüften und Arme. Gewichte optional.", "Tumbado. Piernas, caderas y brazos con suavidad. Pesas opcionales."], ["Weights optional", "Gewichte optional", "Pesas opcionales"], ["Classic after-meal walk", "Der klassische Gang nach dem Essen", "El paseo clásico después de comer"], ["Arms and legs together", "Arme und Beine zusammen", "Brazos y piernas a la vez"], ["No getting up", "Ohne Aufstehen", "Sin levantarte"], ["Minutes", "Minuten", "Minutos"], ["Equipment", "Ausrüstung", "Equipo"], ["Learn while you move", "Beim Bewegen lernen", "Aprende mientras te mueves"],
   ["You eat", "Du isst", "Comes"], ["Later", "Später", "Después"], ["- - - with the swap", "- - - mit dem Swap", "- - - con el cambio"],
   ["An estimate of the shape from what's typically in this food. Not a measurement, no glucose numbers. Your body can react differently.", "Eine Schätzung der Kurve, basierend darauf, was typischerweise in diesem Essen steckt. Keine Messung, keine Glukosewerte. Dein Körper kann anders reagieren.", "Una estimación de la curva según lo que suele llevar esta comida. No es una medición ni da cifras de glucosa. Tu cuerpo puede reaccionar distinto."],
   ["Eating it anyway? Then move right after. Working muscles use sugar from your blood, so moving soon after eating helps soften the rise.", "Isst du es trotzdem? Dann beweg dich direkt danach. Arbeitende Muskeln nutzen Zucker aus dem Blut, darum hilft Bewegung kurz nach dem Essen, den Anstieg abzuflachen.", "¿Te lo comes igual? Muévete justo después. Los músculos en marcha usan azúcar de la sangre, así que moverte poco después de comer ayuda a suavizar la subida."],
@@ -9819,7 +9856,7 @@ const T = [
   ["Recipe + shopping list", "Rezept + Einkaufsliste", "Receta + lista de compras"], ["Fill my cart", "Wagen füllen", "Llenar mi carrito"], ["Add to today", "Zu heute", "Añadir a hoy"],
   ["Right: want it · Left: skip", "Rechts: will ich · Links: weiter", "Derecha: lo quiero · Izquierda: paso"], ["Shuffle my yes pile", "Ja-Liste mischen", "Mezclar mi lista de sí"], ["Start over", "Von vorn", "Empezar de nuevo"],
   ["What you have", "Was du hast", "Lo que tienes"], ["Sessions adapt to it", "Die Einheiten passen sich an", "Las sesiones se adaptan"], ["Just my body", "Nur mein Körper", "Solo mi cuerpo"], ["No equipment needed", "Keine Geräte nötig", "Sin equipo"],
-  ["Dumbbells", "Hanteln", "Mancuernas"], ["Any weight, even water bottles", "Jedes Gewicht, auch Wasserflaschen", "Cualquier peso, incluso botellas de agua"], ["Ankle or wrist weights", "Fuß- oder Handgewichte", "Tobilleras o muñequeras"], ["Strap-on weights", "Gewichte zum Umschnallen", "Pesas ajustables"], ["Treadmill", "Laufband", "Cinta de correr"], ["Or walking pad", "Oder Walking-Pad", "O walking pad"],
+  ["Dumbbells", "Hanteln", "Mancuernas"], ["Any weight, even water bottles", "Jedes Gewicht, auch Wasserflaschen", "Cualquier peso, incluso botellas de agua"], ["Bike", "Fahrrad", "Bicicleta"], ["An exercise bike at home", "Ein Heimtrainer zu Hause", "Una bici estática en casa"], ["Saddle about as high as your hip. Both hands on the bar.", "Sattel etwa so hoch wie deine Hüfte. Beide Hände an den Lenker.", "Sillín más o menos a la altura de la cadera. Las dos manos en el manillar."], ["Ankle or wrist weights", "Fuß- oder Handgewichte", "Tobilleras o muñequeras"], ["Strap-on weights", "Gewichte zum Umschnallen", "Pesas ajustables"], ["Treadmill", "Laufband", "Cinta de correr"], ["Or walking pad", "Oder Walking-Pad", "O walking pad"],
   ["Audio mode", "Audio-Modus", "Modo audio"], ["Cues spoken out loud, short and well spaced. Eyes free.", "Ansagen laut, kurz und mit Abstand. Augen frei.", "Indicaciones en voz alta, cortas y espaciadas. Sin mirar."],
   ["Listen and learn", "Hören und lernen", "Escucha y aprende"], ["Today's moves and the body science, read like an audiobook", "Die Übungen und die Körper-Wissenschaft, wie ein Hörbuch", "Los ejercicios y la ciencia del cuerpo, como un audiolibro"],
   ["Read notifications aloud", "Mitteilungen vorlesen", "Leer avisos en voz alta"], ["Only when audio mode is on.", "Nur wenn der Audio-Modus an ist.", "Solo con el modo audio activado."],
@@ -19822,6 +19859,8 @@ const R3W_SOURCES = [
     if (b.type === "rest") { const nx = P.plan.blocks[i + 1]; const nm = nx && M[nx.move]; return (m.base === "walk" ? "Easy walking." : "Rest.") + (nm && nx.type === "work" ? " Next up: " + nm.n + "." : ""); }
     const first = !S.said[b.move]; S.said[b.move] = 1;
     const lead = i === 0 ? "First: " : b.type === "cool" ? "Cool-down. " : "";
+    if (b.move === "bike_easy") return lead + "Ride easy.";
+    if (b.move === "bike_brisk") return lead + "A bit faster now. You can still talk, but not sing.";
     if (m.base === "walk" && b.move === "walk_easy") return lead + "Easy walking pace.";
     if (m.base === "walk" && b.move === "walk_brisk") return lead + "Brisk pace now. You can still talk, but not sing.";
     return lead + m.n + "." + (first && m.cue ? " " + m.cue : "");

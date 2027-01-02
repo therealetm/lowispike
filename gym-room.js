@@ -32,6 +32,7 @@
         desk: ['On a chair', 'Auf dem Stuhl', 'En una silla'], deskT: ['Sitting · no equipment', 'Im Sitzen · ohne Geräte', 'Sentado · sin material'], deskS: ['Sit on a chair and move your feet and legs. Best right after eating.', 'Setz dich auf einen Stuhl und beweg Füße und Beine. Am besten direkt nach dem Essen.', 'Siéntate en una silla y mueve pies y piernas. Mejor justo después de comer.'],
         seat: ['Strong arms', 'Starke Arme', 'Brazos fuertes'], seatT: ['Sitting · weights if you have them', 'Im Sitzen · Gewichte, wenn du hast', 'Sentado · pesas si tienes'], seatS: ['Sit down and move your arms and legs. With weights or water bottles, or with nothing.', 'Setz dich und beweg Arme und Beine. Mit Gewichten oder Wasserflaschen, oder ohne alles.', 'Siéntate y mueve brazos y piernas. Con pesas o botellas de agua, o sin nada.'],
         walk: ['Walk', 'Gehen', 'Caminar'], walkT: ['Outside, at home or on a treadmill', 'Draußen, zu Hause oder auf dem Laufband', 'Fuera, en casa o en la cinta'], walkS: ['Walk easy, then a bit faster, then easy again. On the spot works too.', 'Geh locker, dann etwas schneller, dann wieder locker. Geht auch auf der Stelle.', 'Camina suave, luego un poco más rápido y otra vez suave. También en el sitio.'],
+        bike: ['Bike', 'Fahrrad', 'Bicicleta'], bikeT: ['At home on an exercise bike', 'Zu Hause auf dem Heimtrainer', 'En casa, en la bici estática'], bikeS: ['Ride easy, then a bit faster, then easy again. Sit up, hands on the bar.', 'Fahr locker, dann etwas schneller, dann wieder locker. Sitz aufrecht, Hände an den Lenker.', 'Pedalea suave, luego un poco más rápido y otra vez suave. Espalda recta, manos en el manillar.'],
         lift: ['Walk and lift', 'Gehen und heben', 'Caminar y levantar'], liftT: ['Walking · light weights', 'Im Gehen · leichte Gewichte', 'Caminando · pesas ligeras'], liftS: ['Walk and lift your arms now and then. Light weights or water bottles.', 'Geh und heb ab und zu die Arme. Leichte Gewichte oder Wasserflaschen.', 'Camina y levanta los brazos de vez en cuando. Pesas ligeras o botellas de agua.'],
         bed: ['In bed', 'Im Bett', 'En la cama'], bedT: ['Lying down · gentle', 'Im Liegen · sanft', 'Tumbado · suave'], bedS: ['Stay lying down. Gentle moves for legs, hips and arms.', 'Bleib liegen. Sanfte Bewegungen für Beine, Hüfte und Arme.', 'Quédate tumbado. Movimientos suaves para piernas, cadera y brazos.'],
         mirror: ['With my camera', 'Mit meiner Kamera', 'Con mi cámara'], mirrorT: ['See yourself and copy the moves', 'Sieh dich selbst und mach nach', 'Mírate y copia los movimientos'],
@@ -47,7 +48,7 @@
         history: ['My workouts', 'Meine Trainings', 'Mis entrenos'], historyS: ['Nothing yet', 'Noch nichts', 'Aún nada'], historyQ: ['Your last workouts', 'Deine letzten Trainings', 'Tus últimos entrenos'], none: ['No workouts yet. Start one and it shows up here.', 'Noch kein Training. Starte eins, dann steht es hier.', 'Aún no hay entrenos. Empieza uno y aparecerá aquí.'], pickOne: ['Pick a workout', 'Training aussuchen', 'Elegir un entreno'],
         dToday: ['Today', 'Heute', 'Hoy'], dYest: ['Yesterday', 'Gestern', 'Ayer'], nMin: ['{n} min', '{n} Min', '{n} min'], under1: ['Under 1 min', 'Unter 1 Min', 'Menos de 1 min'], nOnes: ['{n} so far', 'bisher {n}', '{n} hasta ahora'],
         gear: ['What I have at home', 'Was ich zu Hause habe', 'Lo que tengo en casa'], gearQ: ['What do you have at home?', 'Was hast du zu Hause?', '¿Qué tienes en casa?'], gearS: ['Tap what you have. The workouts use it.', 'Tipp an, was du hast. Die Trainings nutzen es.', 'Toca lo que tienes. Los entrenos lo usan.'],
-        g_none: ['Just my body', 'Nur mein Körper', 'Solo mi cuerpo'], g_db: ['Dumbbells or water bottles', 'Hanteln oder Wasserflaschen', 'Mancuernas o botellas de agua'], g_aw: ['Weights for ankles or wrists', 'Gewichte für Fuß oder Handgelenk', 'Pesas de tobillo o muñeca'], g_tread: ['Treadmill or walking pad', 'Laufband oder Walking Pad', 'Cinta o plataforma para caminar'],
+        g_none: ['Just my body', 'Nur mein Körper', 'Solo mi cuerpo'], g_db: ['Dumbbells or water bottles', 'Hanteln oder Wasserflaschen', 'Mancuernas o botellas de agua'], g_aw: ['Weights for ankles or wrists', 'Gewichte für Fuß oder Handgelenk', 'Pesas de tobillo o muñeca'], g_tread: ['Treadmill or walking pad', 'Laufband oder Walking Pad', 'Cinta o plataforma para caminar'], g_bike: ['Bike at home', 'Fahrrad zu Hause', 'Bicicleta en casa'],
         yes: ['Yes', 'Ja', 'Sí'], no: ['No', 'Nein', 'No'],
         body: ['My body', 'Mein Körper', 'Mi cuerpo'], bodyS: ['How strong and steady you are', 'Wie stark und sicher du bist', 'Lo fuerte y estable que estás'],
         plan: ['My plan', 'Mein Plan', 'Mi plan'], planS: ['Goal, level and the voice', 'Ziel, Stufe und die Stimme', 'Meta, nivel y la voz'],
@@ -71,6 +72,7 @@
         desk: () => SV('<circle cx="21" cy="9" r="4"/><path d="M21 14v13h10v13M21 27h-8M12 19v21M31 40h3"/><path d="M21 18l7 5"/>'),
         seat: () => SV('<circle cx="20" cy="9" r="4"/><path d="M20 14v13h10v13M20 27h-8M11 19v21"/><path d="M20 18l8-5"/><path d="M26 10l5 5M24.5 12.5l4 4" stroke-width="3.2"/>'),
         walk: () => SV('<circle cx="24" cy="8" r="4"/><path d="M24 13v13l-6 13M24 26l7 12M24 17l-7 6M24 17l7 5"/><path d="M7 43h34"/>'),
+        bike: () => SV('<circle cx="27" cy="8" r="4"/><path d="M25 13l-7 12 10 4-3 9M23 17l6 5h6"/><path d="M13 26h9M17 26l4 13M36 20l-3 19M10 43h30"/><circle cx="31" cy="36" r="6"/>'),
         lift: () => SV('<circle cx="22" cy="8" r="4"/><path d="M22 13v13l-6 13M22 26l7 12M22 17l-6 6M22 17l9-3"/><path d="M31 10v8M34.5 11.5v5" stroke-width="3"/><path d="M7 43h34"/>'),
         bed: () => SV('<path d="M5 14v26M5 33h38v7M5 28h38"/><circle cx="13" cy="21" r="4"/><path d="M20 24h15a8 8 0 0 1 8 4"/>'),
         mirror: () => SV('<rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="24" cy="16" r="4"/><path d="M24 21v10M24 24l-7 4M24 24l7 4M24 31l-4 8M24 31l4 8"/><circle cx="36.5" cy="11.5" r="1.4" fill="currentColor" stroke="none"/>'),
@@ -91,7 +93,7 @@
         safety: () => SV('<path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15 10.500"/>', '0 0 24 24'),
         meal: () => SV('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', '0 0 24 24')
     };
-    const WORK = ['desk', 'seat', 'walk', 'lift', 'bed'], MIN = [5, 10, 15, 20, 30];
+    const WORK = ['desk', 'seat', 'walk', 'bike', 'lift', 'bed'], MIN = [5, 10, 15, 20, 30];
     let view = '', mins = 10, ctxCache = null, lastKey = '';
 
     /* ---------- what the room knows (all of it read, nothing kept here) ---------- */
@@ -195,7 +197,7 @@
         if (k === 'gear') {
             const eq = M.eq || ['none'];
             return '<h2>' + esc(t('gearQ')) + '</h2><p>' + esc(t('gearS')) + '</p><div class="wk-opts" role="group" aria-label="' + esc(t('gearQ')) + '">' +
-                ['none', 'db', 'aw', 'tread'].map(g => { const on = eq.indexOf(g) >= 0; return '<button type="button" class="wk-opt' + (on ? ' on' : '') + '" data-mv="eq" data-k="' + g + '" aria-pressed="' + on + '"><b>' + esc(t('g_' + g)) + '</b><i aria-hidden="true">' + ART.check() + '</i></button>'; }).join('') + '</div>';
+                ['none', 'db', 'aw', 'tread', 'bike'].map(g => { const on = eq.indexOf(g) >= 0; return '<button type="button" class="wk-opt' + (on ? ' on' : '') + '" data-mv="eq" data-k="' + g + '" aria-pressed="' + on + '"><b>' + esc(t('g_' + g)) + '</b><i aria-hidden="true">' + ART.check() + '</i></button>'; }).join('') + '</div>';
         }
         if (k === 'parts') {
             return '<h2>' + esc(t('partsQ')) + '</h2><div class="wk-opts">' + ((co && co.parts) || []).map(p => '<button type="button" class="wk-opt wk-go" data-coach="part" data-v="' + esc(p.k) + '"><b>' + esc(p.label) + '</b><small>' + esc(t('nMin', { n: p.min })) + '</small><i aria-hidden="true">' + ART.play() + '</i></button>').join('') + '</div>';

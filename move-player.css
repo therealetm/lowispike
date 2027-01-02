@@ -623,6 +623,7 @@ html #app #mv-player.mp #mv-fig.mph-on { overflow: visible; }
 #mv-fig .mph-plat-core { fill: rgba(225, 250, 255, .32); filter: url(#mpHotF); }
 #mv-fig .mph-belt { fill: none; stroke: rgba(175, 238, 255, .5); stroke-width: .8px; stroke-dasharray: 4 5; }
 #mv-fig :is(.mph-pouf, .mph-bed, .mph-mat, .mph-pillow) { fill: url(#mphGlass); stroke: rgba(190, 240, 255, .55); stroke-width: 1px; }
+#mv-fig .mph-bike { fill: none; stroke: rgba(190, 240, 255, .62); stroke-width: 3.4px; stroke-linecap: round; stroke-linejoin: round; }
 #mv-fig .mph-pouf-shine { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.2px; stroke-linecap: round; }
 #mv-fig .mph-shadow { fill: rgba(8, 24, 60, .38); }
 #mv-fig .mp-halo { opacity: .9; }
@@ -772,7 +773,7 @@ html #app #mv-player.mp .mp-veil { display: none !important; }
 #mv-fig.mp-g-foot .mph-ffill { fill: #ff7a2f !important; }
 /* props (bed, mat, chair) as plain shapes you can read */
 #mv-fig :is(.mph-pouf, .mph-bed, .mph-mat, .mph-pillow) { fill: #33476e !important; stroke: #9fb4d8 !important; stroke-width: 1.5px !important; }
-#mv-fig .mph-plat { fill: #22355a !important; } #mv-fig .mph-plat-core { display: none !important; }
+#mv-fig .mph-bike { stroke: #9fb4d8 !important; } #mv-fig .mph-plat { fill: #22355a !important; } #mv-fig .mph-plat-core { display: none !important; }
 /* bigger figure, big words, one line of help */
 html #rdWard3 #mv-player.mp #mv-fig,
 html #app #mv-player.mp #mv-fig { width: min(100%, 520px) !important; max-height: 48vh !important; height: auto !important; }

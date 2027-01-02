@@ -128,3 +128,5 @@ After onboarding (20 Dec 2026, chat-first): set-up still ends on the companion a
 
 One door (20 Dec 2026, DECISIONS.md "one door"): there is no start screen, no store page and no separate sign-in page any more. A person without an account is inside the app; the Community chat shows the card "People talk here" with **Create free account** and **I have an account** (27 Dec 2026; before: a pill "Get started" top right); every way to an account is the same sheet (`one-door.js`), in EN, DE and ES. The tour and the setup are unchanged and still start after the account exists.
 - **Invite code** (`invite.js`, 2 Jan 2027): a new person sees one slim box "Get Muse with this code" first in the Studio, nowhere else; its X puts it away, and it goes by itself once the assistant has worked for them. Nothing opens by itself.
+
+- 2 Jan 2027: on an iPhone outside Safari the door first asks to open LOWiSPIKE in Safari (or copy the link, or stay). The coach's question "What do you have at home?" includes Bike.

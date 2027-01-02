@@ -466,3 +466,5 @@ Edit in the assistant's chat (1 Jan 2027): `tests/edit-chat-20270101.test.cjs` (
 - Clips from other chats (1 Jan 2027): `tests/video-usage-20270101.test.cjs`; on a real Postgres by hand `tools/sqltest/studio_usage.mjs`.
 - The Studio on one screen and its clock (1 Jan 2027): `tests/studio-timer-20270101.test.cjs`.
 - Vlog, own pictures, Copied page, how the assistant writes (1 Jan 2027): `tests/vlog-guide-20270101.test.cjs`.
+
+- 2 Jan 2027: `tests/bike-safari-20270102.test.cjs`. The jump from Chrome to Safari can only be tried on a real iPhone; the copy button is there for when it does not open.

@@ -42,6 +42,7 @@
         core: { l: ['Core', 'Rumpf', 'Abdomen'], p: ['torso'] },
         corelimbs: { l: ['Core, arms and legs', 'Rumpf, Arme und Beine', 'Abdomen, brazos y piernas'], p: ['torso', 'thigh', 'ua'] },
         walk: { l: ['Legs and heart', 'Beine und Herz', 'Piernas y coraz\u00f3n'], p: ['thigh', 'shin', 'heart'] },
+        bike: { l: ['Legs and heart', 'Beine und Herz', 'Piernas y coraz\u00f3n'], p: ['thigh', 'shin', 'heart'] },
         walkarms: { l: ['Legs, heart and arms', 'Beine, Herz und Arme', 'Piernas, coraz\u00f3n y brazos'], p: ['thigh', 'shin', 'ua', 'fa', 'heart'] },
         breath: { l: ['Breathing', 'Atmung', 'Respiraci\u00f3n'], p: ['torso'] },
         neck: { l: ['Neck and shoulders', 'Nacken und Schultern', 'Cuello y hombros'], p: ['ua', 'torso'] },
@@ -56,14 +57,14 @@
         walk_raise: 'walkarms', shoulder_roll: 'shoulders', pullover: 'shoulders', reach_slow: 'shoulders', bed_reach: 'shoulders',
         chest_press: 'chest', dead_bug: 'corelimbs', lying_twist: 'core', seat_twist: 'core', cat_cow: 'core',
         bed_breath: 'breath', child_pose: 'breath', neck_roll: 'neck', rest_seat: 'rest', rest_bed: 'rest',
-        walk_easy: 'walk', walk_brisk: 'walk', walk_cool: 'walk',
+        walk_easy: 'walk', walk_brisk: 'walk', walk_cool: 'walk', bike_easy: 'bike', bike_brisk: 'bike', bike_cool: 'bike',
         /* 30 Nov 2026: the standing moves (Start my day) */
         rest_stand: 'rest', squat_hold: 'squat', wall_sit: 'squat', calf_stand: 'calves', tib_raise: 'calves', lunge_side: 'squat', split_squat: 'squat', one_leg: 'legs', one_leg_squat: 'squat',
         wall_push: 'chest', wall_rot: 'shoulders', tke: 'thighs', pogo: 'calves', heel_toe: 'legs', rdl_one: 'glutes', kneel_back: 'thighs', kneel_sit: 'legs', row_bent: 'biceps',
         press_stand: 'shoulders', raise_stand: 'shoulders', curl_stand: 'biceps', tri_ext: 'punch', hang: 'shoulders', legs_up: 'rest'
     };
     function zoneOf(id, m, type) {
-        if (type === 'rest') return (m && m.base === 'walk') ? 'walk' : 'rest';
+        if (type === 'rest') return (m && m.base === 'walk') ? 'walk' : (m && m.base === 'bike') ? 'bike' : 'rest';
         if (MOVE_ZONE[id]) return MOVE_ZONE[id];
         if (!m) return 'all';
         if (/^walk/.test(id) || m.base === 'walk') return m.arms ? 'walkarms' : 'walk';
@@ -84,7 +85,7 @@
     const POSE = {
         soleus: 'heel-raise', march_slow: 'march', march: 'march', toeraise: 'toe-lift', legext: 'leg-extension',
         punch: 'punch', curl: 'bicep-curl', press: 'overhead-press', frontraise: 'front-raise', reach_slow: 'reach', rest_seat: 'rest',
-        walk_easy: 'walk', walk_brisk: 'brisk-walk', walk_cool: 'walk', walk_curl: 'walk-curl', walk_punch: 'walk-punch', walk_raise: 'walk-raise',
+        walk_easy: 'walk', walk_brisk: 'brisk-walk', walk_cool: 'walk', bike_easy: 'bike', bike_brisk: 'bike', bike_cool: 'bike', walk_curl: 'walk-curl', walk_punch: 'walk-punch', walk_raise: 'walk-raise',
         ankle_pump: 'ankle-pump', bridge: 'glute-bridge', heel_slide: 'heel-slide', leg_raise: 'leg-raise', bed_march: 'lying-march',
         chest_press: 'chest-press', pullover: 'overhead-reach', bed_reach: 'reach', bed_breath: 'breathing', rest_bed: 'rest',
         knee_hug: 'knee-hug', lying_twist: 'twist', pelvic_tilt: 'glute-bridge', dead_bug: 'dead-bug', clam: 'clam', side_leg: 'side-leg-raise',
@@ -96,7 +97,7 @@
     };
     /* where the move happens: a glass platform (standing), a glass pouf (seated), a glass bed (lying or sitting up in bed),
        a glass mat (hands and knees) */
-    const STAGE = { walk: 'stand', seat: 'seat', bedsit: 'bed', bed: 'bed', quad: 'mat' };
+    const STAGE = { bike: 'bike', walk: 'stand', seat: 'seat', bedsit: 'bed', bed: 'bed', quad: 'mat' };
     function poseOf(id, m) { return POSE[id] || (m && m.base === 'walk' ? 'walk' : m && m.base === 'bed' ? 'lying-march' : 'generic'); }
     function stageOf(m) { return STAGE[m && m.base] || 'stand'; }
     /* human proportions on the solver's skeleton: torso 48, thigh 40, shin 40, upper arm 26, forearm 24, head ~23 tall */
@@ -238,6 +239,13 @@
             S.floor = 188;
             h = '<ellipse class="mph-plat" cx="98" cy="190" rx="52" ry="9"/><ellipse class="mph-plat-rim" cx="98" cy="188.6" rx="52" ry="8"/>' +
                 '<ellipse class="mph-belt" cx="98" cy="188.6" rx="40" ry="5.6"/><ellipse class="mph-plat-core" cx="98" cy="188.6" rx="22" ry="3.2"/>';
+        } else if (stage === 'bike') {
+            /* 2 Jan 2027: an exercise bike: saddle under the hip (78, 92), the pedals turn round (111, 153), the bar where the hands are */
+            S.floor = 188;
+            h = '<ellipse class="mph-plat" cx="106" cy="190" rx="62" ry="9"/><ellipse class="mph-plat-rim" cx="106" cy="188.6" rx="62" ry="8"/>' +
+                '<path class="mph-bike" d="M70 184H152M82 104L96 184M94 168L111 153M111 153L142 166M142 166L134 80M142 166V184M134 80L127 75"/>' +
+                '<circle class="mph-pouf" cx="142" cy="160" r="19"/><circle class="mph-plat-rim" cx="142" cy="160" r="12"/><circle class="mph-plat-rim" cx="111" cy="153" r="13"/>' +
+                '<rect class="mph-pouf" x="61" y="99" width="33" height="8" rx="4"/>';
         } else if (stage === 'seat') {
             const top = 137.6, fl = 172, x = 93;   /* the seated hip of every chair move sits at y 128 (see Figure.draw) */
             S.floor = fl;
@@ -333,7 +341,7 @@
         tp.forEach(pt); hp.pts.forEach(pt);
         for (const s of ['n', 'f']) for (const k of ['knee', 'ank', 'toe', 'heel', 'elb', 'wr']) { const p2 = sh(J[s][k]); xs.push(p2[0] - 7, p2[0] + 7); ys.push(p2[1] - 7, p2[1] + 7); }
         ys.push(S.floor + 8);
-        if (stage === 'stand') xs.push(48, 148);
+        if (stage === 'stand') xs.push(48, 148); else if (stage === 'bike') xs.push(44, 166);
         if ((S.warm = (S.warm || 0) + 1) < 3) return;   /* the first frames of a block still show the last move */
         const bx = [Math.min.apply(0, xs) - 3, Math.min.apply(0, ys) - 3, Math.max.apply(0, xs) + 3, Math.max.apply(0, ys)];
         S.box = S.box ? [Math.min(S.box[0], bx[0]), Math.min(S.box[1], bx[1]), Math.max(S.box[2], bx[2]), Math.max(S.box[3], bx[3])] : bx;
@@ -370,7 +378,7 @@
         const id = b && b.move, stage = stageOf(m), pose = isRest && stage !== 'stand' ? 'rest' : poseOf(id, m);
         CUR.stage = stage; CUR.pose = pose; CUR.id = id || ''; CUR.base = (m && m.base) || '';
         if (!S) { const svg = D.getElementById('mv-fig'); if (svg) build(svg); }
-        if (S) { S.stageSet = false; S.box = null; S.warm = 0; S.floor = ({ stand: 188, bed: 151, mat: 154 })[stage] || S.floor || 172; S.smooth = null; S.svg.dataset.pose = pose; S.svg.dataset.stage = stage; }
+        if (S) { S.stageSet = false; S.box = null; S.warm = 0; S.floor = ({ stand: 188, bike: 188, bed: 151, mat: 154 })[stage] || S.floor || 172; S.smooth = null; S.svg.dataset.pose = pose; S.svg.dataset.stage = stage; }
         setZone(zoneOf(id, m, isRest ? 'rest' : (b && b.type)));
         const pl = D.getElementById('mv-player'); if (pl && b) { pl.dataset.mpType = b.type || ''; pl.dataset.mpStage = stage; pl.dataset.mpPose = pose; }
     }

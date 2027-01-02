@@ -22,7 +22,7 @@
 //   POST {action:"talks"} -> {ok, share:{of, left, until, owner}} the talks with the companion left today; {action:"ask"} carries it too
 //   POST {action:"photorecipe", image, name, foods, lang}  the same for a photo not shared yet (28 Dec 2026); nothing is kept
 // Deploy: supabase functions deploy lowi-ai --no-verify-jwt
-import { cleanRecipe, foodsOf, mealOf, prompt as recipePrompt, SCHEMA as RECIPE_SCHEMA } from "./photorecipe.ts";
+import { cleanEdited, cleanRecipe, fixLines, foodsOf, mealOf, prompt as recipePrompt, recipeOf, SCHEMA as RECIPE_SCHEMA, translatePrompt } from "./photorecipe.ts";
 import { cleanHeard, prompt as eatPrompt, SCHEMA as EAT_SCHEMA } from "./eat.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
@@ -251,6 +251,22 @@ Deno.serve(async (req) => {
       try { const k = await sb("community_kicks?select=user_id&user_id=eq." + encodeURIComponent(String(row.user_id || "")) + "&limit=1"); if (k.ok && (await k.json()).length) return out(req, 404, { error: "not_found" }); } catch (_e) { /* no such table: nobody is removed */ }
       const c0 = await sb("meal_recipes?select=recipe&message_id=eq." + encodeURIComponent(id) + "&lang=eq." + lang + "&limit=1"); const hit = c0.ok ? (await c0.json())[0] : null;
       if (hit && hit.recipe) return out(req, 200, { ok: true, recipe: hit.recipe, lvl: ml.lvl, cached: true });
+      /* 2 Jan 2027: the poster wrote this recipe themselves (public.meal_recipe_save, own: true) in another language: their words are translated,
+         the photo is not asked again. No unit left: they are shown as they were written. */
+      const o0 = await sb("meal_recipes?select=recipe&message_id=eq." + encodeURIComponent(id) + "&limit=3"); const mine = o0.ok ? (await o0.json()).map((x: { recipe?: { own?: unknown } }) => x.recipe).find((x: { own?: unknown } | undefined) => x && x.own === true) : null;
+      const own0 = mine ? recipeOf(mine) : null;
+      if (own0 && own0.ing.length) {
+        const title0 = clip(mine.title, 80) || ml.name; let recipe: Record<string, unknown> = { title: title0, ing: own0.ing, steps: own0.steps, own: true };
+        if (await take(subject, action, !!uid && await isOwner(req)) === "ok") try {
+          const r = JSON.parse(await gemini({ contents: [{ role: "user", parts: [{ text: translatePrompt({ title: title0, ...own0 }, LANG[lang]) }] }], generationConfig: { temperature: 0, maxOutputTokens: 1600, responseMimeType: "application/json", responseSchema: RECIPE_SCHEMA } }));
+          const ing = (r.ingredients || []).map((x: { name?: unknown; amount?: unknown }) => ({ n: clip(x.name, 60), q: clip(x.amount, 24) })), steps = (r.steps || []).map((s: unknown) => clip(s, 300));
+          if (ing.length === own0.ing.length && steps.length === own0.steps.length && ing.every((x: { n: string }) => x.n) && steps.every(Boolean)) {
+            recipe = { title: clip(r.title, 80) || title0, ing, steps, own: true };
+            await sb("meal_recipes?on_conflict=message_id,lang", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ message_id: id, lang, recipe }) });
+          }
+        } catch (_e) { /* not translated now: the poster's own words, as they wrote them */ }
+        return out(req, 200, { ok: true, recipe, lvl: ml.lvl });
+      }
       const t = await take(subject, action, !!uid && await isOwner(req));
       if (t !== "ok") return out(req, 429, { error: "limit", scope: t });
       const pr = await fetch(ml.src); if (!pr.ok) return out(req, 404, { error: "not_found" });
@@ -379,21 +395,26 @@ Deno.serve(async (req) => {
       return out(req, 200, { ok: true, receipts });
     }
     if (action === "mealfix") {
-      const text = clip(b.text, 1500); if (!text) return out(req, 400, { error: "bad_request" });
+      /* 2 Jan 2027 (meal-edit.js): `exact` = the list was changed by hand and is right as it stands, only the numbers are missing (no words
+         needed); `recipe` = {ing, steps} comes along and comes back with the person's words in it */
+      const exact = b.exact === true, rec = recipeOf(b.recipe);
+      const text = clip(b.text, 1500); if (!text && !exact) return out(req, 400, { error: "bad_request" });
       const dishes = (Array.isArray(b.dishes) ? b.dishes : []).slice(0, 8).map((d: Record<string, unknown>) => ({ name: clip(d && d.name, 80), portion: clip(d && d.portion, 40), grams: Number(d && d.grams) || 0, kcal: Number(d && d.kcal) || 0, carbs: Number(d && d.carbs) || 0, fiber: Number(d && d.fiber) || 0, protein: Number(d && d.protein) || 0 }));
       const N = { type: "NUMBER" };
-      const schema = { type: "OBJECT", properties: { dishes: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, portion: { type: "STRING" }, grams: N, kcal: N, protein: N, carbs: N, sugar: N, fiber: N, fat: N }, required: ["name", "grams", "kcal", "protein", "carbs", "sugar", "fiber", "fat"] } }, note: { type: "STRING" } }, required: ["dishes"] };
+      const schema = { type: "OBJECT", properties: { dishes: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, portion: { type: "STRING" }, grams: N, kcal: N, protein: N, carbs: N, sugar: N, fiber: N, fat: N }, required: ["name", "grams", "kcal", "protein", "carbs", "sugar", "fiber", "fat"] } }, note: { type: "STRING" }, ...(rec && !exact ? { ingredients: RECIPE_SCHEMA.properties.ingredients, steps: RECIPE_SCHEMA.properties.steps } : {}) }, required: rec && !exact ? ["dishes", "ingredients", "steps"] : ["dishes"] };
       const prompt = [
         "A food photo check estimated this meal (one person's plate):", JSON.stringify(dishes),
-        "The person says how they really made it and what is on the plate:", "\"" + text + "\"",
-        "Rewrite the list of foods so it matches what the person says (they are right; keep foods they did not mention when they still make sense). Estimate realistic grams for the portion on the plate and the nutrition for that amount: kcal, protein, carbs (total, including sugar and fibre), sugar, fiber, fat in grams. Use typical values from food tables (e.g. USDA). Names short, in " + LANG[lang] + ". `portion` like \"about 200 g\" or \"2 pieces\". `note`: one short sentence in " + LANG[lang] + " on what changed. Return JSON.",
+        ...(exact ? ["The person corrected this list by hand, it is right. Return exactly these foods, in this order, one for one, with the same names and the same amounts; only work out their nutrition."] : ["The person says how they really made it and what is on the plate:", "\"" + text + "\""]),
+        (exact ? "" : "Rewrite the list of foods so it matches what the person says (they are right; keep foods they did not mention when they still make sense; if they only talk about how it is prepared, the foods and amounts stay as they are). ") + "Estimate realistic grams for the portion on the plate and the nutrition for that amount: kcal, protein, carbs (total, including sugar and fibre), sugar, fiber, fat in grams. Use typical values from food tables (e.g. USDA). Names short, in " + LANG[lang] + ". `portion` like \"about 200 g\" or \"2 pieces\". `note`: one short sentence in " + LANG[lang] + " on what changed. Return JSON.",
+              ...(rec && !exact ? [fixLines(rec)] : []),
       ].join("\n");
-      const r = await gemini({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1500, responseMimeType: "application/json", responseSchema: schema } });
+      const r = await gemini({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: rec ? 2600 : 1500, responseMimeType: "application/json", responseSchema: schema } });
       let j: { dishes?: Record<string, unknown>[]; note?: string } = {}; try { j = JSON.parse(r); } catch (_e) { return out(req, 502, { error: "ai_failed" }); }
       const num = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 10) / 10));
       const out2 = (j.dishes || []).slice(0, 8).map((d) => ({ name: clip(d.name, 60), portion: clip(d.portion, 40), grams: num(d.grams, 3000), kcal: Math.round(num(d.kcal, 3000)), protein: num(d.protein, 200), carbs: num(d.carbs, 400), sugar: num(d.sugar, 300), fiber: num(d.fiber, 100), fat: num(d.fat, 250) })).filter((d) => d.name);
       if (!out2.length) return out(req, 502, { error: "ai_failed" });
-      return out(req, 200, { ok: true, dishes: out2, note: clip(j.note, 200) });
+      const edited = rec && !exact ? cleanEdited(j) : null;
+      return out(req, 200, { ok: true, dishes: out2, note: clip(j.note, 200), ...(edited ? { recipe: edited } : {}) });
     }
     /* ask */
     const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-12).map((m: { role?: string; text?: string }) => ({ role: m && m.role === "model" ? "model" : "user", parts: [{ text: clip(m && m.text, 2000) || "…" }] }));

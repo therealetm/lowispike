@@ -1,1 +1,3 @@
-studio-mcp
+lowi-ai
+eat-in
+video-recipes

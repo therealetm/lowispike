@@ -1,1 +1,1 @@
-supabase/tx/invite_code_20270102.sql
+supabase/tx/meal_recipe_save_20270102.sql

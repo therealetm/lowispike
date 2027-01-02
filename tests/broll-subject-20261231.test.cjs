@@ -35,7 +35,7 @@ test('the check: no magic props, in the preview and in the finished video; witho
   assert.deepEqual(good.brolls, [{ subject: 'The old captain', t: 0 }, { subject: 'friends eating at a long table', t: 4 }]); assert.equal(g(keys, good), null);
   assert.equal(g(keys.filter(k => k !== 'no_magic_props'), good).missing[0].key, 'no_magic_props');
   assert.match(g(keys, {}).say, /brolls=<m:ss subject/); assert.ok(g(keys, CC.reportOf({ brolls: '0:00 The old captain | 0:04 the speaker with sunglasses' })), 'the person with something on is not a B-roll');
-  assert.ok(R('studio/connect-core.js').includes("'no_magic_props', 'real', 'speech'"), 'the tool of the connection knows the key');
+  assert.match(R('studio/connect-core.js'), /checked: \{type: 'array', maxItems: 12, items: \{type: 'string', maxLength: 24\}/, 'the tool of the connection takes the key'); /* 2 Jan 2027: it takes every key now (before: a list, which left out the vlog's); the server reads them */
 });
 test('the plan before the yes: moment, subject and way, in three languages', () => {
   const j = { payload: job({ scene: true }), reports: { preview: CC.reportOf({ brolls: 'still-2: 0:00 The old captain | 0:04 a long table [full]' }) } }; assert.deepEqual(CC.brollPlan(j), [{ t: 0, subject: 'The old captain', scene: true, full: false }, { t: 4, subject: 'a long table', scene: false, full: true }]);

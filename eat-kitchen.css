@@ -114,3 +114,13 @@
 .eg-note[aria-pressed="true"] .es-c{background:#8ff0c8;border-color:#8ff0c8;color:#06251a}
 .eg-two{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .ek .ek-hint{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;line-height:1.3;color:#fff}.ek-hint svg{flex:none;color:#ffa9cb}.ek-hint span{min-width:0}
+/* 2 Jan 2027: one meal, both plates: left now, right instead */
+.ek .ek-bah{padding:14px 8px 4px}.ek .ek-bah h2{font-size:25px!important;font-weight:800!important;line-height:1.15;color:#fff!important}.ek .ek-bah p{margin-top:6px;font-size:18px;line-height:1.35;color:#eef3f6}
+.ek .ek-ba.ek-ba{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:4px;align-items:start;font:inherit;text-align:left}
+.ek-h{display:flex;flex-direction:column;min-width:0;gap:5px}
+.ek-h em{font-size:15px;font-weight:800;font-style:normal;line-height:1.2;color:#ffb3a7}.ek-to+.ek-h em{color:#7ff0cf}
+.ek-h img,.ek .ek-h .ek-sg{display:grid;place-items:center;box-sizing:border-box;width:100%;height:auto;margin:0;aspect-ratio:4/3;border-radius:12px;object-fit:cover;object-position:50% 56%;font-size:58px;line-height:1;font-style:normal;background:radial-gradient(110% 110% at 20% 0,#3b4654,#1b222b 78%)}
+.ek-h b{font-size:17px;font-weight:800;line-height:1.18;overflow-wrap:break-word;hyphens:manual;-webkit-hyphens:manual}html:lang(de) .ek-h b{hyphens:auto;-webkit-hyphens:auto}
+.ek-h small,.ek-ba>small{font-size:15px;line-height:1.3;color:#e2e8ec}.ek-ba>small{grid-column:1/-1}
+.ek-to{display:grid;place-items:center;align-self:start;margin-top:clamp(50px,18vw,100px);color:#7ff0cf}@media (max-width:360px){.ek-h em{font-size:14px;white-space:nowrap}}
+.ek-add h3{font-size:22px!important}.ek-add .bx-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;text-decoration:none}

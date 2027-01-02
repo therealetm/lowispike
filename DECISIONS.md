@@ -6599,3 +6599,18 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - **A saved page older than two days lets a newer one go first** (`OLD_PAGE`, at most four seconds, `FRESH_WAIT`; offline or slow: the saved page). Who opens the app every day keeps the instant start.
 - **An app that is only put away, two days behind, changes out of sight on any page** (`index.html` `longOld` in `awayLoad`), not only when the chat lies there. Still never in front of somebody's eyes and never in the middle of something.
 - A phone with the old app gets these rules with its next update; until then it needs one close and reopen.
+
+## 2027-01-02: The vlog is made by our own program, and a preview says what it is
+
+**Status:** Accepted (Emmanuel, about a vlog that came back: "that's not even the video. That's just pictures, and even the pictures form is not even correct"; "It's not even the before and after"; "Our app always has to assume that the person is slow and dumb and almost blind, you know. And Muse too.")
+
+**Why it happened:** on the free plan only 15 seconds of the film moved, and "a clip failed" let the assistant take a still picture instead, so a slideshow could come in as the finished video. The words were rules in a text, and the assistant drew its own. Nothing on the preview said that it was one.
+
+**Decision:**
+
+- **`studio/vlog/vlog.py` makes the film** (labels with a hand-drawn arrow, kcal, price, carbs, minutes, a running total that counts up, BEFORE in red and AFTER in green, both sums at the end). The assistant brings pictures and clips, the app brings every word and number as one file (`payload.film`, `dayCut`). It was tried with real pictures and clips.
+- **Every meal moves, before and after**, on every plan. The film waits for missing clips (a break until the hour or the week is free again); no picture stands in for a clip. The program measures each clip: what is left when a zoom is taken out (a still picture about 1, somebody who eats 6 to 60, the line is 2).
+- **The server takes a vlog only with the word the program prints** (`dayWord`) and a finished one only when every clip is here (`dayClips`). The word keeps an assistant from improvising by mistake; it is no protection against somebody who wants to cheat, and need not be.
+- **A preview says so itself:** a yellow strip from the first to the last second, a yellow last page with the one next step, and the same as the first, biggest box of the app's page, for every video. The button says what happens: "Approve: make the real video". The assistant writes the same two sentences, and says them in a voice note if it can.
+- **A vlog taken before this counts as "only pictures"** in the Kitchen (`day_film` answers `pics`), with one button: make the real video.
+- **The Kitchen says what one sees:** every meal is one box with two plates, "You eat this now" and "Eat this instead", and right below "Do you eat other things too?" with the assistant. Before the numbers, not after them.

@@ -122,6 +122,7 @@ test('never in front of somebody\'s eyes, never in the middle of something: what
     assert.strictEqual((await updater(Object.assign({ seen: 'visible' }, on)).go()).reload, 0, 'the app is on screen');
     assert.strictEqual((await updater(Object.assign({ busy: true }, on)).go()).reload, 0, 'typing, filming, a workout');
     assert.strictEqual((await updater(Object.assign({ asOpens: false }, on)).go()).reload, 0, 'another page is open: it stays open');
+    assert.strictEqual((await updater(Object.assign({ asOpens: false, old: '20261213-120000' }, on)).go()).reload, 1, '2 Jan 2027: more than two days behind, it changes on any page, still out of sight');
     assert.strictEqual((await updater(Object.assign({ sound: true }, on)).go()).reload, 0, 'something is playing');
     const u = updater(on); u.clicks.forEach(f => f({ target: { closest: () => ({}) } }));
     assert.strictEqual((await u.go()).reload, 0, 'the phone\'s own picture window is open (it hides the app): never while a photo is being picked');

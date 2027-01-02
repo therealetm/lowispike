@@ -19,12 +19,14 @@ function body(text, chunk) {
 function resp(text, status) { const r = { ok: (status || 200) < 300, status: status || 200, text, body: body(text), clone: () => resp(text, status) }; return r; }
 const pageOf = b => '<!doctype html><html><head><meta charset="utf-8"><meta name="lowi-build" content="' + b + '">' + 'x'.repeat(3000);
 
+/* 2 Jan 2027: how old the saved page is counts now, so the worker's clock stands still at the day of these builds unless a test says else */
+const clock = at => class extends Date { static now() { return Date.parse(at || '2026-10-28T15:00:00Z'); } };
 function loadSw(opts) {
     const listeners = {}, log = [], store = new Map();
     if (opts.saved) store.set('/lowispike/', resp(pageOf(opts.saved)));
     const cache = { match: k => Promise.resolve(store.get(typeof k === 'string' ? k : k.url)), put: (k, v) => { store.set(typeof k === 'string' ? k : k.url, v); log.push('put ' + k); return Promise.resolve(); }, addAll: () => Promise.resolve() };
     const sandbox = {
-        self: { addEventListener: (t, f) => { listeners[t] = f; }, registration: { scope: SCOPE }, location: { origin: ORIGIN }, skipWaiting() {}, clients: { claim() {} } },
+        self: { addEventListener: (t, f) => { listeners[t] = f; }, registration: { scope: SCOPE, update() { log.push('update'); return Promise.resolve(); }, showNotification() { log.push('note'); return Promise.resolve(); } }, location: { origin: ORIGIN }, skipWaiting() {}, clients: { claim() {} } },
         caches: { open: () => Promise.resolve(cache), match: k => cache.match(k), keys: () => Promise.resolve([]), delete: () => Promise.resolve(true) },
         fetch: (u, o) => {
             const s = String(u); log.push('fetch ' + s.split('?')[0].replace(/.*\//, '/') + (o && o.headers && o.headers.Range ? ' range' : ''));
@@ -32,11 +34,11 @@ function loadSw(opts) {
             if (opts.offline) return Promise.reject(new Error('offline'));
             return Promise.resolve(resp(pageOf(opts.net || opts.live)));
         },
-        URL, TextDecoder, TextEncoder, Response: { error: () => ({ error: true }) }, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, opts.fast ? 5 : ms)), clearTimeout, console, Promise, Date, Set, Map
+        URL, TextDecoder, TextEncoder, Response: { error: () => ({ error: true }) }, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, opts.fast ? 5 : ms)), clearTimeout, console, Promise, Date: clock(opts.now), Set, Map
     };
-    vm.createContext(sandbox); vm.runInContext(swSrc, sandbox);
+    vm.createContext(sandbox); vm.runInContext(swSrc.replace(/SHELL_BUILD = "[^"]+"/, 'SHELL_BUILD = "' + (opts.saved || '20261028-130000') + '"'), sandbox);
     return {
-        log, open: async (q) => {
+        log, push: async d => { const waits = []; listeners.push({ data: { json: () => d }, waitUntil: p => waits.push(p) }); await Promise.all(waits); }, open: async (q) => {
             let got = null, waits = [];
             listeners.fetch({ request: { method: 'GET', url: SCOPE + (q || ''), mode: 'navigate', headers: { get: () => null } }, respondWith: p => { got = p; }, waitUntil: p => waits.push(p) });
             assert.ok(got, 'the worker answers the launch');
@@ -69,7 +71,7 @@ test('the saved page is answered before the build check has any answer (cache-fi
     const p = sw.open().then(r => { got = r; });
     await new Promise(r => setTimeout(r, 50));
     assert.ok(got === null || buildOf(got) === '20261028-130000');
-    assert.ok(/e\.respondWith\(caches\.match\(scopePath\)\.then\(hit => \{\n\s*if \(!hit\) return netGo\(\)\.catch\(saved\);[\s\S]{0,600}return hit;/.test(swSrc), 'a saved page is returned straight away');
+    assert.ok(/e\.respondWith\(caches\.match\(scopePath\)\.then\(hit => \{\n\s*if \(!hit\) return netGo\(\)\.catch\(saved\);[\s\S]{0,900}return hit;/.test(swSrc), 'a saved page is returned straight away');
     void p; void t0;
 });
 
@@ -117,4 +119,19 @@ test('the cover has no minimum time and no fade: the app shows the moment it is 
     assert.doesNotMatch(html, /lw-launch-out/, 'no fading state any more');
     assert.match(bootJs, /handOn\(\);\n  \}/, 'the tap goes to the button under it');
     assert.ok(!/minimum|MIN_SHOW|minShow/i.test(bootJs), 'no minimum display time');
+});
+
+/* 2 Jan 2027: a phone that had not opened the app for days got the note "Your Kitchen is filled in" and opened the old, empty kitchen */
+test('away for more than two days: the newest page opens first; a slow or dead connection still opens the saved one', async () => {
+    const o = { saved: '20261028-130000', live: '20261031-140000', now: '2026-10-31T15:00:00Z' };
+    assert.strictEqual(buildOf(await loadSw(o).open()), '20261031-140000', 'not the page of three days ago');
+    assert.strictEqual(buildOf(await loadSw(Object.assign({}, o, { now: '2026-10-29T15:00:00Z' })).open()), '20261028-130000', 'yesterday: opens at once, as before');
+    assert.strictEqual(buildOf(await loadSw(Object.assign({}, o, { live: '20261028-130000' })).open()), '20261028-130000', 'nothing newer: the saved page');
+    assert.strictEqual(buildOf(await loadSw(Object.assign({}, o, { live: 'offline', offline: true })).open()), '20261028-130000', 'offline');
+    assert.strictEqual(buildOf(await loadSw(Object.assign({}, o, { live: undefined, net: '20261031-140000', fast: true })).open()), '20261028-130000', 'no answer about the build');
+    assert.ok(/FRESH_WAIT = (\d+)/.test(swSrc) && +RegExp.$1 <= 4000, 'never more than four seconds');
+});
+test('a note on the phone brings the newest app along, so the tap opens what the note is about', async () => {
+    const sw = loadSw({ saved: '20261028-130000' }); await sw.push({ t: 'Hi', b: 'x', q: 'kitchen' });
+    assert.deepStrictEqual(sw.log.filter(x => x === 'update' || x === 'note'), ['update', 'note']);
 });

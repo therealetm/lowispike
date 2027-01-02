@@ -3029,3 +3029,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027, night: Studio boxes cut around the camera, X on the camera's text (m179).
 - 2027-01-01 (night): cooking is a swipeable carousel (`cook-slides.js`), every Kitchen meal has its own dish, the shopping list repeats no symbol, pay page with real food photos, `docs/COOK-PICTURES.md` for the picture maker.
 - 2027-01-01 (night): food vlog first in the Kitchen with own face/side/body photos, no profile picture by itself, page "Copied! Now paste it" on every copy for the assistant, the assistant writes big and short (m181).
+- 2027-01-02: a phone that was away for days opens the newest app first, and a note brings the newest app along (m182); `tools/cook-pictures-in.py` is ready for the cook pictures.

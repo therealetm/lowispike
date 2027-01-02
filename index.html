@@ -11876,8 +11876,11 @@ try { document.addEventListener("click", e => { const t = e.target; if (t && t.c
 function fetchAhead(b, n){ if (!validBuild(b) || b <= BUILD || readyBuild === b || updating) return; clearTimeout(aheadT);
   buildOnPhone(b).catch(() => "").then(how => { if (how === "cached") { readyBuild = b; return; }
     if (!how && (n || 0) < 40) aheadT = setTimeout(() => fetchAhead(b, (n || 0) + 1), 3000); }); }
+/* 2 Jan 2027: a phone that only ever puts the app away on another page kept its old version for days. Two days behind: then it changes there too */
+const buildMs = b => { const m = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(String(b || "")); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : 0; };
+const longOld = b => buildMs(b) - buildMs(BUILD) > 48 * 3600000;
 function awayLoad(){ const b = readyBuild; if (!b || updating || document.visibilityState !== "hidden" || Date.now() - pickAt < 5 * 60000 || quietBusy()) return false;
-  try { if (!(window.LowiShot && LowiShot.asOpens())) return false; if ([].some.call(document.querySelectorAll("audio,video"), m => !m.paused && !m.ended && !m.muted)) return false;
+  try { if (!(window.LowiShot && LowiShot.asOpens()) && !longOld(b)) return false; if ([].some.call(document.querySelectorAll("audio,video"), m => !m.paused && !m.ended && !m.muted)) return false;
     if (localStorage.getItem("lowi.upd.quiet") === b) return false; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return false; } /* once per build: never a reload loop */
   updating = true; location.reload(); return true; }
 /* tap: everything is already saved on the phone, so load the new build past every cache right away.

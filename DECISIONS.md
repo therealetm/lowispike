@@ -6586,3 +6586,16 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - **Every button that copies something for the assistant shows the page "Copied! Now paste it"** (`copied.js`) before the assistant opens; coming back it asks "Did you send it?", then says "All good!" or that the assistant asks something. "Copied" is only said when it is true.
 - **The assistant writes big and short**: a heading of five words, one line, always the next step or that there is nothing to do (`TALKTO`, on every page it opens; `bigSay` under every message people paste). No promise of when it looks in.
 - The pages for the assistant may be up to 10,000 characters (before 9,500), what it is told once up to 1,700 (before 1,600).
+
+## 2027-01-02: Who was away gets the newest app first
+
+**Status:** Accepted (somebody tapped the note "Your Kitchen is filled in" and stood in the old, empty kitchen: "stuff is empty")
+
+**Why it happened:** the page saved on the phone opens first and a newer one counts from the next opening on. For somebody who opens the app once in a while that means the app of days ago, and a note about something new leads to a page that does not have it.
+
+**Decision:**
+
+- **A note on the phone brings the newest app along** (`sw.js` `freshen()` in the push handler), so that it is there before the tap.
+- **A saved page older than two days lets a newer one go first** (`OLD_PAGE`, at most four seconds, `FRESH_WAIT`; offline or slow: the saved page). Who opens the app every day keeps the instant start.
+- **An app that is only put away, two days behind, changes out of sight on any page** (`index.html` `longOld` in `awayLoad`), not only when the chat lies there. Still never in front of somebody's eyes and never in the middle of something.
+- A phone with the old app gets these rules with its next update; until then it needs one close and reopen.

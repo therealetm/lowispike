@@ -153,6 +153,12 @@ function pageBuild(res){
 /* Oct 21 (affiliate blueprint): only the app shell address is "the page". Before, every navigation counted, so opening another
    page of the site (blueprint.html, 404.html) saved THAT page as the app shell, and the next slow or offline launch opened it
    instead of the app. Other pages now go straight to the network, untouched by this worker. */
+/* 2 Jan 2027 (somebody tapped "Your Kitchen is filled in" and stood in the old, empty kitchen of days ago: the saved page opens first and the
+   new one only the next time). Two rules for who was away: a push brings the newest build onto the phone before it is tapped (freshen), and a
+   saved page older than two days lets a newer one go first, for FRESH_WAIT at most. Who opens the app every day keeps the instant start. */
+const OLD_PAGE = 48 * 3600000, FRESH_WAIT = 4000;
+const buildAge = b => { const m = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(String(b || "")); return m ? Date.now() - Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : 0; };
+function freshen(){ try { return Promise.resolve(self.registration.update()).catch(() => null); } catch (x) { return Promise.resolve(null); } }
 function isShell(url){ return url.pathname === scopePath || url.pathname === scopePath + "index.html"; }
 function isPage(req, url){ return isShell(url); }
 async function stampPage(res){
@@ -228,13 +234,16 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match(scopePath).then(hit => {
       if (!hit) return netGo().catch(saved);
       let t = 0; const slow = new Promise(r => { t = setTimeout(() => r(null), LIVE_WAIT); });
+      let known = null; const old = new Promise(r => { known = r; });   /* as soon as it is clear which page to open: the new one on its way, or null */
       const check = Promise.all([Promise.race([liveBuild(), slow]), pageBuild(hit)]).then(([live, have]) => {
         clearTimeout(t);
-        if (live && have && live <= have) return null;
-        return netGo().catch(() => null);
-      }).catch(() => null);
+        if (live && have && live <= have) { known(null); return null; }
+        const fresh = netGo().catch(() => null); known(live && buildAge(have) > OLD_PAGE ? fresh : null);
+        return fresh;
+      }).catch(() => { known(null); return null; });
       try { e.waitUntil(check); } catch (x) {}
-      return hit;
+      if (buildAge(SHELL_BUILD) <= OLD_PAGE) return hit;
+      return Promise.race([old.then(r => (r && r.ok ? r : hit)), new Promise(r => setTimeout(() => r(hit), FRESH_WAIT))]);
     }).catch(() => netGo().catch(saved)));
     return;
   }
@@ -282,6 +291,7 @@ function herbReminderSpend(now){
    subscription away after silent pushes). Payload from n1-push: {t: title, b: body, q: where a tap goes, tag}. A push
    without a payload still runs the herb reminder, and if that has nothing either, shows a plain line instead of nothing. */
 self.addEventListener("push", e => {
+  e.waitUntil(freshen());
   let d = null;
   try { d = e.data ? e.data.json() : null; } catch (x) { d = null; }
   if (d && typeof d.t === "string" && d.t) {
